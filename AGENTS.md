@@ -156,11 +156,27 @@ permission check happens on the server.
 3. If you changed the schema, a migration exists and `npm run build` still works
 4. Don't add new dependencies without saying so and explaining why
 
-## Git
+## Git workflow
 
-- Never commit directly to `main`. Branch names: `feat/<thing>`, `fix/<thing>`, `chore/<thing>`.
-- Small, focused commits with clear messages (e.g. `feat: add event list page`).
-- Open a Pull Request and let at least one teammate review it.
+Follow this whenever you create branches, commits or PRs for a teammate. The human version is in
+the "Git workflow" section of `README.md`.
+
+1. **Never commit or push to `main`.** If you're on `main`, first update it (`git switch main && git pull`)
+   and create a branch: `feat/<thing>`, `fix/<thing>` or `chore/<thing>` (short, kebab-case).
+2. **Commits:** small and focused, message prefixed like the branch type, e.g.
+   `feat: add event list page`, `fix: show error when login fails`. Commit schema changes
+   together with their migration folder.
+3. **Before pushing:** `npm run format`, then `npm run check` must pass.
+4. **Push** with `git push -u origin <branch>` and **open a PR into `main`**
+   (`gh pr create --base main`). Fill in every section of `.github/pull_request_template.md`:
+   - **What** changed (bullet list, user-facing first)
+   - **Why** (the feature/bug it addresses)
+   - **How to test** (exact steps or URLs)
+   - **Notes for reviewers**: new env variables, migrations, new dependencies, risky parts,
+     screenshots for UI changes
+5. To update an open PR, push more commits to the same branch. Don't open a second PR.
+6. Never force-push to a branch someone else is working on, and never merge a PR yourself
+   unless the teammate asks — a teammate reviews and approves first.
 
 <!-- The block below is managed by Next.js (`next dev` re-adds it). Leave it as is. -->
 

@@ -115,3 +115,62 @@ src/lib/                auth, prisma client, session helpers, zod schemas
 src/server/actions/     Server Actions (form submissions)
 src/proxy.ts            redirects logged-out users away from protected pages
 ```
+
+## Git workflow
+
+Nobody pushes to `main` directly. Every change goes through its own branch and a Pull Request (PR).
+
+**1. Start from the latest `main` and create a branch**
+
+```bash
+git switch main
+git pull
+git switch -c feat/event-list
+```
+
+Branch names: `feat/<thing>` for new features, `fix/<thing>` for bug fixes, `chore/<thing>` for
+setup, config or dependency changes. Keep the name short and in kebab-case.
+
+**2. Work and commit in small steps**
+
+```bash
+git add .
+git commit -m "feat: add event list page"
+```
+
+Start the commit message with the same prefix as the branch (`feat:`, `fix:`, `chore:`), then say
+what changed. If you changed `prisma/schema.prisma`, commit the new migration folder too.
+
+**3. Check everything before pushing**
+
+```bash
+npm run check
+```
+
+It must pass (Prettier + ESLint + TypeScript). Run `npm run format` to fix formatting.
+
+**4. Push the branch and open a PR**
+
+```bash
+git push -u origin feat/event-list
+```
+
+Then open the PR on GitHub (the link appears after the push), or with the GitHub CLI:
+
+```bash
+gh pr create --base main
+```
+
+The PR description template (`.github/pull_request_template.md`) loads automatically: fill in
+every section. A good description says **what** changed, **why**, **how to test it**, and
+anything the reviewer should look at carefully (new env variables, migrations, screenshots of UI
+changes).
+
+**5. Review and merge**
+
+- At least one teammate reviews and approves the PR before it's merged.
+- To update a PR, push more commits to the same branch. Don't open a new PR.
+- If `main` moved on, update your branch with `git pull origin main`, fix any conflicts, run
+  `npm run check`, and push again.
+- After merging, delete the branch and switch back to `main` (`git switch main && git pull`).
+  If the PR added a migration, everyone runs `npx prisma migrate dev` after pulling.
