@@ -1,0 +1,26 @@
+# Local Postgres for development (optional — you can also use your own Postgres, see README).
+# Start it with `npm run db:up`, stop it with `npm run db:down`.
+#
+# The host port defaults to 5439 (an uncommon port, so it rarely clashes with other projects).
+# If 5439 is taken on your machine, set DB_PORT in your `.env` and use the same port in DATABASE_URL.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: local-buddies-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: local_buddies
+    ports:
+      - '${DB_PORT:-5439}:5432'
+    volumes:
+      - local-buddies-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d local_buddies']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  local-buddies-db-data:

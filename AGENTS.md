@@ -1,0 +1,175 @@
+# Local Buddies — AI agent instructions
+
+This file is the **single source of truth** for every AI coding tool used on this project
+(Claude Code, OpenAI Codex, Gemini CLI, Cursor, GitHub Copilot, etc.).
+`CLAUDE.md` and `GEMINI.md` only import this file. **Edit rules here, nowhere else.**
+
+We are a team of 6 students with different experience levels. Prefer simple, readable
+code over clever code, and explain non-obvious decisions in short comments or in your reply.
+
+## Stack
+
+- **Next.js 16** (App Router, `src/` dir) + **React 19** + **TypeScript** (strict)
+- **Tailwind CSS v4** + **shadcn/ui** (Radix base, "nova" style, `lucide-react` icons)
+- **Zod v4** for all validation
+- **Prisma 7** ORM + **PostgreSQL** (local Docker now, **Neon** later)
+- **Better Auth** for authentication (email + password)
+- **Prettier** for formatting, **ESLint** for linting
+- **No unit tests.** Do not add test frameworks or test files.
+
+Coming soon (do not set up unless asked):
+
+- **React Email** templates, **Mailtrap** for local email, **Resend** for production email
+  (then enable email verification + password reset in `src/lib/auth.ts`)
+- **Neon** as the hosted Postgres (only `DATABASE_URL` changes; run migrations with the direct,
+  non-pooled Neon URL)
+- Deployment on **Vercel** (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` set in the
+  Vercel project; `npm run db:deploy` applies migrations to production)
+
+## Commands
+
+```bash
+npm run dev           # start the app on http://localhost:3000
+npm run db:up         # start local Postgres in Docker (port 5439, override with DB_PORT in .env)
+npm run db:migrate -- --name <change>  # create + apply a migration, then regenerate client
+npm run db:studio     # browse the database
+npm run format        # format everything with Prettier
+npm run check         # format check + lint + typecheck — run before finishing any task
+npm run build         # production build
+```
+
+## Project structure
+
+```
+prisma/schema.prisma        # database models (auth models + app models)
+prisma/migrations/          # generated SQL migrations — commit them, never edit applied ones
+src/app/                    # routes (App Router). (folders) in parentheses are route groups:
+                            # they organize files and share a layout but are NOT part of the URL
+  (public)/                     # pages anyone can see: / (page.tsx) and /about
+  (auth)/login, (auth)/signup   # login/signup; logged-in users are redirected to /users
+  (protected)/users             # pages that require login (layout calls requireSession())
+  api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
+  api/me/route.ts               # example of a protected API route (returns 401 JSON)
+src/components/ui/          # shadcn components (generated — add with `npx shadcn@latest add <name>`)
+src/components/             # our own components, grouped by feature (e.g. components/auth/)
+src/lib/auth.ts             # Better Auth server config
+src/lib/auth-client.ts      # Better Auth browser client
+src/lib/session.ts          # getSession() / requireSession() helpers
+src/lib/prisma.ts           # the shared Prisma client
+src/lib/validations/        # Zod schemas, one file per feature
+src/server/actions/         # Server Actions ('use server'), one file per feature
+src/generated/prisma/       # generated Prisma client — never edit, git-ignored
+src/proxy.ts                # Next 16 "proxy" (formerly middleware): optimistic auth redirects
+```
+
+## Code style
+
+Prettier enforces formatting (`.prettierrc.json`). Always format with it — never hand-format.
+
+- **No semicolons**, **single quotes** (double quotes in JSX attributes), **no trailing commas**,
+  2-space indent, 100-char lines. Tailwind classes are auto-sorted by the Prettier plugin.
+- Use the `@/` import alias (`@/components/...`, `@/lib/...`), not long relative paths.
+- File names in `kebab-case.tsx`; components in `PascalCase`; functions/variables in `camelCase`.
+- Named exports for components and helpers. Default exports only where Next.js requires them
+  (`page.tsx`, `layout.tsx`, etc.).
+- TypeScript strict: no `any`, no `@ts-ignore`. Derive types from Zod (`z.infer`) and Prisma.
+- Use shadcn components from `@/components/ui` before writing custom UI. Use `cn()` from
+  `@/lib/utils` to merge class names. Use theme tokens (`bg-background`, `text-muted-foreground`,
+  `text-destructive`…) instead of raw colors.
+
+## Next.js conventions
+
+- Server Components by default. Add `'use client'` only when you need state, effects, or
+  browser APIs — and keep client components small.
+- **Mutations go through Server Actions** in `src/server/actions/<feature>.ts`:
+  1. parse `FormData` with a Zod schema from `src/lib/validations/` (`safeParse`)
+  2. return `{ fieldErrors }` on validation failure (see `src/server/actions/auth.ts`)
+  3. check the session with `requireSession()` if the action needs a logged-in user
+  4. call Prisma, then `redirect()` or `revalidatePath()`
+- Client forms use `useActionState` (see `src/components/auth/login-form.tsx`).
+- Read data directly with Prisma in Server Components. Do not create API routes for data
+  our own pages need; API routes are only for external callers/webhooks.
+- `cacheComponents` is intentionally **off** in `next.config.ts`. Don't turn it on or add
+  `'use cache'` directives without the team agreeing.
+- Next 16 renamed `middleware.ts` → `proxy.ts`. Don't create a `middleware.ts`.
+
+## Where does a new page / endpoint go? (recipes)
+
+Every page lives in exactly one route group. Copy the closest existing example.
+
+| I want to add…                       | Put it in                                     | Example to copy                  |
+| ------------------------------------ | --------------------------------------------- | -------------------------------- |
+| A page anyone can see                | `src/app/(public)/<name>/page.tsx`            | `(public)/about/page.tsx`        |
+| A page only logged-in users can see  | `src/app/(protected)/<name>/page.tsx`         | `(protected)/users/page.tsx`     |
+| A form that changes data             | Server Action in `src/server/actions/<feature>.ts` | `server/actions/auth.ts`    |
+| An endpoint for external callers     | `src/app/api/<name>/route.ts`                 | `api/me/route.ts`                |
+
+**Protected page checklist:**
+
+1. Create it in `src/app/(protected)/<name>/page.tsx`.
+2. First line of the component: `const session = await requireSession()`.
+3. Add the path to `matcher` in `src/proxy.ts` (e.g. `'/events/:path*'`).
+4. Optionally add a link to `src/components/site-header.tsx` (inside the `session ?` branch).
+
+**Protected Server Action:** first line is `const session = await requireSession()`. Use
+`session.user.id` as the owner/author — never trust a user id sent from the form.
+
+**Protected API route:** use `getSession()` and return
+`NextResponse.json({ error: 'Unauthorized' }, { status: 401 })` when it's `null`.
+Never call `requireSession()` in a `route.ts` (it redirects to HTML instead of returning 401).
+
+**Client Components:** `authClient.useSession()` is only for adapting the UI. Every real
+permission check happens on the server.
+
+## Authentication rules
+
+- Server side: `getSession()` / `requireSession()` from `@/lib/session`.
+  Client side: `authClient` from `@/lib/auth-client` (e.g. `authClient.useSession()`).
+- **Every protected page and every protected Server Action must call `requireSession()`.**
+  `src/proxy.ts` only checks that a cookie exists — it is not real protection.
+  When you add a protected route, also add it to the `matcher` in `src/proxy.ts`.
+- Never send password hashes or other users' private data to the client — use Prisma `select`.
+- Don't rename or remove fields on the `User`, `Session`, `Account`, `Verification` models;
+  Better Auth depends on them. Adding optional fields is fine.
+
+## Database rules
+
+- Local dev needs any Postgres reachable through `DATABASE_URL` in `.env`: either the Docker
+  one (`npm run db:up`) or the developer's own install. Docker is not mandatory.
+
+- Change `prisma/schema.prisma`, then run `npm run db:migrate -- --name <what_changed>`.
+  Commit the schema **and** the new folder in `prisma/migrations/` together.
+- Never edit or delete a migration that is already on `main`. Never use `prisma db push`.
+- Import Prisma only via `import { prisma } from '@/lib/prisma'` (server code only).
+- Model names in `PascalCase` singular, fields in `camelCase`, map tables with `@@map("snake_case")`.
+
+## Environment variables
+
+- Real values live in `.env` (git-ignored). Every new variable must also be added to
+  `.env.example` with a comment explaining it. Never commit secrets.
+- Server-only secrets must not start with `NEXT_PUBLIC_`.
+
+## Before you say a task is done
+
+1. `npm run format`
+2. `npm run check` passes (Prettier + ESLint + TypeScript)
+3. If you changed the schema, a migration exists and `npm run build` still works
+4. Don't add new dependencies without saying so and explaining why
+
+## Git
+
+- Never commit directly to `main`. Branch names: `feat/<thing>`, `fix/<thing>`, `chore/<thing>`.
+- Small, focused commits with clear messages (e.g. `feat: add event list page`).
+- Open a Pull Request and let at least one teammate review it.
+
+<!-- The block below is managed by Next.js (`next dev` re-adds it). Leave it as is. -->
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
