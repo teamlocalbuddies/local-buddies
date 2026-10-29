@@ -1,7 +1,27 @@
 # Local Buddies
 
-Term project (WD301/WD401, group 2). Built with Next.js, React, TypeScript, Tailwind CSS,
-shadcn/ui, Zod, Prisma + PostgreSQL and Better Auth.
+Term project (WD301/WD401, group 2).
+
+## Stack
+
+| Area       | Tool                                                                                 | Version |
+| ---------- | ------------------------------------------------------------------------------------ | ------- |
+| Framework  | [Next.js](https://nextjs.org/docs) (App Router)                                      | 16      |
+| UI library | [React](https://react.dev)                                                           | 19      |
+| Language   | [TypeScript](https://www.typescriptlang.org/docs/) (strict)                          | 5       |
+| Styling    | [Tailwind CSS](https://tailwindcss.com/docs)                                         | 4       |
+| Components | [shadcn/ui](https://ui.shadcn.com) (Radix base) + [Lucide](https://lucide.dev) icons | —       |
+| Validation | [Zod](https://zod.dev)                                                               | 4       |
+| ORM        | [Prisma](https://www.prisma.io/docs)                                                 | 7       |
+| Database   | [PostgreSQL](https://www.postgresql.org/docs/) (Docker locally)                      | 17      |
+| Auth       | [Better Auth](https://www.better-auth.com/docs) (email + password)                   | 1       |
+| Formatting | [Prettier](https://prettier.io/docs/) + Tailwind class sorting                       | 3       |
+| Linting    | [ESLint](https://eslint.org/docs/latest/) (Next.js config)                           | 9       |
+| Runtime    | [Node.js](https://nodejs.org)                                                        | 22+     |
+
+Coming soon: [React Email](https://react.email) with [Mailtrap](https://mailtrap.io) (local) and
+[Resend](https://resend.com) (production), [Neon](https://neon.com) as the hosted database, and
+deployment on [Vercel](https://vercel.com).
 
 ## Getting started
 
