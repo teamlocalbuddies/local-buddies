@@ -53,11 +53,18 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
   (auth)/verify-email           # "check your inbox" + resend link; verification link lands here
   (auth)/forgot-password        # request a password reset email
   (auth)/reset-password         # reset link lands here (?token=...) to choose a new password
-  (protected)/users             # pages that require login (layout calls requireSession())
+  (protected)/                  # pages that require login (layout calls requireSession())
+    onboarding/                   # first-time setup: mode, avatar, ID, profile (no tab bar)
+    traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
+    profile/edit, badges, avatar  # screens shared by both modes
+    users/                        # example protected page (list of signed-up users)
+  admin/login                   # admin log in (public)
+  admin/(dashboard)/            # admin screens (laptop, sidebar)
   api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
   api/me/route.ts               # example of a protected API route (returns 401 JSON)
 src/components/ui/          # shadcn components (generated — add with `npx shadcn@latest add <name>`)
 src/components/             # our own components, grouped by feature (e.g. components/auth/)
+src/components/layout/      # site-header, tab bars, admin sidebar
 src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
 src/lib/session.ts          # getSession() / requireSession() helpers
@@ -65,6 +72,7 @@ src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
 src/emails/                 # React Email templates, one file per email
 src/lib/validations/        # Zod schemas, one file per feature
+src/lib/constants/          # option lists and status values from Figma → Constants
 src/server/actions/         # Server Actions ('use server'), one file per feature
 src/generated/prisma/       # generated Prisma client — never edit, git-ignored
 src/proxy.ts                # Next 16 "proxy" (formerly middleware): optimistic auth redirects
@@ -84,6 +92,31 @@ Prettier enforces formatting (`.prettierrc.json`). Always format with it — nev
 - Use shadcn components from `@/components/ui` before writing custom UI. Use `cn()` from
   `@/lib/utils` to merge class names. Use theme tokens (`bg-background`, `text-muted-foreground`,
   `text-destructive`…) instead of raw colors.
+
+## Typography
+
+Text styles come from Figma (`Design_Koshy_v2` → `02_Foundations` → Typography). Write them with
+the Tailwind classes below — there are no custom typography classes.
+
+| Style       | Tailwind classes                | Size / line height | Use for                                  |
+| ----------- | ------------------------------- | ------------------ | ---------------------------------------- |
+| Display     | `text-3xl font-extrabold`       | 30px / 36px        | Big moments: badge unlocked, onboarding  |
+| Heading 1   | `text-2xl font-bold`            | 24px / 32px        | Screen titles                            |
+| Heading 2   | `text-xl font-bold`             | 20px / 28px        | Section titles                           |
+| Heading 3   | `text-lg font-semibold`         | 18px / 28px        | Card titles, user names                  |
+| Body        | `text-base font-normal`         | 16px / 24px        | Main reading text                        |
+| Body strong | `text-base font-semibold`       | 16px / 24px        | Emphasis inside body text                |
+| Body small  | `text-sm font-normal`           | 14px / 20px        | Secondary text, descriptions             |
+| Button      | `text-base font-bold`           | 16px / 24px        | Buttons and main actions                 |
+| Label       | `text-sm font-semibold`         | 14px / 20px        | Chips, tabs, form labels                 |
+| Caption     | `text-xs font-medium`           | 12px / 16px        | Timestamps, meta info, badge counts      |
+| Micro       | `text-2xs font-semibold`        | 10px / 14px        | Notification counts, tab bar labels only |
+
+- Use only these 11 styles. Change color with theme tokens, not with new sizes or weights.
+- Keep it to 2–3 sizes per screen.
+- Use sentence case for buttons and titles ("Send request", not "Send Request").
+- `text-2xs` is our own size (defined in `src/app/globals.css`). Never use it for body text.
+- If the Figma text styles change, update this table too.
 
 ## Next.js conventions
 
@@ -117,7 +150,7 @@ Every page lives in exactly one route group. Copy the closest existing example.
 1. Create it in `src/app/(protected)/<name>/page.tsx`.
 2. First line of the component: `const session = await requireSession()`.
 3. Add the path to `matcher` in `src/proxy.ts` (e.g. `'/events/:path*'`).
-4. Optionally add a link to `src/components/site-header.tsx` (inside the `session ?` branch).
+4. Optionally add a link to `src/components/layout/site-header.tsx` (inside the `session ?` branch).
 
 **Protected Server Action:** first line is `const session = await requireSession()`. Use
 `session.user.id` as the owner/author — never trust a user id sent from the form.

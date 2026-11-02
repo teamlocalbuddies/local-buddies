@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { getSession } from '@/lib/session'
 
-// Server Component: reads the session on the server to decide which links to show.
 export async function SiteHeader() {
   const session = await getSession()
 

@@ -148,7 +148,9 @@ prisma/                 schema + migrations
 src/app/                pages (App Router); (folders) in parentheses don't appear in the URL
   (public)/             pages anyone can see: / and /about
   (auth)/               /login, /signup, /verify-email, /forgot-password, /reset-password
-  (protected)/          pages that need a logged-in user: /users
+  (protected)/          pages that need a logged-in user:
+                        /onboarding, /traveler, /local, /profile, /badges, /avatar, /users
+  admin/                /admin/login (public) and admin/(dashboard)/ (sidebar screens)
   api/auth/[...all]/    Better Auth endpoints
   api/me/               example of a protected API route
 src/components/ui/      shadcn components (add more: npx shadcn@latest add <name>)
