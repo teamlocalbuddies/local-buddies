@@ -4,24 +4,22 @@ Term project (WD301/WD401, group 2).
 
 ## Stack
 
-| Area       | Tool                                                                                 | Version |
-| ---------- | ------------------------------------------------------------------------------------ | ------- |
-| Framework  | [Next.js](https://nextjs.org/docs) (App Router)                                      | 16      |
-| UI library | [React](https://react.dev)                                                           | 19      |
-| Language   | [TypeScript](https://www.typescriptlang.org/docs/) (strict)                          | 5       |
-| Styling    | [Tailwind CSS](https://tailwindcss.com/docs)                                         | 4       |
-| Components | [shadcn/ui](https://ui.shadcn.com) (Radix base) + [Lucide](https://lucide.dev) icons | —       |
-| Validation | [Zod](https://zod.dev)                                                               | 4       |
-| ORM        | [Prisma](https://www.prisma.io/docs)                                                 | 7       |
-| Database   | [PostgreSQL](https://www.postgresql.org/docs/) (Docker locally)                      | 17      |
-| Auth       | [Better Auth](https://www.better-auth.com/docs) (email + password)                   | 1       |
-| Formatting | [Prettier](https://prettier.io/docs/) + Tailwind class sorting                       | 3       |
-| Linting    | [ESLint](https://eslint.org/docs/latest/) (Next.js config)                           | 9       |
-| Runtime    | [Node.js](https://nodejs.org)                                                        | 22+     |
-
-Coming soon: [React Email](https://react.email) with [Mailtrap](https://mailtrap.io) (local) and
-[Resend](https://resend.com) (production), [Neon](https://neon.com) as the hosted database, and
-deployment on [Vercel](https://vercel.com).
+| Area       | Tool                                                                                                                         | Version |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Framework  | [Next.js](https://nextjs.org/docs) (App Router)                                                                              | 16      |
+| UI library | [React](https://react.dev)                                                                                                   | 19      |
+| Language   | [TypeScript](https://www.typescriptlang.org/docs/) (strict)                                                                  | 5       |
+| Styling    | [Tailwind CSS](https://tailwindcss.com/docs)                                                                                 | 4       |
+| Components | [shadcn/ui](https://ui.shadcn.com) (Radix base) + [Lucide](https://lucide.dev) icons                                         | —       |
+| Validation | [Zod](https://zod.dev)                                                                                                       | 4       |
+| ORM        | [Prisma](https://www.prisma.io/docs)                                                                                         | 7       |
+| Database   | [PostgreSQL](https://www.postgresql.org/docs/) (Docker locally, [Neon](https://neon.com) in production)                      | 17      |
+| Auth       | [Better Auth](https://www.better-auth.com/docs) (email + password)                                                           | 1       |
+| Email      | [React Email](https://react.email) + [Nodemailer](https://nodemailer.com) (SMTP), [Resend](https://resend.com) in production | —       |
+| Local mail | [Mailpit](https://mailpit.axllent.org) (fake inbox, Docker)                                                                  | 1       |
+| Formatting | [Prettier](https://prettier.io/docs/) + Tailwind class sorting                                                               | 3       |
+| Linting    | [ESLint](https://eslint.org/docs/latest/) (Next.js config)                                                                   | 9       |
+| Runtime    | [Node.js](https://nodejs.org)                                                                                                | 22+     |
 
 ## Getting started
 
@@ -38,11 +36,15 @@ cp .env.example .env
 
 Open `.env` and replace `BETTER_AUTH_SECRET` with your own random value (`openssl rand -base64 32`).
 
-Start the database (skip this if you use your own Postgres):
+Start the database and the local email inbox (Mailpit):
 
 ```bash
 npm run db:up
 ```
+
+> **No Docker?** Use your own Postgres (see [Database](#database)) and set `SMTP_HOST=""` in
+> `.env`. Emails are then printed in the terminal running `npm run dev` instead of Mailpit, so
+> you can still copy the verification and password reset links from there.
 
 Create the tables:
 
@@ -54,8 +56,9 @@ npx prisma migrate dev
 npm run dev
 ```
 
-Open http://localhost:3000, click **Sign up**, create an account, and you'll land on the
-protected **Users** page.
+Open http://localhost:3000, click **Sign up** and create an account. Then open the local inbox at
+http://localhost:8025 (or check your terminal if you have no Docker), click **Verify my email**,
+and you'll land logged in on the protected **Users** page.
 
 ## Database
 
@@ -80,6 +83,24 @@ DATABASE_URL="postgresql://<your-user>:<your-password>@localhost:5432/local_budd
 With either option, run `npx prisma migrate dev` to create the tables, and run it again
 whenever you pull a change that adds a migration.
 
+## Emails
+
+The app sends two emails: the **verification link** after sign up and the **password reset link**
+from `/forgot-password`. Both go through `sendEmail()` in `src/lib/email.ts`, and their
+templates are React components in `src/emails/`.
+
+- **See the emails you send locally:** open **Mailpit** at http://localhost:8025. It starts with
+  `npm run db:up` and catches every email, so nothing reaches a real inbox and any fake address
+  works (e.g. `alex@example.test`).
+- **No Docker?** Set `SMTP_HOST=""` in `.env`. Every email, including its link, is then printed
+  in the terminal running `npm run dev`. Copy the link from there into your browser.
+- **Designing a template:** run `npm run email:dev` and open http://localhost:3001 for a live
+  preview with sample data.
+- **Production (Resend):** emails are sent from our verified domain **localbuddies.online**.
+  Only the `SMTP_*` and `EMAIL_FROM` values change (see the comment in `.env.example`); ask the
+  project owner for the Resend API key and never commit it. Want to test real delivery from your
+  machine? Put the Resend values in your own `.env` and use your real email address.
+
 ## Scripts
 
 | Command                                 | What it does                                            |
@@ -88,12 +109,13 @@ whenever you pull a change that adds a migration.
 | `npm run build` / `npm start`           | Production build / run it                               |
 | `npm run format`                        | Format all files with Prettier                          |
 | `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!) |
-| `npm run db:up` / `npm run db:down`     | Start / stop the Docker Postgres (optional)             |
+| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)       |
+| `npm run email:dev`                     | Preview email templates at http://localhost:3001        |
 | `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema   |
 | `npm run db:studio`                     | Open Prisma Studio to browse the data                   |
 | `npm run db:reset`                      | Wipe the local database and re-run all migrations       |
 
-## Formatting (please read)
+## Formatting
 
 We use Prettier so everyone's code looks the same: **no semicolons, single quotes, no trailing
 commas**. The config is in `.prettierrc.json`.
@@ -125,13 +147,14 @@ apart. If you notice your AI repeating a mistake, add a rule to `AGENTS.md` in a
 prisma/                 schema + migrations
 src/app/                pages (App Router); (folders) in parentheses don't appear in the URL
   (public)/             pages anyone can see: / and /about
-  (auth)/               /login, /signup (logged-in users are sent to /users)
+  (auth)/               /login, /signup, /verify-email, /forgot-password, /reset-password
   (protected)/          pages that need a logged-in user: /users
   api/auth/[...all]/    Better Auth endpoints
   api/me/               example of a protected API route
 src/components/ui/      shadcn components (add more: npx shadcn@latest add <name>)
 src/components/         our components, grouped by feature
-src/lib/                auth, prisma client, session helpers, zod schemas
+src/emails/             React Email templates
+src/lib/                auth, prisma client, email sender, session helpers, zod schemas
 src/server/actions/     Server Actions (form submissions)
 src/proxy.ts            redirects logged-out users away from protected pages
 ```

@@ -1,5 +1,5 @@
-# Local Postgres for development (optional — you can also use your own Postgres, see README).
-# Start it with `npm run db:up`, stop it with `npm run db:down`.
+# Local services for development: Postgres + Mailpit (a fake inbox for emails).
+# Both are optional — see README. Start them with `npm run db:up`, stop with `npm run db:down`.
 #
 # The host port defaults to 5439 (an uncommon port, so it rarely clashes with other projects).
 # If 5439 is taken on your machine, set DB_PORT in your `.env` and use the same port in DATABASE_URL.
@@ -21,6 +21,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Mailpit catches every email the app sends locally — nothing reaches a real inbox.
+  # Open http://localhost:8025 to read them. The app sends to it via SMTP on port 1025.
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+    container_name: local-buddies-mailpit
+    restart: unless-stopped
+    ports:
+      - '${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '${MAILPIT_UI_PORT:-8025}:8025'
 
 volumes:
   local-buddies-db-data:

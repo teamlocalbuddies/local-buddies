@@ -68,6 +68,9 @@ model Account {
   @@map("account")
 }
 
+// Short-lived tokens, e.g. password reset links ("reset-password:<token>").
+// Email verification links don't use it (they are signed tokens), but keep this table:
+// Better Auth needs it for password reset and future features (OAuth, magic links, OTP).
 model Verification {
   id         String   @id
   identifier String

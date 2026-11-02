@@ -12,25 +12,28 @@ code over clever code, and explain non-obvious decisions in short comments or in
 - **Next.js 16** (App Router, `src/` dir) + **React 19** + **TypeScript** (strict)
 - **Tailwind CSS v4** + **shadcn/ui** (Radix base, "nova" style, `lucide-react` icons)
 - **Zod v4** for all validation
-- **Prisma 7** ORM + **PostgreSQL** (local Docker now, **Neon** later)
-- **Better Auth** for authentication (email + password)
+- **Prisma 7** ORM + **PostgreSQL** (Docker or own Postgres locally, **Neon** in production)
+- **Better Auth** for authentication (email + password, email verification, password reset)
+- **React Email** templates sent over **SMTP** with Nodemailer (**Mailpit** locally, **Resend** in production)
 - **Prettier** for formatting, **ESLint** for linting
 - **No unit tests.** Do not add test frameworks or test files.
 
-Coming soon (do not set up unless asked):
+## Production
 
-- **React Email** templates, **Mailtrap** for local email, **Resend** for production email
-  (then enable email verification + password reset in `src/lib/auth.ts`)
-- **Neon** as the hosted Postgres (only `DATABASE_URL` changes; run migrations with the direct,
-  non-pooled Neon URL)
-- Deployment on **Vercel** (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` set in the
-  Vercel project; `npm run db:deploy` applies migrations to production)
+- Domain: **localbuddies.online**. Emails are sent from it through Resend (`EMAIL_FROM`).
+- Database: **Neon**. The app uses the pooled URL (host contains `-pooler`). Migrations use the
+  direct URL (same URL without `-pooler`) with `npx prisma migrate deploy` — **never run
+  `migrate dev`, `migrate reset` or `db push` against Neon.**
+- Hosting: **Vercel** (planned). Set `DATABASE_URL`, `BETTER_AUTH_SECRET`,
+  `BETTER_AUTH_URL="https://localbuddies.online"` and the `SMTP_*`/`EMAIL_FROM` values there.
+- Never put production secrets (Neon URL, Resend API key) in code, commits or `.env.example`.
 
 ## Commands
 
 ```bash
 npm run dev           # start the app on http://localhost:3000
-npm run db:up         # start local Postgres in Docker (port 5439, override with DB_PORT in .env)
+npm run db:up         # start Postgres (port 5439) + Mailpit (inbox at http://localhost:8025) in Docker
+npm run email:dev     # preview email templates at http://localhost:3001
 npm run db:migrate -- --name <change>  # create + apply a migration, then regenerate client
 npm run db:studio     # browse the database
 npm run format        # format everything with Prettier
@@ -47,6 +50,9 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
                             # they organize files and share a layout but are NOT part of the URL
   (public)/                     # pages anyone can see: / (page.tsx) and /about
   (auth)/login, (auth)/signup   # login/signup; logged-in users are redirected to /users
+  (auth)/verify-email           # "check your inbox" + resend link; verification link lands here
+  (auth)/forgot-password        # request a password reset email
+  (auth)/reset-password         # reset link lands here (?token=...) to choose a new password
   (protected)/users             # pages that require login (layout calls requireSession())
   api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
   api/me/route.ts               # example of a protected API route (returns 401 JSON)
@@ -56,6 +62,8 @@ src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
 src/lib/session.ts          # getSession() / requireSession() helpers
 src/lib/prisma.ts           # the shared Prisma client
+src/lib/email.ts            # sendEmail() — the only way the app sends emails
+src/emails/                 # React Email templates, one file per email
 src/lib/validations/        # Zod schemas, one file per feature
 src/server/actions/         # Server Actions ('use server'), one file per feature
 src/generated/prisma/       # generated Prisma client — never edit, git-ignored
@@ -70,8 +78,8 @@ Prettier enforces formatting (`.prettierrc.json`). Always format with it — nev
   2-space indent, 100-char lines. Tailwind classes are auto-sorted by the Prettier plugin.
 - Use the `@/` import alias (`@/components/...`, `@/lib/...`), not long relative paths.
 - File names in `kebab-case.tsx`; components in `PascalCase`; functions/variables in `camelCase`.
-- Named exports for components and helpers. Default exports only where Next.js requires them
-  (`page.tsx`, `layout.tsx`, etc.).
+- Named exports for components and helpers. Default exports only where a tool requires them
+  (Next.js `page.tsx`/`layout.tsx`, and email templates in `src/emails/`).
 - TypeScript strict: no `any`, no `@ts-ignore`. Derive types from Zod (`z.infer`) and Prisma.
 - Use shadcn components from `@/components/ui` before writing custom UI. Use `cn()` from
   `@/lib/utils` to merge class names. Use theme tokens (`bg-background`, `text-muted-foreground`,
@@ -131,6 +139,19 @@ permission check happens on the server.
 - Never send password hashes or other users' private data to the client — use Prisma `select`.
 - Don't rename or remove fields on the `User`, `Session`, `Account`, `Verification` models;
   Better Auth depends on them. Adding optional fields is fine.
+
+## Email rules
+
+- Send emails only from server code, with `sendEmail({ to, subject, react })` from `@/lib/email`.
+  Never call Nodemailer or a provider SDK directly.
+- One template per file in `src/emails/<name>.tsx`: **default export** a component built with
+  `@react-email/components` (wrap it in `<Tailwind>` for styling), and add `.PreviewProps` with
+  sample data so `npm run email:dev` can preview it. Copy `src/emails/verify-email.tsx`.
+- Pass templates as `react: MyEmail({ ...props })` (a function call works in `.ts` files).
+- Locally, emails go to Mailpit (http://localhost:8025) and never reach real inboxes. If
+  `SMTP_HOST` is empty in development, emails are printed in the `npm run dev` terminal.
+- Auth emails are configured in `src/lib/auth.ts`: `emailVerification.sendVerificationEmail`
+  and `emailAndPassword.sendResetPassword`. Users must verify their email before they can log in.
 
 ## Database rules
 
