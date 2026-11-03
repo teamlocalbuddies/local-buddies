@@ -2,6 +2,11 @@
 
 Term project (WD301/WD401, group 2).
 
+Local Buddies is a mobile-first web app that connects **travelers** with **local residents** for
+cultural experiences and language exchange. Travelers find locals by destination, languages and
+interests, chat with them and arrange in-person meetups. It's about meeting in real life, not
+another social network. Read the full description on the [About page](<src/app/(public)/about/page.tsx>).
+
 ## Stack
 
 | Area       | Tool                                                                                                                         | Version |
@@ -52,6 +57,13 @@ Create the tables:
 npx prisma migrate dev
 ```
 
+Fill in the locations the app needs and create the admin user
+(**admin@localbuddies.online** / **admin**):
+
+```bash
+npm run db:seed
+```
+
 ```bash
 npm run dev
 ```
@@ -80,8 +92,9 @@ createdb local_buddies
 DATABASE_URL="postgresql://<your-user>:<your-password>@localhost:5432/local_buddies"
 ```
 
-With either option, run `npx prisma migrate dev` to create the tables, and run it again
-whenever you pull a change that adds a migration.
+With either option, run `npx prisma migrate dev` to create the tables and `npm run db:seed` to
+fill the locations and create the admin user. Run them again whenever you pull a
+change that adds a migration or new seed data. The seed is safe to run many times.
 
 ## Emails
 
@@ -103,17 +116,18 @@ templates are React components in `src/emails/`.
 
 ## Scripts
 
-| Command                                 | What it does                                            |
-| --------------------------------------- | ------------------------------------------------------- |
-| `npm run dev`                           | Start the dev server                                    |
-| `npm run build` / `npm start`           | Production build / run it                               |
-| `npm run format`                        | Format all files with Prettier                          |
-| `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!) |
-| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)       |
-| `npm run email:dev`                     | Preview email templates at http://localhost:3001        |
-| `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema   |
-| `npm run db:studio`                     | Open Prisma Studio to browse the data                   |
-| `npm run db:reset`                      | Wipe the local database and re-run all migrations       |
+| Command                                 | What it does                                              |
+| --------------------------------------- | --------------------------------------------------------- |
+| `npm run dev`                           | Start the dev server                                      |
+| `npm run build` / `npm start`           | Production build / run it                                 |
+| `npm run format`                        | Format all files with Prettier                            |
+| `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!)   |
+| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)         |
+| `npm run email:dev`                     | Preview email templates at http://localhost:3001          |
+| `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema     |
+| `npm run db:studio`                     | Open Prisma Studio to browse the data                     |
+| `npm run db:seed`                       | Fill locations and create the admin user (safe to re-run) |
+| `npm run db:reset`                      | Wipe the local database and re-run all migrations         |
 
 ## Formatting
 
@@ -218,4 +232,5 @@ changes).
 - If `main` moved on, update your branch with `git pull origin main`, fix any conflicts, run
   `npm run check`, and push again.
 - After merging, delete the branch and switch back to `main` (`git switch main && git pull`).
-  If the PR added a migration, everyone runs `npx prisma migrate dev` after pulling.
+  If the PR added a migration, everyone runs `npx prisma migrate dev` after pulling (and
+  `npm run db:seed` if it changed the seed data).

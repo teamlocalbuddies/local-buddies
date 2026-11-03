@@ -6,7 +6,9 @@ import { defineConfig } from 'prisma/config'
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
-    path: 'prisma/migrations'
+    path: 'prisma/migrations',
+    // `npm run db:seed` fills countries, languages and locations (see prisma/seed.ts)
+    seed: 'tsx prisma/seed.ts'
   },
   datasource: {
     url: process.env['DATABASE_URL']

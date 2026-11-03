@@ -16,6 +16,15 @@ export const RESET_PASSWORD_CALLBACK_URL = '/reset-password'
 // Server-side Better Auth instance. Docs: https://www.better-auth.com/docs
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
+  // Our extra columns on the `user` table, so they show up on `session.user`
+  // (e.g. `session.user.role === 'ADMIN'`). `input: false` means users can never set them
+  // through sign up or profile updates — only our own server code can change them.
+  user: {
+    additionalFields: {
+      role: { type: ['USER', 'ADMIN'], defaultValue: 'USER', input: false },
+      isLocalGuide: { type: 'boolean', defaultValue: false, input: false }
+    }
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: PASSWORD_MIN_LENGTH,

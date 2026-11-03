@@ -7,6 +7,19 @@ This file is the **single source of truth** for every AI coding tool used on thi
 We are a team of 6 students with different experience levels. Prefer simple, readable
 code over clever code, and explain non-obvious decisions in short comments or in your reply.
 
+## What we're building
+
+**Local Buddies** connects **travelers** with **local residents** for cultural experiences and
+language exchange. Travelers discover locals by destination, languages and interests, start a
+conversation, and arrange an **in-person meetup**. Locals get to practice a second language and
+meet people from other cultures.
+
+- It is **not a social network**: no content feeds, posts, followers or likes. Every feature
+  should help two compatible people meet in real life.
+- **Mobile-first.** Design and build for phone screens first.
+- Users act as a **traveler** or a **local** (see `src/app/(protected)/traveler` and `local`).
+- The full description is on the About page: `src/app/(public)/about/page.tsx`.
+
 ## Stack
 
 - **Next.js 16** (App Router, `src/` dir) + **React 19** + **TypeScript** (strict)
@@ -35,6 +48,7 @@ npm run dev           # start the app on http://localhost:3000
 npm run db:up         # start Postgres (port 5439) + Mailpit (inbox at http://localhost:8025) in Docker
 npm run email:dev     # preview email templates at http://localhost:3001
 npm run db:migrate -- --name <change>  # create + apply a migration, then regenerate client
+npm run db:seed       # fill locations + create the admin user (safe to re-run)
 npm run db:studio     # browse the database
 npm run format        # format everything with Prettier
 npm run check         # format check + lint + typecheck — run before finishing any task
@@ -46,6 +60,8 @@ npm run build         # production build
 ```
 prisma/schema.prisma        # database models (auth models + app models)
 prisma/migrations/          # generated SQL migrations — commit them, never edit applied ones
+prisma/seed.ts              # fills locations + creates the admin user
+prisma/seed-data/           # the lists the seed uses — edit these to add locations
 src/app/                    # routes (App Router). (folders) in parentheses are route groups:
                             # they organize files and share a layout but are NOT part of the URL
   (public)/                     # pages anyone can see: / (page.tsx) and /about
@@ -72,7 +88,8 @@ src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
 src/emails/                 # React Email templates, one file per email
 src/lib/validations/        # Zod schemas, one file per feature
-src/lib/constants/          # option lists and status values from Figma → Constants
+src/lib/constants/          # option lists and status values from Figma → Constants,
+                            # plus countries.ts and languages.ts (ISO codes + name helpers)
 src/server/actions/         # Server Actions ('use server'), one file per feature
 src/generated/prisma/       # generated Prisma client — never edit, git-ignored
 src/proxy.ts                # Next 16 "proxy" (formerly middleware): optimistic auth redirects
@@ -186,6 +203,58 @@ permission check happens on the server.
 - Auth emails are configured in `src/lib/auth.ts`: `emailVerification.sendVerificationEmail`
   and `emailAndPassword.sendResetPassword`. Users must verify their email before they can log in.
 
+## Data model
+
+Full definitions with comments are in `prisma/schema.prisma`.
+
+| Model                       | What it is                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `User`                      | Better Auth account + our fields: `role` (`USER`/`ADMIN`) and `isLocalGuide`  |
+| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, language codes, location |
+| `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, in 1+ language codes |
+| `Location`                  | A place where the app is available (name + country code), filled by the seed  |
+| `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
+
+**Roles:** every user is a **traveler**. `isLocalGuide: true` also unlocks the local guide
+features. `role` is about permissions: `ADMIN` can use `/admin` (`VERIFIER` may be added later).
+Both are on `session.user` (`session.user.role`, `session.user.isLocalGuide`) and users can't set
+them themselves — change them only in trusted server code (e.g. an admin action).
+
+**Meetup lifecycle** (`MeetupStatus`):
+
+```
+PENDING ──► ACCEPTED ──► COMPLETED
+   │            │
+   ▼            ▼
+REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
+```
+
+- Only the **local guide** accepts or refuses a `PENDING` meetup.
+- Every status change must also set its timestamp (`acceptedAt`, `refusedAt`, `canceledAt`,
+  `completedAt`). `invitedAt` is set when the meetup is created.
+- Naming: `...At` fields record **when something happened**. `scheduledFor` is **when the meetup
+  is planned to take place** — it must be in the future when the invitation is sent.
+- `travelerId` and `localGuideId` must be different users, and the local guide must have
+  `isLocalGuide: true`. Check these in the Server Action — the database doesn't.
+
+**Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
+local guides** (travelers find guides by location) and optional for travelers. The database
+allows `null`, so enforce it in the Server Action that turns on `isLocalGuide` or edits a profile.
+
+**Countries and languages** are **not database tables**. They are constants in
+`src/lib/constants/countries.ts` and `languages.ts` (ISO codes like `"BR"` and `"pt"`). The
+database stores only the codes (`nationalityCode`, `countryCode`, `languageCodes: String[]`), so it
+can't reject an unknown code — validate every code in Zod with `z.enum(COUNTRY_CODES)` /
+`z.array(z.enum(LANGUAGE_CODES))`. Show names with `getCountryName(code)` / `getLanguageName(code)`,
+and use `COUNTRIES` / `LANGUAGES` for select options. Find guides who speak a language with
+Prisma's list filter: `where: { languageCodes: { has: 'pt' } }`.
+
+**Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
+
+**Admin user:** the seed also creates a verified `ADMIN` account (default
+`admin@localbuddies.online` / `admin`, overridable with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`).
+Use it to test admin screens. Never hardcode admin checks by email — check `session.user.role`.
+
 ## Database rules
 
 - Local dev needs any Postgres reachable through `DATABASE_URL` in `.env`: either the Docker
@@ -196,6 +265,9 @@ permission check happens on the server.
 - Never edit or delete a migration that is already on `main`. Never use `prisma db push`.
 - Import Prisma only via `import { prisma } from '@/lib/prisma'` (server code only).
 - Model names in `PascalCase` singular, fields in `camelCase`, map tables with `@@map("snake_case")`.
+- New app models use `id String @id @default(cuid())` plus `createdAt`/`updatedAt`.
+- After seeding changes (e.g. a new location), run `npm run db:seed` locally and mention it
+  in the PR so production gets seeded too.
 
 ## Environment variables
 

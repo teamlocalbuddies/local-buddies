@@ -30,7 +30,22 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
+  // --- Local Buddies fields (also declared in `user.additionalFields` in src/lib/auth.ts) ---
+  // Every user is a traveler. `isLocalGuide` turns on the local guide features as well.
+  isLocalGuide Boolean @default(false)
+  role         Role    @default(USER)
+
+  profile             UserProfile?
+  meetupsAsTraveler   Meetup[]     @relation("MeetupTraveler")
+  meetupsAsLocalGuide Meetup[]     @relation("MeetupLocalGuide")
+
   @@map("user")
+}
+
+// What a user is allowed to do in the app. VERIFIER (reviews ID documents) may come later.
+enum Role {
+  USER
+  ADMIN
 }
 
 model Session {
@@ -84,5 +99,89 @@ model Verification {
 }
 
 // ---------------------------------------------------------------------------
-// App models — add Local Buddies models below.
+// App models
 // ---------------------------------------------------------------------------
+
+// Public profile shown to other users. Created during onboarding, one per user.
+model UserProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName     String
+  // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "BR".
+  nationalityCode String
+  bio             String?
+  dateOfBirth     DateTime  @db.Date
+  // ISO language codes from LANGUAGE_CODES in src/lib/constants/languages.ts, e.g. ["pt", "en"].
+  languageCodes   String[]
+  // Where the user is based. Required for local guides (travelers discover guides by location),
+  // optional for travelers, whose home may not be a supported location. Checked in Server Actions.
+  locationId      String?
+  location        Location? @relation(fields: [locationId], references: [id])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([nationalityCode])
+  @@index([locationId])
+  @@map("user_profile")
+}
+
+// A meetup starts as an invitation from a traveler to a local guide.
+//
+//   PENDING ──► ACCEPTED ──► COMPLETED
+//      │            │
+//      ▼            ▼
+//   REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
+//
+// Each status change sets its matching timestamp (acceptedAt, refusedAt, …).
+// Naming: `...At` fields record when something happened; `scheduledFor` is when the
+// meetup is planned to take place.
+model Meetup {
+  id            String       @id @default(cuid())
+  status        MeetupStatus @default(PENDING)
+  travelerId    String
+  traveler      User         @relation("MeetupTraveler", fields: [travelerId], references: [id], onDelete: Cascade)
+  localGuideId  String
+  localGuide    User         @relation("MeetupLocalGuide", fields: [localGuideId], references: [id], onDelete: Cascade)
+  locationId    String
+  location      Location     @relation(fields: [locationId], references: [id])
+  // Languages that will be spoken at the meetup (usually one). Codes from LANGUAGE_CODES.
+  languageCodes String[]
+  // Planned date and time of the meetup (proposed by the traveler in the invitation).
+  scheduledFor  DateTime
+  invitedAt     DateTime     @default(now())
+  acceptedAt    DateTime?
+  refusedAt     DateTime?
+  canceledAt    DateTime?
+  completedAt   DateTime?
+  updatedAt     DateTime     @updatedAt
+
+  @@index([travelerId])
+  @@index([localGuideId])
+  @@index([status])
+  @@index([scheduledFor])
+  @@map("meetup")
+}
+
+enum MeetupStatus {
+  PENDING // invitation sent, waiting for the local guide
+  ACCEPTED // the local guide said yes
+  REFUSED // the local guide said no
+  CANCELED // called off by either user before it happened
+  COMPLETED // the meetup happened
+}
+
+// A place where Local Buddies is available (e.g. Vancouver, Canada).
+model Location {
+  id          String        @id @default(cuid())
+  name        String
+  // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "CA".
+  countryCode String
+  meetups     Meetup[]
+  profiles    UserProfile[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([countryCode, name])
+  @@map("location")
+}
