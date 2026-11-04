@@ -216,7 +216,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role` (`USER`/`ADMIN`) and `isLocalGuide`  |
-| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, language codes, location |
+| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
 | `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, in 1+ language codes |
 | `Location`                  | A place where the app is available (name + country code), filled by the seed  |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
@@ -249,11 +249,18 @@ allows `null`, so enforce it in the Server Action that turns on `isLocalGuide` o
 
 **Countries and languages** are **not database tables**. They are constants in
 `src/lib/constants/countries.ts` and `languages.ts` (ISO codes like `"BR"` and `"pt"`). The
-database stores only the codes (`nationalityCode`, `countryCode`, `languageCodes: String[]`), so it
+database stores only the codes (`nationalityCode`, `countryCode`, and `String[]` lists of language
+codes), so it
 can't reject an unknown code — validate every code in Zod with `z.enum(COUNTRY_CODES)` /
 `z.array(z.enum(LANGUAGE_CODES))`. Show names with `getCountryName(code)` / `getLanguageName(code)`,
-and use `COUNTRIES` / `LANGUAGES` for select options. Find guides who speak a language with
-Prisma's list filter: `where: { languageCodes: { has: 'pt' } }`.
+and use `COUNTRIES` / `LANGUAGES` for select options.
+
+**Profile languages:** `UserProfile.nativeLanguageCodes` are languages the user speaks natively,
+`learningLanguageCodes` are languages they are learning (no levels). A language can't be in both
+lists — check it in the Zod schema. Use Prisma's list filters to match people, e.g. guides who
+speak a language I'm learning natively:
+`where: { nativeLanguageCodes: { hasSome: myLearningLanguageCodes } }` (or `has: 'pt'` for one).
+`Meetup.languageCodes` is separate: the languages that will be spoken at the meetup.
 
 **Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
 

@@ -104,22 +104,25 @@ model Verification {
 
 // Public profile shown to other users. Created during onboarding, one per user.
 model UserProfile {
-  id              String    @id @default(cuid())
-  userId          String    @unique
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName     String
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName           String
   // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "BR".
-  nationalityCode String
-  bio             String?
-  dateOfBirth     DateTime  @db.Date
-  // ISO language codes from LANGUAGE_CODES in src/lib/constants/languages.ts, e.g. ["pt", "en"].
-  languageCodes   String[]
+  nationalityCode       String
+  bio                   String?
+  dateOfBirth           DateTime  @db.Date
+  // ISO language codes from LANGUAGE_CODES in src/lib/constants/languages.ts.
+  // Languages the user speaks natively, e.g. ["pt"], and languages they are learning, e.g. ["en"].
+  // A language can't be in both lists (checked with Zod in Server Actions).
+  nativeLanguageCodes   String[]
+  learningLanguageCodes String[]
   // Where the user is based. Required for local guides (travelers discover guides by location),
   // optional for travelers, whose home may not be a supported location. Checked in Server Actions.
-  locationId      String?
-  location        Location? @relation(fields: [locationId], references: [id])
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  locationId            String?
+  location              Location? @relation(fields: [locationId], references: [id])
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@index([nationalityCode])
   @@index([locationId])

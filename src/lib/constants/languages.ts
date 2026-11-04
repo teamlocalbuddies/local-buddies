@@ -1,6 +1,7 @@
 // ISO 639-1 codes of the languages users can pick, e.g. 'pt'. To offer a new language, add its
-// code here. The database stores only the codes (`UserProfile.languageCodes`,
-// `Meetup.languageCodes`); names come from the built-in `Intl.DisplayNames`.
+// code here. The database stores only the codes (`UserProfile.nativeLanguageCodes`,
+// `UserProfile.learningLanguageCodes`, `Meetup.languageCodes`); names come from the built-in
+// `Intl.DisplayNames`.
 //
 // Validate input with Zod: `z.array(z.enum(LANGUAGE_CODES))`.
 export const LANGUAGE_CODES = [
