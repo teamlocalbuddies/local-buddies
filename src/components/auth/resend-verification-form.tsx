@@ -4,8 +4,8 @@ import { useActionState } from 'react'
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 
-import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
 import { FormField } from '@/components/form/form-field'
+import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { resendVerificationAction, type AuthFormState } from '@/server/actions/auth'
 
@@ -22,7 +22,7 @@ export function ResendVerificationForm({ email, children }: ResendVerificationFo
 
   return (
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
-      <AuthBody className="items-center gap-3.5 pt-12 text-center">
+      <FlowBody className="items-center gap-3.5 pt-12 text-center">
         {children}
         {email ? (
           <input type="hidden" name="email" value={email} />
@@ -46,8 +46,8 @@ export function ResendVerificationForm({ email, children }: ResendVerificationFo
             {state.message}
           </p>
         ) : null}
-      </AuthBody>
-      <AuthFooter>
+      </FlowBody>
+      <FlowActions>
         <Button
           type="submit"
           variant="outline"
@@ -65,7 +65,7 @@ export function ResendVerificationForm({ email, children }: ResendVerificationFo
             </Link>
           </p>
         )}
-      </AuthFooter>
+      </FlowActions>
     </form>
   )
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
-import { AuthScreen } from '@/components/auth/auth-screen'
 import { LoginForm } from '@/components/auth/login-form'
+import { FlowScreen } from '@/components/layout/flow-screen'
 import { passwordResetDoneSchema } from '@/lib/validations/auth'
 
 export const metadata: Metadata = { title: 'Log in · Local Buddies' }
@@ -12,8 +12,8 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const passwordReset = passwordResetDoneSchema.safeParse({ reset }).success
 
   return (
-    <AuthScreen title="Log in" backHref="/">
+    <FlowScreen title="Log in" backHref="/">
       <LoginForm passwordReset={passwordReset} />
-    </AuthScreen>
+    </FlowScreen>
   )
 }

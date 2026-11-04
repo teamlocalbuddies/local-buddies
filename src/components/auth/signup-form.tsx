@@ -4,9 +4,9 @@ import { useActionState } from 'react'
 import Link from 'next/link'
 import { Lock, Mail, User } from 'lucide-react'
 
-import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
 import { CheckboxField } from '@/components/form/checkbox-field'
 import { FormField } from '@/components/form/form-field'
+import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { signUpAction, type AuthFormState } from '@/server/actions/auth'
 
@@ -15,7 +15,7 @@ export function SignUpForm() {
 
   return (
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
-      <AuthBody heading="Join Local Buddies">
+      <FlowBody heading="Join Local Buddies">
         <FormField
           label="Name"
           name="name"
@@ -85,8 +85,8 @@ export function SignUpForm() {
             {state.error}
           </p>
         ) : null}
-      </AuthBody>
-      <AuthFooter>
+      </FlowBody>
+      <FlowActions>
         <Button type="submit" variant="cta" size="xl" isLoading={pending}>
           Create account
         </Button>
@@ -96,7 +96,7 @@ export function SignUpForm() {
             Log in
           </Link>
         </p>
-      </AuthFooter>
+      </FlowActions>
     </form>
   )
 }

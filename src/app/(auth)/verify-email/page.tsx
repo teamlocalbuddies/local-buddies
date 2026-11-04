@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 
-import { AuthScreen } from '@/components/auth/auth-screen'
 import { ResendVerificationForm } from '@/components/auth/resend-verification-form'
+import { FlowScreen } from '@/components/layout/flow-screen'
 import { emailSchema } from '@/lib/validations/auth'
 
 export const metadata: Metadata = { title: 'Verify your email · Local Buddies' }
@@ -18,7 +18,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/veri
   const sentTo = !error && parsedEmail.success ? parsedEmail.data.email : undefined
 
   return (
-    <AuthScreen>
+    <FlowScreen>
       <ResendVerificationForm email={sentTo}>
         <div className="flex size-44 items-center justify-center rounded-full bg-cta-subtle">
           <Image src="/illustrations/mascot-placeholder.svg" alt="" width={130} height={130} />
@@ -39,6 +39,6 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/veri
           )}
         </p>
       </ResendVerificationForm>
-    </AuthScreen>
+    </FlowScreen>
   )
 }

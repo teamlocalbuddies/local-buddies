@@ -4,8 +4,8 @@ import { useActionState } from 'react'
 import Link from 'next/link'
 import { Lock, Mail } from 'lucide-react'
 
-import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
 import { FormField } from '@/components/form/form-field'
+import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { loginAction, type AuthFormState } from '@/server/actions/auth'
 
@@ -18,7 +18,7 @@ export function LoginForm({ passwordReset }: LoginFormProps) {
 
   return (
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
-      <AuthBody heading="Welcome back">
+      <FlowBody heading="Welcome back">
         {passwordReset ? (
           <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
             Your password was updated. Log in with your new password.
@@ -56,8 +56,8 @@ export function LoginForm({ passwordReset }: LoginFormProps) {
             {state.error}
           </p>
         ) : null}
-      </AuthBody>
-      <AuthFooter>
+      </FlowBody>
+      <FlowActions>
         <Button type="submit" variant="cta" size="xl" isLoading={pending}>
           Log in
         </Button>
@@ -67,7 +67,7 @@ export function LoginForm({ passwordReset }: LoginFormProps) {
             Sign up
           </Link>
         </p>
-      </AuthFooter>
+      </FlowActions>
     </form>
   )
 }

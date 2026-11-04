@@ -22,7 +22,7 @@ export default async function UsersPage() {
   })
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
         <p className="text-sm text-muted-foreground">Everyone who has signed up so far.</p>

@@ -3,8 +3,8 @@
 import { useActionState } from 'react'
 import { Lock } from 'lucide-react'
 
-import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
 import { FormField } from '@/components/form/form-field'
+import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { resetPasswordAction, type AuthFormState } from '@/server/actions/auth'
 
@@ -18,7 +18,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
       {/* The token from the email link proves the user owns the account. */}
       <input type="hidden" name="token" value={token} />
-      <AuthBody heading="Choose a new password">
+      <FlowBody heading="Choose a new password">
         <p className="text-base text-secondary-text">
           You&apos;ll be logged out on all devices after saving it.
         </p>
@@ -47,12 +47,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
             {state.error}
           </p>
         ) : null}
-      </AuthBody>
-      <AuthFooter>
+      </FlowBody>
+      <FlowActions>
         <Button type="submit" variant="cta" size="xl" isLoading={pending}>
           Save new password
         </Button>
-      </AuthFooter>
+      </FlowActions>
     </form>
   )
 }

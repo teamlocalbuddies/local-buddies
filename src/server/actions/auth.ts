@@ -3,12 +3,14 @@
 // Auth Server Actions. These are public on purpose (the user isn't logged in yet).
 // Any other action that needs a logged-in user must start with `await requireSession()`.
 
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { APIError } from 'better-auth/api'
 import { z } from 'zod'
 
 import { auth, RESET_PASSWORD_CALLBACK_URL, VERIFY_EMAIL_CALLBACK_URL } from '@/lib/auth'
+import { MODE_COOKIE_NAME } from '@/lib/constants/modes'
+import { getHomePath } from '@/lib/mode'
 import {
   emailSchema,
   loginSchema,
@@ -72,11 +74,13 @@ export async function loginAction(
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
   }
 
+  let userId: string
   try {
-    await auth.api.signInEmail({
+    const { user } = await auth.api.signInEmail({
       body: { ...parsed.data, callbackURL: VERIFY_EMAIL_CALLBACK_URL },
       headers: await headers()
     })
+    userId = user.id
   } catch (error) {
     if (error instanceof APIError) {
       // Correct password but email not verified yet: Better Auth already emailed a new link.
@@ -91,7 +95,7 @@ export async function loginAction(
     throw error
   }
 
-  redirect('/onboarding/mode')
+  redirect(await getHomePath(userId))
 }
 
 export async function resendVerificationAction(
@@ -174,5 +178,7 @@ export async function resetPasswordAction(
 
 export async function logoutAction() {
   await auth.api.signOut({ headers: await headers() })
+  const cookieStore = await cookies()
+  cookieStore.delete(MODE_COOKIE_NAME)
   redirect('/')
 }

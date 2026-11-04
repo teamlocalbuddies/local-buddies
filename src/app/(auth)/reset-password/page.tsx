@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { AuthBody, AuthFooter, AuthScreen } from '@/components/auth/auth-screen'
 import { ResetPasswordForm } from '@/components/auth/reset-password-form'
+import { FlowActions, FlowBody, FlowScreen } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { resetPasswordTokenSchema } from '@/lib/validations/auth'
 
@@ -16,25 +16,25 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<'/re
 
   if (error || !parsedToken.success) {
     return (
-      <AuthScreen title="Reset password" backHref="/login">
-        <AuthBody heading="Link expired or invalid">
+      <FlowScreen title="Reset password" backHref="/login">
+        <FlowBody heading="Link expired or invalid">
           <p className="text-base text-secondary-text">
             That password reset link no longer works. Reset links expire after 1 hour and can only
             be used once.
           </p>
-        </AuthBody>
-        <AuthFooter>
+        </FlowBody>
+        <FlowActions>
           <Button asChild variant="cta" size="xl">
             <Link href="/forgot-password">Request a new link</Link>
           </Button>
-        </AuthFooter>
-      </AuthScreen>
+        </FlowActions>
+      </FlowScreen>
     )
   }
 
   return (
-    <AuthScreen title="Reset password" backHref="/login">
+    <FlowScreen title="Reset password" backHref="/login">
       <ResetPasswordForm token={parsedToken.data.token} />
-    </AuthScreen>
+    </FlowScreen>
   )
 }

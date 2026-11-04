@@ -4,8 +4,8 @@ import { useActionState } from 'react'
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 
-import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
 import { FormField } from '@/components/form/form-field'
+import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { requestPasswordResetAction, type AuthFormState } from '@/server/actions/auth'
 
@@ -17,7 +17,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
-      <AuthBody heading="Forgot your password?">
+      <FlowBody heading="Forgot your password?">
         <p className="text-base text-secondary-text">
           Enter your email and we&apos;ll send you a link to choose a new one.
         </p>
@@ -37,8 +37,8 @@ export function ForgotPasswordForm() {
             {state.message}
           </p>
         ) : null}
-      </AuthBody>
-      <AuthFooter>
+      </FlowBody>
+      <FlowActions>
         <Button type="submit" variant="cta" size="xl" isLoading={pending}>
           Send reset link
         </Button>
@@ -48,7 +48,7 @@ export function ForgotPasswordForm() {
             Log in
           </Link>
         </p>
-      </AuthFooter>
+      </FlowActions>
     </form>
   )
 }

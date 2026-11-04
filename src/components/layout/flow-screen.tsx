@@ -3,13 +3,21 @@ import { ChevronLeft } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-type AuthScreenProps = {
+export function FlowFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col sm:items-center sm:justify-center sm:px-4 sm:py-12">
+      <div className="flex w-full flex-1 flex-col sm:max-w-md sm:flex-none">{children}</div>
+    </div>
+  )
+}
+
+type FlowScreenProps = {
   title?: string
   backHref?: string
   children: React.ReactNode
 }
 
-export function AuthScreen({ title, backHref, children }: AuthScreenProps) {
+export function FlowScreen({ title, backHref, children }: FlowScreenProps) {
   return (
     <div className="flex flex-1 flex-col">
       {title ? (
@@ -27,11 +35,11 @@ export function AuthScreen({ title, backHref, children }: AuthScreenProps) {
   )
 }
 
-type AuthBodyProps = React.ComponentProps<'div'> & {
+type FlowBodyProps = React.ComponentProps<'div'> & {
   heading?: string
 }
 
-export function AuthBody({ heading, className, children, ...props }: AuthBodyProps) {
+export function FlowBody({ heading, className, children, ...props }: FlowBodyProps) {
   return (
     <div
       className={cn('flex flex-1 flex-col justify-center gap-4 px-4 py-6', className)}
@@ -43,7 +51,7 @@ export function AuthBody({ heading, className, children, ...props }: AuthBodyPro
   )
 }
 
-export function AuthFooter({ className, children, ...props }: React.ComponentProps<'div'>) {
+export function FlowActions({ className, children, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
