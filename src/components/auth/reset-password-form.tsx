@@ -1,8 +1,11 @@
 'use client'
 
 import { useActionState } from 'react'
+import { Lock } from 'lucide-react'
+
+import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
+import { FormField } from '@/components/form/form-field'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/auth/form-field'
 import { resetPasswordAction, type AuthFormState } from '@/server/actions/auth'
 
 export function ResetPasswordForm({ token }: { token: string }) {
@@ -12,33 +15,44 @@ export function ResetPasswordForm({ token }: { token: string }) {
   )
 
   return (
-    <form action={formAction} className="grid gap-4" noValidate>
+    <form action={formAction} className="flex flex-1 flex-col" noValidate>
       {/* The token from the email link proves the user owns the account. */}
       <input type="hidden" name="token" value={token} />
-      <FormField
-        label="New password"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        errors={state.fieldErrors?.password}
-        required
-      />
-      <FormField
-        label="Confirm new password"
-        name="confirmPassword"
-        type="password"
-        autoComplete="new-password"
-        errors={state.fieldErrors?.confirmPassword}
-        required
-      />
-      {state.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
+      <AuthBody heading="Choose a new password">
+        <p className="text-base text-secondary-text">
+          You&apos;ll be logged out on all devices after saving it.
         </p>
-      ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Saving…' : 'Save new password'}
-      </Button>
+        <FormField
+          label="New password"
+          name="password"
+          type="password"
+          icon={Lock}
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+          errors={state.fieldErrors?.password}
+          required
+        />
+        <FormField
+          label="Confirm new password"
+          name="confirmPassword"
+          type="password"
+          icon={Lock}
+          placeholder="Type it again"
+          autoComplete="new-password"
+          errors={state.fieldErrors?.confirmPassword}
+          required
+        />
+        {state.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+      </AuthBody>
+      <AuthFooter>
+        <Button type="submit" variant="cta" size="xl" isLoading={pending}>
+          Save new password
+        </Button>
+      </AuthFooter>
     </form>
   )
 }

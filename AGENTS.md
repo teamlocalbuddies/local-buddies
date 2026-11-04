@@ -135,6 +135,12 @@ the Tailwind classes below — there are no custom typography classes.
 - `text-2xs` is our own size (defined in `src/app/globals.css`). Never use it for body text.
 - If the Figma text styles change, update this table too.
 
+## Responsive
+
+- Mobile-first: Figma only has phone screens (390px). Write mobile styles without a prefix.
+- Use only `sm:` (640px) to switch to the desktop layout. Don't use `md:`/`lg:`/`xl:` in
+  user screens. Admin screens are laptop-only and don't need a mobile layout.
+
 ## Next.js conventions
 
 - Server Components by default. Add `'use client'` only when you need state, effects, or

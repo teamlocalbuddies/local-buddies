@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+import { AuthBody, AuthFooter, AuthScreen } from '@/components/auth/auth-screen'
 import { ResetPasswordForm } from '@/components/auth/reset-password-form'
+import { Button } from '@/components/ui/button'
+import { resetPasswordTokenSchema } from '@/lib/validations/auth'
 
 export const metadata: Metadata = { title: 'Reset password · Local Buddies' }
 
@@ -10,35 +12,29 @@ export const metadata: Metadata = { title: 'Reset password · Local Buddies' }
 // the user here with either ?token=... (valid) or ?error=INVALID_TOKEN (expired/invalid).
 export default async function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
   const { token, error } = await searchParams
+  const parsedToken = resetPasswordTokenSchema.safeParse({ token })
 
-  if (error || typeof token !== 'string') {
+  if (error || !parsedToken.success) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Link expired or invalid</CardTitle>
-          <CardDescription>
+      <AuthScreen title="Reset password" backHref="/login">
+        <AuthBody heading="Link expired or invalid">
+          <p className="text-base text-secondary-text">
             That password reset link no longer works. Reset links expire after 1 hour and can only
             be used once.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild className="w-full">
+          </p>
+        </AuthBody>
+        <AuthFooter>
+          <Button asChild variant="cta" size="xl">
             <Link href="/forgot-password">Request a new link</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </AuthFooter>
+      </AuthScreen>
     )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Choose a new password</CardTitle>
-        <CardDescription>You&apos;ll be logged out on all devices after saving it.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ResetPasswordForm token={token} />
-      </CardContent>
-    </Card>
+    <AuthScreen title="Reset password" backHref="/login">
+      <ResetPasswordForm token={parsedToken.data.token} />
+    </AuthScreen>
   )
 }

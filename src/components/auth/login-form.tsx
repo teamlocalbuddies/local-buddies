@@ -1,40 +1,73 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
+import { Lock, Mail } from 'lucide-react'
+
+import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
+import { FormField } from '@/components/form/form-field'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/auth/form-field'
 import { loginAction, type AuthFormState } from '@/server/actions/auth'
 
-export function LoginForm() {
+type LoginFormProps = {
+  passwordReset: boolean
+}
+
+export function LoginForm({ passwordReset }: LoginFormProps) {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(loginAction, {})
 
   return (
-    <form action={formAction} className="grid gap-4" noValidate>
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        defaultValue={state.values?.email}
-        errors={state.fieldErrors?.email}
-        required
-      />
-      <FormField
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        errors={state.fieldErrors?.password}
-        required
-      />
-      {state.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
+    <form action={formAction} className="flex flex-1 flex-col" noValidate>
+      <AuthBody heading="Welcome back">
+        {passwordReset ? (
+          <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+            Your password was updated. Log in with your new password.
+          </p>
+        ) : null}
+        <FormField
+          label="Email"
+          name="email"
+          type="email"
+          icon={Mail}
+          placeholder="name@example.com"
+          autoComplete="email"
+          defaultValue={state.values?.email}
+          errors={state.fieldErrors?.email}
+          required
+        />
+        <FormField
+          label="Password"
+          name="password"
+          type="password"
+          icon={Lock}
+          placeholder="Your password"
+          autoComplete="current-password"
+          errors={state.fieldErrors?.password}
+          required
+        />
+        <Link
+          href="/forgot-password"
+          className="self-end text-sm font-semibold text-primary hover:underline"
+        >
+          Forgot password?
+        </Link>
+        {state.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+      </AuthBody>
+      <AuthFooter>
+        <Button type="submit" variant="cta" size="xl" isLoading={pending}>
+          Log in
+        </Button>
+        <p className="text-center text-sm text-secondary-text">
+          New to Local Buddies?{' '}
+          <Link href="/signup" className="font-semibold text-primary hover:underline">
+            Sign up
+          </Link>
         </p>
-      ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Logging in…' : 'Log in'}
-      </Button>
+      </AuthFooter>
     </form>
   )
 }

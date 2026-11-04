@@ -7,7 +7,11 @@ export const signUpSchema = z.object({
   email: z.email('Enter a valid email').trim().toLowerCase(),
   password: z
     .string()
-    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
+    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`),
+  ageConfirmed: z.literal('on', { error: 'You must be 18 or older to sign up' }),
+  termsAccepted: z.literal('on', {
+    error: 'Please agree to the Terms of Service and Privacy Policy'
+  })
 })
 
 export const loginSchema = z.object({
@@ -17,6 +21,14 @@ export const loginSchema = z.object({
 
 export const emailSchema = z.object({
   email: z.email('Enter a valid email').trim().toLowerCase()
+})
+
+export const passwordResetDoneSchema = z.object({
+  reset: z.literal('1')
+})
+
+export const resetPasswordTokenSchema = z.object({
+  token: z.string().min(1)
 })
 
 export const resetPasswordSchema = z
@@ -34,3 +46,4 @@ export const resetPasswordSchema = z
 
 export type SignUpInput = z.infer<typeof signUpSchema>
 export type LoginInput = z.infer<typeof loginSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>

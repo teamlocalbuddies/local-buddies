@@ -7,14 +7,24 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { APIError } from 'better-auth/api'
 import { z } from 'zod'
+
 import { auth, RESET_PASSWORD_CALLBACK_URL, VERIFY_EMAIL_CALLBACK_URL } from '@/lib/auth'
-import { emailSchema, loginSchema, resetPasswordSchema, signUpSchema } from '@/lib/validations/auth'
+import {
+  emailSchema,
+  loginSchema,
+  resetPasswordSchema,
+  signUpSchema,
+  type ResetPasswordInput,
+  type SignUpInput
+} from '@/lib/validations/auth'
+
+type AuthFieldName = keyof SignUpInput | keyof ResetPasswordInput
 
 export type AuthFormState = {
   error?: string
   message?: string
-  fieldErrors?: Partial<Record<'name' | 'email' | 'password' | 'confirmPassword', string[]>>
-  values?: { name?: string; email?: string }
+  fieldErrors?: Partial<Record<AuthFieldName, string[]>>
+  values?: { name?: string; email?: string; ageConfirmed?: boolean; termsAccepted?: boolean }
 }
 
 export async function signUpAction(
@@ -23,16 +33,23 @@ export async function signUpAction(
 ): Promise<AuthFormState> {
   const raw = Object.fromEntries(formData)
   const parsed = signUpSchema.safeParse(raw)
-  const values = { name: String(raw.name ?? ''), email: String(raw.email ?? '') }
+  const values = {
+    name: String(raw.name ?? ''),
+    email: String(raw.email ?? ''),
+    ageConfirmed: raw.ageConfirmed === 'on',
+    termsAccepted: raw.termsAccepted === 'on'
+  }
 
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
   }
 
+  const { name, email, password } = parsed.data
+
   try {
     // Creates the user (not logged in yet) and sends the verification email.
     await auth.api.signUpEmail({
-      body: { ...parsed.data, callbackURL: VERIFY_EMAIL_CALLBACK_URL },
+      body: { name, email, password, callbackURL: VERIFY_EMAIL_CALLBACK_URL },
       headers: await headers()
     })
   } catch (error) {
@@ -40,7 +57,7 @@ export async function signUpAction(
     throw error
   }
 
-  redirect(`${VERIFY_EMAIL_CALLBACK_URL}?sent=1`)
+  redirect(`${VERIFY_EMAIL_CALLBACK_URL}?email=${encodeURIComponent(email)}`)
 }
 
 export async function loginAction(
@@ -74,7 +91,7 @@ export async function loginAction(
     throw error
   }
 
-  redirect('/users')
+  redirect('/onboarding/mode')
 }
 
 export async function resendVerificationAction(

@@ -1,48 +1,102 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
+import { Lock, Mail, User } from 'lucide-react'
+
+import { AuthBody, AuthFooter } from '@/components/auth/auth-screen'
+import { CheckboxField } from '@/components/form/checkbox-field'
+import { FormField } from '@/components/form/form-field'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/auth/form-field'
 import { signUpAction, type AuthFormState } from '@/server/actions/auth'
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(signUpAction, {})
 
   return (
-    <form action={formAction} className="grid gap-4" noValidate>
-      <FormField
-        label="Name"
-        name="name"
-        autoComplete="name"
-        defaultValue={state.values?.name}
-        errors={state.fieldErrors?.name}
-        required
-      />
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        defaultValue={state.values?.email}
-        errors={state.fieldErrors?.email}
-        required
-      />
-      <FormField
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        errors={state.fieldErrors?.password}
-        required
-      />
-      {state.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
+    <form action={formAction} className="flex flex-1 flex-col" noValidate>
+      <AuthBody heading="Join Local Buddies">
+        <FormField
+          label="Name"
+          name="name"
+          icon={User}
+          placeholder="Your name"
+          autoComplete="name"
+          defaultValue={state.values?.name}
+          errors={state.fieldErrors?.name}
+          required
+        />
+        <FormField
+          label="Email"
+          name="email"
+          type="email"
+          icon={Mail}
+          placeholder="name@example.com"
+          autoComplete="email"
+          defaultValue={state.values?.email}
+          errors={state.fieldErrors?.email}
+          required
+        />
+        <FormField
+          label="Password"
+          name="password"
+          type="password"
+          icon={Lock}
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+          errors={state.fieldErrors?.password}
+          required
+        />
+        <CheckboxField
+          name="ageConfirmed"
+          label="I'm 18 or older"
+          defaultChecked={state.values?.ageConfirmed}
+          errors={state.fieldErrors?.ageConfirmed}
+          required
+        />
+        <CheckboxField
+          name="termsAccepted"
+          label={
+            <>
+              I agree to the{' '}
+              <Link
+                href="/terms"
+                target="_blank"
+                className="font-semibold text-primary hover:underline"
+              >
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link
+                href="/privacy"
+                target="_blank"
+                className="font-semibold text-primary hover:underline"
+              >
+                Privacy Policy
+              </Link>
+            </>
+          }
+          defaultChecked={state.values?.termsAccepted}
+          errors={state.fieldErrors?.termsAccepted}
+          required
+        />
+        {state.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+      </AuthBody>
+      <AuthFooter>
+        <Button type="submit" variant="cta" size="xl" isLoading={pending}>
+          Create account
+        </Button>
+        <p className="text-center text-sm text-secondary-text">
+          Already have an account?{' '}
+          <Link href="/login" className="font-semibold text-primary hover:underline">
+            Log in
+          </Link>
         </p>
-      ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Creating account…' : 'Create account'}
-      </Button>
+      </AuthFooter>
     </form>
   )
 }
