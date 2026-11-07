@@ -28,6 +28,7 @@ export async function chooseModeAction(
   const cookieStore = await cookies()
   cookieStore.set(MODE_COOKIE_NAME, mode, MODE_COOKIE_OPTIONS)
 
+  // First time: fill in the profile for this mode. Otherwise go to the mode's home.
   const profileExists = await hasProfile(session.user.id)
   redirect(profileExists ? MODE_HOME_PATHS[mode] : MODE_ONBOARDING_PATHS[mode])
 }

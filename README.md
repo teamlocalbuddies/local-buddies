@@ -58,7 +58,9 @@ npx prisma migrate dev
 ```
 
 Fill in the locations the app needs and create the admin user
-(**admin@localbuddies.online** / **admin**):
+(**admin@localbuddies.online** / **admin**). On your local database it also adds demo users and
+meetups, all with the password **123** (the login page lists them on localhost) — log in as **emma@example.com** (local guide) or
+**yuki@example.com** (traveler) to click around:
 
 ```bash
 npm run db:seed
@@ -116,18 +118,18 @@ templates are React components in `src/emails/`.
 
 ## Scripts
 
-| Command                                 | What it does                                              |
-| --------------------------------------- | --------------------------------------------------------- |
-| `npm run dev`                           | Start the dev server                                      |
-| `npm run build` / `npm start`           | Production build / run it                                 |
-| `npm run format`                        | Format all files with Prettier                            |
-| `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!)   |
-| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)         |
-| `npm run email:dev`                     | Preview email templates at http://localhost:3001          |
-| `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema     |
-| `npm run db:studio`                     | Open Prisma Studio to browse the data                     |
-| `npm run db:seed`                       | Fill locations and create the admin user (safe to re-run) |
-| `npm run db:reset`                      | Wipe the local database and re-run all migrations         |
+| Command                                 | What it does                                                    |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                           | Start the dev server                                            |
+| `npm run build` / `npm start`           | Production build / run it                                       |
+| `npm run format`                        | Format all files with Prettier                                  |
+| `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!)         |
+| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)               |
+| `npm run email:dev`                     | Preview email templates at http://localhost:3001                |
+| `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema           |
+| `npm run db:studio`                     | Open Prisma Studio to browse the data                           |
+| `npm run db:seed`                       | Fill locations, admin user and local demo data (safe to re-run) |
+| `npm run db:reset`                      | Wipe the local database and re-run all migrations               |
 
 ## Formatting
 

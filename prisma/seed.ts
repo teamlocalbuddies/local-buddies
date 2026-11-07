@@ -1,5 +1,6 @@
 // Fills the locations table and creates the admin user. Countries and languages are not in the
 // database: they are constants in src/lib/constants/.
+// On a local database it also adds demo users and meetups (see prisma/seed-data/demo.ts).
 // Run it with `npm run db:seed`. It's safe to run many times: rows are upserted, never duplicated.
 //
 // To seed production (Neon), run it with the direct Neon URL:
@@ -8,8 +9,15 @@ import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { hashPassword } from 'better-auth/crypto'
-import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaClient, type Role } from '../src/generated/prisma/client'
 import { ADMIN_USER } from './seed-data/admin'
+import {
+  DEMO_MEETUPS,
+  DEMO_PASSWORD,
+  DEMO_USERS,
+  type DemoUser,
+  type DemoUserKey
+} from './seed-data/demo'
 import { LOCATIONS } from './seed-data/locations'
 
 // This script runs outside Next.js, so it creates its own client instead of importing
@@ -17,6 +25,9 @@ import { LOCATIONS } from './seed-data/locations'
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
 })
+
+const DAY = 24 * 60 * 60 * 1000
+const HOUR = 60 * 60 * 1000
 
 async function main() {
   for (const location of LOCATIONS) {
@@ -27,40 +38,152 @@ async function main() {
     })
   }
 
-  await seedAdmin()
-
+  await upsertUserWithPassword({ ...ADMIN_USER, role: 'ADMIN' })
   console.log(`Seeded ${LOCATIONS.length} locations and the admin user (${ADMIN_USER.email}).`)
+
+  // Fake users must never end up in production, so demo data only goes into a local database.
+  if (isLocalDatabase()) {
+    await seedDemoData()
+    console.log(
+      `Seeded ${Object.keys(DEMO_USERS).length} demo users (password: ${DEMO_PASSWORD}) and ${DEMO_MEETUPS.length} demo meetups.`
+    )
+  } else {
+    console.log('Skipped demo data: DATABASE_URL is not a local database.')
+  }
 }
 
-// Creates the admin directly in the database (like Better Auth's sign up would), already
-// verified and with role ADMIN. If the admin exists, only the role and verification are
-// refreshed, so a password changed later (e.g. via "Forgot password") is never overwritten.
-async function seedAdmin() {
-  const admin = await prisma.user.upsert({
-    where: { email: ADMIN_USER.email },
-    update: { role: 'ADMIN', emailVerified: true },
+function isLocalDatabase() {
+  const host = new URL(process.env.DATABASE_URL ?? '').hostname
+  return host === 'localhost' || host === '127.0.0.1'
+}
+
+// Creates a user directly in the database (like Better Auth's sign up would), already verified.
+// If the user exists, only the role, isLocalGuide and verification are refreshed. The password
+// is kept (it may have been changed via "Forgot password"), unless `resetPassword` is true —
+// used for demo users, so they always log in with DEMO_PASSWORD.
+async function upsertUserWithPassword(input: {
+  name: string
+  email: string
+  password: string
+  role?: Role
+  isLocalGuide?: boolean
+  resetPassword?: boolean
+}) {
+  const role = input.role ?? 'USER'
+  const isLocalGuide = input.isLocalGuide ?? false
+
+  const user = await prisma.user.upsert({
+    where: { email: input.email },
+    update: { role, isLocalGuide, emailVerified: true },
     create: {
       id: randomUUID(),
-      name: ADMIN_USER.name,
-      email: ADMIN_USER.email,
+      name: input.name,
+      email: input.email,
       emailVerified: true,
-      role: 'ADMIN'
+      role,
+      isLocalGuide
     }
   })
 
   // Better Auth keeps email/password logins in the `account` table (providerId "credential").
   const credentialAccount = await prisma.account.findFirst({
-    where: { userId: admin.id, providerId: 'credential' }
+    where: { userId: user.id, providerId: 'credential' }
   })
   if (!credentialAccount) {
     await prisma.account.create({
       data: {
         id: randomUUID(),
-        userId: admin.id,
-        accountId: admin.id,
+        userId: user.id,
+        accountId: user.id,
         providerId: 'credential',
-        password: await hashPassword(ADMIN_USER.password)
+        password: await hashPassword(input.password)
       }
+    })
+  } else if (input.resetPassword) {
+    await prisma.account.update({
+      where: { id: credentialAccount.id },
+      data: { password: await hashPassword(input.password) }
+    })
+  }
+
+  return user
+}
+
+async function findLocationId(name: string) {
+  const location = await prisma.location.findFirstOrThrow({ where: { name } })
+  return location.id
+}
+
+async function seedDemoData() {
+  // 1. Users + profiles
+  const userIds = {} as Record<DemoUserKey, string>
+
+  for (const [key, demoUser] of Object.entries(DEMO_USERS) as [DemoUserKey, DemoUser][]) {
+    const user = await upsertUserWithPassword({
+      name: demoUser.name,
+      email: demoUser.email,
+      password: DEMO_PASSWORD,
+      isLocalGuide: demoUser.isLocalGuide,
+      resetPassword: true
+    })
+    userIds[key] = user.id
+
+    const { locationName, dateOfBirth, ...profile } = demoUser.profile
+    const profileData = {
+      ...profile,
+      displayName: demoUser.name.split(' ')[0],
+      dateOfBirth: new Date(dateOfBirth),
+      locationId: locationName ? await findLocationId(locationName) : null
+    }
+    await prisma.userProfile.upsert({
+      where: { userId: user.id },
+      update: profileData,
+      create: { ...profileData, userId: user.id }
+    })
+  }
+
+  // 2. Meetups + messages. Re-running the seed resets each demo meetup to its starting state
+  // (status, dates and chat), so you can test accepting, declining and "We met!" again.
+  const now = Date.now()
+
+  for (const demo of DEMO_MEETUPS) {
+    const invitedAt = new Date(now - demo.invitedDaysAgo * DAY)
+    const scheduledFor = new Date(now + demo.scheduledInDays * DAY)
+    // The local guide answers one hour after the invitation; "We met!" is pressed 3 hours after
+    // the meetup.
+    const answeredAt = new Date(invitedAt.getTime() + HOUR)
+    const metAt = new Date(scheduledFor.getTime() + 3 * HOUR)
+    const wasAccepted = demo.status === 'ACCEPTED' || demo.status === 'COMPLETED'
+
+    const meetupData = {
+      status: demo.status,
+      travelerId: userIds[demo.traveler],
+      localGuideId: userIds[demo.localGuide],
+      locationId: await findLocationId(demo.locationName),
+      practiceLanguageCode: demo.practiceLanguageCode,
+      scheduledFor,
+      invitedAt,
+      acceptedAt: wasAccepted ? answeredAt : null,
+      refusedAt: demo.status === 'REFUSED' ? answeredAt : null,
+      canceledAt: demo.status === 'CANCELED' ? answeredAt : null,
+      travelerCompletedAt: demo.travelerMet ? metAt : null,
+      localGuideCompletedAt: demo.localGuideMet ? metAt : null
+    }
+    await prisma.meetup.upsert({
+      where: { id: demo.id },
+      update: meetupData,
+      create: { ...meetupData, id: demo.id }
+    })
+
+    await prisma.meetupMessage.deleteMany({ where: { meetupId: demo.id } })
+    await prisma.meetupMessage.createMany({
+      data: demo.messages.map((message, index) => ({
+        meetupId: demo.id,
+        senderId: userIds[demo[message.from]],
+        body: message.body,
+        // One message every 10 minutes, starting with the invitation.
+        createdAt: new Date(invitedAt.getTime() + index * 10 * 60 * 1000)
+      }))
     })
   }
 }

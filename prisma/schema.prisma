@@ -36,8 +36,9 @@ model User {
   role         Role    @default(USER)
 
   profile             UserProfile?
-  meetupsAsTraveler   Meetup[]     @relation("MeetupTraveler")
-  meetupsAsLocalGuide Meetup[]     @relation("MeetupLocalGuide")
+  meetupsAsTraveler   Meetup[]        @relation("MeetupTraveler")
+  meetupsAsLocalGuide Meetup[]        @relation("MeetupLocalGuide")
+  meetupMessages      MeetupMessage[]
 
   @@map("user")
 }
@@ -139,31 +140,55 @@ model UserProfile {
 // Each status change sets its matching timestamp (acceptedAt, refusedAt, …).
 // Naming: `...At` fields record when something happened; `scheduledFor` is when the
 // meetup is planned to take place.
+//
+// "We met!": after the meetup, each user confirms it on their own (travelerCompletedAt,
+// localGuideCompletedAt). When both have confirmed, status becomes COMPLETED. There is no
+// separate completedAt: it's the later of the two confirmations.
 model Meetup {
-  id            String       @id @default(cuid())
-  status        MeetupStatus @default(PENDING)
-  travelerId    String
-  traveler      User         @relation("MeetupTraveler", fields: [travelerId], references: [id], onDelete: Cascade)
-  localGuideId  String
-  localGuide    User         @relation("MeetupLocalGuide", fields: [localGuideId], references: [id], onDelete: Cascade)
-  locationId    String
-  location      Location     @relation(fields: [locationId], references: [id])
-  // Languages that will be spoken at the meetup (usually one). Codes from LANGUAGE_CODES.
-  languageCodes String[]
+  id                    String          @id @default(cuid())
+  status                MeetupStatus    @default(PENDING)
+  travelerId            String
+  traveler              User            @relation("MeetupTraveler", fields: [travelerId], references: [id], onDelete: Cascade)
+  localGuideId          String
+  localGuide            User            @relation("MeetupLocalGuide", fields: [localGuideId], references: [id], onDelete: Cascade)
+  locationId            String
+  location              Location        @relation(fields: [locationId], references: [id])
+  // The language the traveler wants to practice at this meetup. Code from LANGUAGE_CODES, e.g. "en".
+  practiceLanguageCode  String
   // Planned date and time of the meetup (proposed by the traveler in the invitation).
-  scheduledFor  DateTime
-  invitedAt     DateTime     @default(now())
-  acceptedAt    DateTime?
-  refusedAt     DateTime?
-  canceledAt    DateTime?
-  completedAt   DateTime?
-  updatedAt     DateTime     @updatedAt
+  scheduledFor          DateTime
+  invitedAt             DateTime        @default(now())
+  acceptedAt            DateTime?
+  refusedAt             DateTime?
+  canceledAt            DateTime?
+  // When each user pressed "We met!".
+  travelerCompletedAt   DateTime?
+  localGuideCompletedAt DateTime?
+  // Chat between the traveler and the local guide. The traveler's first message is sent with the
+  // invitation.
+  messages              MeetupMessage[]
+  updatedAt             DateTime        @updatedAt
 
   @@index([travelerId])
   @@index([localGuideId])
   @@index([status])
   @@index([scheduledFor])
   @@map("meetup")
+}
+
+// A chat message inside a meetup. Only the meetup's traveler and local guide can send and read them.
+model MeetupMessage {
+  id        String   @id @default(cuid())
+  meetupId  String
+  meetup    Meetup   @relation(fields: [meetupId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([meetupId, createdAt])
+  @@map("meetup_message")
 }
 
 enum MeetupStatus {

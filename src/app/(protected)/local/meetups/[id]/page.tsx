@@ -1,11 +1,37 @@
 import type { Metadata } from 'next'
-import { requireSession } from '@/lib/session'
+import { notFound, redirect } from 'next/navigation'
+
+import { MeetupDetailView } from '@/components/meetups/meetup-detail-view'
+import { WeMetSection } from '@/components/meetups/we-met-section'
+import { getMeetupDetail } from '@/lib/meetups'
+import { requireLocalGuide } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Meetup · Local Buddies' }
 
 // L-13 Meetup detail, L-18a–b Past meetup
-export default async function LocalMeetupDetailPage() {
-  await requireSession()
+export default async function LocalMeetupDetailPage({ params }: PageProps<'/local/meetups/[id]'>) {
+  const session = await requireLocalGuide()
+  const { id } = await params
 
-  return <h1 className="text-2xl font-bold">Meetup</h1>
+  const meetup = await getMeetupDetail({
+    meetupId: id,
+    userId: session.user.id,
+    role: 'localGuide'
+  })
+  if (!meetup) notFound()
+  // Not answered yet: it's still a request.
+  if (meetup.status === 'PENDING') redirect(`/local/requests/${meetup.id}`)
+
+  return (
+    <MeetupDetailView
+      meetup={meetup}
+      viewerId={session.user.id}
+      viewerRole="localGuide"
+      title="Meetup"
+      backHref="/local/meetups"
+      showTimeline
+    >
+      <WeMetSection meetup={meetup} viewerRole="localGuide" />
+    </MeetupDetailView>
+  )
 }

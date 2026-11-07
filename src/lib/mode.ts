@@ -28,8 +28,23 @@ export async function hasProfile(userId: string): Promise<boolean> {
   return profile !== null
 }
 
+/**
+ * Where to send a logged-in user (after login, or when they open an auth page):
+ * - no profile yet → /onboarding/mode (first time only: pick a mode, then fill in the profile)
+ * - profile + mode cookie → that mode's home
+ * - profile but no cookie (new device, cookie expired) → /traveler/discover
+ * Locals who aren't approved yet are then sent on to ID verification by requireLocalGuide().
+ */
 export async function getHomePath(userId: string): Promise<string> {
   const [mode, profileExists] = await Promise.all([getMode(), hasProfile(userId)])
-  if (!mode || !profileExists) return '/onboarding/mode'
-  return MODE_HOME_PATHS[mode]
+  if (!profileExists) return '/onboarding/mode'
+  return MODE_HOME_PATHS[mode ?? 'traveler']
+}
+
+/**
+ * Whether the profile form asks where the user is based (and requires it): approved local guides,
+ * and users setting up local mode (mode cookie = 'local') who aren't approved yet.
+ */
+export async function needsLocation(isLocalGuide: boolean) {
+  return isLocalGuide || (await getMode()) === 'local'
 }

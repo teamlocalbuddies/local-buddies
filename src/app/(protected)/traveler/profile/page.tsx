@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
+
+import { MyProfile } from '@/components/profile/my-profile'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My profile · Local Buddies' }
 
 // T-23 My profile
 export default async function TravelerMyProfilePage() {
-  await requireSession()
+  const session = await requireSession()
 
-  return <h1 className="text-2xl font-bold">My profile</h1>
+  return <MyProfile userId={session.user.id} isLocalGuide={session.user.isLocalGuide} />
 }

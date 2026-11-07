@@ -1,11 +1,19 @@
 import type { Metadata } from 'next'
+
+import { MyProfile } from '@/components/profile/my-profile'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Traveler profile · Local Buddies' }
 
 // T-05 Basic profile, T-06 Interests
+// Simple version for now: the same form as "My profile", which creates the profile and continues
+// to the app (completeProfileSetupAction). The frontend team will replace it with the Figma steps.
 export default async function TravelerProfileSetupPage() {
-  await requireSession()
+  const session = await requireSession()
 
-  return <h1 className="text-2xl font-bold">Traveler profile</h1>
+  return (
+    <div className="grid gap-6 px-4 py-6">
+      <MyProfile userId={session.user.id} isLocalGuide={session.user.isLocalGuide} onboarding />
+    </div>
+  )
 }

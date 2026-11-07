@@ -48,7 +48,7 @@ npm run dev           # start the app on http://localhost:3000
 npm run db:up         # start Postgres (port 5439) + Mailpit (inbox at http://localhost:8025) in Docker
 npm run email:dev     # preview email templates at http://localhost:3001
 npm run db:migrate -- --name <change>  # create + apply a migration, then regenerate client
-npm run db:seed       # fill locations + create the admin user (safe to re-run)
+npm run db:seed       # locations + admin user (+ demo users/meetups on a local DB; safe to re-run)
 npm run db:studio     # browse the database
 npm run format        # format everything with Prettier
 npm run check         # format check + lint + typecheck — run before finishing any task
@@ -61,11 +61,11 @@ npm run build         # production build
 prisma/schema.prisma        # database models (auth models + app models)
 prisma/migrations/          # generated SQL migrations — commit them, never edit applied ones
 prisma/seed.ts              # fills locations + creates the admin user
-prisma/seed-data/           # the lists the seed uses — edit these to add locations
+prisma/seed-data/           # the lists the seed uses: locations, admin, demo users + meetups
 src/app/                    # routes (App Router). (folders) in parentheses are route groups:
                             # they organize files and share a layout but are NOT part of the URL
   (public)/                     # pages anyone can see: / (page.tsx) and /about
-  (auth)/login, (auth)/signup   # login/signup; logged-in users are redirected to /users
+  (auth)/login, (auth)/signup   # login/signup; logged-in users are sent to getHomePath() (see Modes)
   (auth)/verify-email           # "check your inbox" + resend link; verification link lands here
   (auth)/forgot-password        # request a password reset email
   (auth)/reset-password         # reset link lands here (?token=...) to choose a new password
@@ -83,7 +83,11 @@ src/components/             # our own components, grouped by feature (e.g. compo
 src/components/layout/      # site-header, tab bars, admin sidebar
 src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
-src/lib/session.ts          # getSession() / requireSession() helpers
+src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() helpers
+src/lib/display-name.ts     # getDisplayName(): the name shown to other users
+src/lib/meetups.ts          # meetup queries shared by the traveler and local screens
+src/lib/format.ts           # formatDateTime() for every date shown on screen
+src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where to send a user)
 src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
 src/emails/                 # React Email templates, one file per email
@@ -178,6 +182,15 @@ Every page lives in exactly one route group. Copy the closest existing example.
 **Protected Server Action:** first line is `const session = await requireSession()`. Use
 `session.user.id` as the owner/author — never trust a user id sent from the form.
 
+**Local guide pages and actions** (everything under `/local`, accept/decline…): use
+`await requireLocalGuide()` instead of `requireSession()`. It sends users who aren't approved
+(`isLocalGuide: false`) to `/onboarding/verify-id`.
+
+**Showing a person's name:** use `getDisplayName(user)` from `@/lib/display-name`
+(`UserProfile.displayName`, falling back to `User.name`). Select
+`{ name: true, profile: { select: { displayName: true } } }`. `User.name` alone is only for account
+things like auth emails and admin screens.
+
 **Protected API route:** use `getSession()` and return
 `NextResponse.json({ error: 'Unauthorized' }, { status: 401 })` when it's `null`.
 Never call `requireSession()` in a `route.ts` (it redirects to HTML instead of returning 401).
@@ -217,7 +230,8 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role` (`USER`/`ADMIN`) and `isLocalGuide`  |
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
-| `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, in 1+ language codes |
+| `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, to practice one language (`practiceLanguageCode`) |
+| `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Location`                  | A place where the app is available (name + country code), filled by the seed  |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
 
@@ -225,6 +239,24 @@ Full definitions with comments are in `prisma/schema.prisma`.
 features. `role` is about permissions: `ADMIN` can use `/admin` (`VERIFIER` may be added later).
 Both are on `session.user` (`session.user.role`, `session.user.isLocalGuide`) and users can't set
 them themselves — change them only in trusted server code (e.g. an admin action).
+
+**Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
+now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
+`chooseModeAction` on `/onboarding/mode` and deleted on logout. Read it on the server with
+`getMode()` from `@/lib/mode`. Don't confuse it with `isLocalGuide`, which is a permission stored
+on the user — `/local` pages check it with `requireLocalGuide()`.
+
+After login (and when a logged-in user opens an auth page), `getHomePath(userId)` decides where
+to go. Use it instead of hardcoding a path:
+
+- **no profile yet** → `/onboarding/mode` (first time only)
+- **profile + mode cookie** → that mode's home (`/traveler/discover` or `/local/requests`)
+- **profile, no mode cookie** (new device, cookie expired) → `/traveler/discover`
+
+So users see the mode screen only once. **Onboarding:** after picking a mode, users without a
+profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`, whose form saves with
+`completeProfileSetupAction` and then continues to `getHomePath()`. Locals who aren't approved
+yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`).
 
 **Meetup lifecycle** (`MeetupStatus`):
 
@@ -236,16 +268,32 @@ REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
 ```
 
 - Only the **local guide** accepts or refuses a `PENDING` meetup.
-- Every status change must also set its timestamp (`acceptedAt`, `refusedAt`, `canceledAt`,
-  `completedAt`). `invitedAt` is set when the meetup is created.
+- Every status change must also set its timestamp (`acceptedAt`, `refusedAt`, `canceledAt`).
+  `invitedAt` is set when the meetup is created. `COMPLETED` has no timestamp of its own (see
+  "We met!" below).
 - Naming: `...At` fields record **when something happened**. `scheduledFor` is **when the meetup
-  is planned to take place** — it must be in the future when the invitation is sent.
+  is planned to take place** — it must be in the future when the invitation is sent **and when
+  it's accepted**. A `PENDING` request whose date has passed is **expired**
+  (`isExpiredRequest()`): it can't be accepted, `/local/requests` hides it and travelers see it
+  under "Expired requests".
 - `travelerId` and `localGuideId` must be different users, and the local guide must have
   `isLocalGuide: true`. Check these in the Server Action — the database doesn't.
+- **"We met!"**: after `scheduledFor`, each person confirms the meetup happened on their own
+  (`travelerCompletedAt`, `localGuideCompletedAt`). When both are set, the meetup becomes
+  `COMPLETED`; the later of the two is when it was completed. See `markMeetupAsMetAction`.
+- **Chat:** only the meetup's traveler and local guide can read or send `MeetupMessage`s. The
+  traveler's first message is sent with the invitation (list screens show it as an excerpt). The
+  chat closes when a meetup is `REFUSED` or `CANCELED`.
+- Travelers send a request (practice language, date, first message) from
+  `/traveler/discover/[userId]` with `requestMeetupAction`. It checks the rules above and that
+  there's no other `PENDING` request between the same two people.
+- Meetup Server Actions live in `src/server/actions/meetups.ts`; queries in `src/lib/meetups.ts`.
+  Every query filters by the logged-in user's id, so users only ever see their own meetups.
 
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
-local guides** (travelers find guides by location) and optional for travelers. The database
-allows `null`, so enforce it in the Server Action that turns on `isLocalGuide` or edits a profile.
+local guides and for users setting up local mode** (travelers find guides by location), and not
+shown to travelers. The database allows `null`, so the profile Server Actions enforce it with
+`needsLocation()` from `@/lib/mode`.
 
 **Countries and languages** are **not database tables**. They are constants in
 `src/lib/constants/countries.ts` and `languages.ts` (ISO codes like `"BR"` and `"pt"`). The
@@ -254,19 +302,28 @@ codes), so it
 can't reject an unknown code — validate every code in Zod with `z.enum(COUNTRY_CODES)` /
 `z.array(z.enum(LANGUAGE_CODES))`. Show names with `getCountryName(code)` / `getLanguageName(code)`,
 and use `COUNTRIES` / `LANGUAGES` for select options.
+**Only build these names in Server Components** and pass them to Client Components as props:
+`Intl.DisplayNames` can return different names in Node and the browser (e.g. "Falkland Islands"),
+which causes hydration errors. See `src/components/profile/my-profile.tsx`.
 
 **Profile languages:** `UserProfile.nativeLanguageCodes` are languages the user speaks natively,
 `learningLanguageCodes` are languages they are learning (no levels). A language can't be in both
 lists — check it in the Zod schema. Use Prisma's list filters to match people, e.g. guides who
 speak a language I'm learning natively:
 `where: { nativeLanguageCodes: { hasSome: myLearningLanguageCodes } }` (or `has: 'pt'` for one).
-`Meetup.languageCodes` is separate: the languages that will be spoken at the meetup.
+`Meetup.practiceLanguageCode` is separate: the one language practiced at that meetup.
 
 **Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
 
 **Admin user:** the seed also creates a verified `ADMIN` account (default
 `admin@localbuddies.online` / `admin`, overridable with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`).
 Use it to test admin screens. Never hardcode admin checks by email — check `session.user.role`.
+
+**Demo data:** on a **local** database (`localhost`), the seed also adds demo users and meetups
+from `prisma/seed-data/demo.ts`, all with the password `123` (listed on `/login` on localhost). Local guides:
+`emma@example.com` (has requests and meetups in every status), `lucas@example.com`,
+`priya@example.com`. Travelers: `yuki@example.com`, `bruno@example.com`, `sofia@example.com`.
+Re-running the seed resets the demo meetups (status, dates, chat). It never runs against Neon.
 
 ## Database rules
 
