@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { MODE_COOKIE_NAME, MODE_COOKIE_OPTIONS } from '@/lib/constants/modes'
-import { hasProfile, MODE_HOME_PATHS, MODE_ONBOARDING_PATHS } from '@/lib/mode'
+import { getHomePath, hasProfile, MODE_HOME_PATHS, MODE_ONBOARDING_PATHS } from '@/lib/mode'
+import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
 import { chooseModeSchema, type ChooseModeInput } from '@/lib/validations/mode'
 
@@ -31,4 +32,21 @@ export async function chooseModeAction(
   // First time: fill in the profile for this mode. Otherwise go to the mode's home.
   const profileExists = await hasProfile(session.user.id)
   redirect(profileExists ? MODE_HOME_PATHS[mode] : MODE_ONBOARDING_PATHS[mode])
+}
+
+/**
+ * TEMPORARY: lets a user approve themselves as a local guide from /onboarding/verify-id, because
+ * ID verification isn't built yet. Remove it once real verification (or admin approval) exists.
+ * Anyone logged in can use it, so it is NOT real protection.
+ */
+export async function approveSelfAsLocalGuideAction() {
+  const session = await requireSession()
+
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: { isLocalGuide: true }
+  })
+
+  // Local guides need a location; the local onboarding form already asked for it.
+  redirect(await getHomePath(session.user.id))
 }

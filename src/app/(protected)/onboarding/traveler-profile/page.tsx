@@ -1,19 +1,27 @@
 import type { Metadata } from 'next'
-
-import { MyProfile } from '@/components/profile/my-profile'
+import { redirect } from 'next/navigation'
+import { ProfileSetupForm } from '@/components/onboarding/profile-setup-form'
+import { COUNTRIES } from '@/lib/constants/countries'
+import { LANGUAGES } from '@/lib/constants/languages'
+import { getMode, MODE_ONBOARDING_PATHS } from '@/lib/mode'
 import { requireSession } from '@/lib/session'
+import { completeProfileSetupAction } from '@/server/actions/profile'
 
 export const metadata: Metadata = { title: 'Traveler profile · Local Buddies' }
 
 // T-05 Basic profile, T-06 Interests
-// Simple version for now: the same form as "My profile", which creates the profile and continues
-// to the app (completeProfileSetupAction). The frontend team will replace it with the Figma steps.
 export default async function TravelerProfileSetupPage() {
   const session = await requireSession()
+  const mode = await getMode()
+  if (!mode) redirect('/onboarding/mode')
+  if (mode !== 'traveler') redirect(MODE_ONBOARDING_PATHS[mode])
 
   return (
-    <div className="grid gap-6 px-4 py-6">
-      <MyProfile userId={session.user.id} isLocalGuide={session.user.isLocalGuide} onboarding />
-    </div>
+    <ProfileSetupForm
+      mode="traveler"
+      displayName={session.user.name}
+      action={completeProfileSetupAction}
+      options={{ countries: COUNTRIES, languages: LANGUAGES }}
+    />
   )
 }

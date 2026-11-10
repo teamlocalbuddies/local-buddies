@@ -1,19 +1,38 @@
 import type { Metadata } from 'next'
-
-import { MyProfile } from '@/components/profile/my-profile'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+import { ProfileSetupForm } from '@/components/onboarding/profile-setup-form'
+import { COUNTRIES, COUNTRY_CODES } from '@/lib/constants/countries'
+import { LANGUAGES } from '@/lib/constants/languages'
+import { getMode, MODE_ONBOARDING_PATHS } from '@/lib/mode'
+import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
+import { completeProfileSetupAction } from '@/server/actions/profile'
 
 export const metadata: Metadata = { title: 'Local profile · Local Buddies' }
 
 // L-02 Local profile, L-03 Home area, L-04 Interests, L-05 Almost live
-// Simple version for now: the same form as "My profile", which creates the profile and continues
-// to the app (completeProfileSetupAction). The frontend team will replace it with the Figma steps.
 export default async function LocalProfileSetupPage() {
   const session = await requireSession()
+  const mode = await getMode()
+  if (!mode) redirect('/onboarding/mode')
+  if (mode !== 'local') redirect(MODE_ONBOARDING_PATHS[mode])
+  const locations = await prisma.location.findMany({
+    select: { id: true, name: true, countryCode: true },
+    orderBy: { name: 'asc' }
+  })
+  const options = locations.flatMap((location) => {
+    const countryCode = z.enum(COUNTRY_CODES).safeParse(location.countryCode)
+    return countryCode.success ? [{ ...location, countryCode: countryCode.data }] : []
+  })
 
   return (
-    <div className="grid gap-6 px-4 py-6">
-      <MyProfile userId={session.user.id} isLocalGuide={session.user.isLocalGuide} onboarding />
-    </div>
+    <ProfileSetupForm
+      mode="local"
+      displayName={session.user.name}
+      action={completeProfileSetupAction}
+      locations={options}
+      options={{ countries: COUNTRIES, languages: LANGUAGES }}
+    />
   )
 }

@@ -256,7 +256,13 @@ to go. Use it instead of hardcoding a path:
 So users see the mode screen only once. **Onboarding:** after picking a mode, users without a
 profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`, whose form saves with
 `completeProfileSetupAction` and then continues to `getHomePath()`. Locals who aren't approved
-yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`).
+yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`). **Temporary:** ID verification
+isn't built, so that page has an "Activate Local mode" button (`approveSelfAsLocalGuideAction`)
+that sets `isLocalGuide: true` for the user. Replace it when the team decides on verification.
+
+**UI-only onboarding data:** interests, areas, profile photo and avatar character are kept only in
+the onboarding form's state. They are **not saved** (no columns or actions yet) and interests are
+optional. Add schema fields and Server Actions before showing them anywhere else.
 
 **Meetup lifecycle** (`MeetupStatus`):
 

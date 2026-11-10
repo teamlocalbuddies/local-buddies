@@ -19,14 +19,16 @@ type ModeOption = {
 const MODE_OPTIONS: ModeOption[] = [
   {
     value: 'traveler',
-    title: 'Traveler',
-    description: 'Find locals who share your interests at your destination.',
+    title: 'Traveler only',
+    description:
+      'All users can use the Traveler mode. Find locals at your destination who would love to practice your native language.',
     icon: Compass
   },
   {
     value: 'local',
-    title: 'Local',
-    description: 'Show travelers around your city and practice languages.',
+    title: 'Traveler + Local',
+    description:
+      'Also activate the Local mode. Show travelers around your city and practice your desired language.',
     icon: House
   }
 ]
@@ -39,9 +41,9 @@ export function ChooseModeForm() {
 
   return (
     <form action={formAction} className="flex flex-1 flex-col">
-      <FlowBody heading="How will you use Local Buddies?">
+      <FlowBody heading="How do you plan to use Local Buddies?">
         <p className="text-base text-secondary-text">
-          One account, two modes. Switch anytime from your profile.
+          One account can be used for two modes. You can change that anytime.
         </p>
         <RadioGroup.Root
           name="mode"

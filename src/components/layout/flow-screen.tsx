@@ -13,21 +13,41 @@ export function FlowFrame({ children }: { children: React.ReactNode }) {
 
 type FlowScreenProps = {
   title?: string
+  titleClassName?: string
   backHref?: string
+  onBack?: () => void
+  headerAside?: React.ReactNode
   children: React.ReactNode
 }
 
-export function FlowScreen({ title, backHref, children }: FlowScreenProps) {
+export function FlowScreen({
+  title,
+  titleClassName,
+  backHref,
+  onBack,
+  headerAside,
+  children
+}: FlowScreenProps) {
   return (
     <div className="flex flex-1 flex-col">
       {title ? (
         <header className="flex items-center gap-2 border-b bg-card px-3 py-2.5 sm:border-0 sm:bg-transparent">
-          {backHref ? (
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="rounded text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <ChevronLeft className="size-6" />
+            </button>
+          ) : backHref ? (
             <Link href={backHref} aria-label="Back" className="text-primary">
               <ChevronLeft className="size-6" />
             </Link>
           ) : null}
-          <p className="text-base font-semibold">{title}</p>
+          <p className={cn('flex-1 text-base font-semibold', titleClassName)}>{title}</p>
+          {headerAside}
         </header>
       ) : null}
       <div className="flex flex-1 flex-col">{children}</div>
