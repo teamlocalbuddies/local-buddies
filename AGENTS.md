@@ -89,7 +89,9 @@ src/lib/auth-client.ts      # Better Auth browser client
 src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() / requireAdmin()
 src/lib/display-name.ts     # getDisplayName(): the name shown to other users
 src/lib/meetups.ts          # meetup queries shared by the traveler and local screens
-src/lib/format.ts           # formatDateTime() for every date shown on screen
+src/lib/format.ts           # formatDateTime(), formatMeetupTime()… for every date shown on screen
+src/lib/time-zones.ts       # meetup times in the city's time zone (see Meetup lifecycle)
+src/lib/meetup-emails.ts    # the emails of the meetup process
 src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where to send a user)
 src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
@@ -237,10 +239,10 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
-| `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, to practice one language (`practiceLanguageCode`) |
+| `Meetup`                    | Request from a traveler to a local guide in a `Location` (city), to practice one language: available days, open time proposal, agreed time + meeting point |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `IdVerification`            | 1:1 with `User`: the ID details sent to become a local guide (legal name, birth date, nationality, ID type + number). Private |
-| `Location`                  | A place where the app is available (name + country code), filled by the seed  |
+| `Location`                  | A city where the app is available (name, country code, time zone), filled by the seed |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
 
 **Roles and statuses** (three separate fields on `User`, all on `session.user`; users can't set
@@ -277,7 +279,7 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 **Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
 now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
-`chooseModeAction` on `/onboarding/mode` and deleted on logout. Read it on the server with
+`chooseModeAction` on `/onboarding/mode` (and by `switchModeAction`, the top bar's "Switch to …" button, which goes to the other mode's home) and deleted on logout. Read it on the server with
 `getMode()` from `@/lib/mode`. Don't confuse it with `localGuideStatus`, which is a permission
 stored on the user — `/local` pages check it with `requireLocalGuide()`.
 
@@ -304,35 +306,66 @@ optional. Add schema fields and Server Actions before showing them anywhere else
 **Meetup lifecycle** (`MeetupStatus`):
 
 ```
-PENDING ──► ACCEPTED ──► COMPLETED
-   │            │
-   ▼            ▼
-REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
+PENDING ──accept──► IN_TALKS ──time agreed──► SCHEDULED ──both "We met!"──► COMPLETED
+   │                   │                          │
+   ▼                   ▼                          ▼
+REFUSED             CANCELED                   CANCELED   (the traveler can also cancel PENDING)
 ```
 
-- Only the **local guide** accepts or refuses a `PENDING` meetup.
-- Every status change must also set its timestamp (`acceptedAt`, `refusedAt`, `canceledAt`).
-  `invitedAt` is set when the meetup is created. `COMPLETED` has no timestamp of its own (see
-  "We met!" below).
+1. **Request** (`PENDING`): from `/traveler/discover/[userId]` the traveler sends the language to
+   practice, the days they're available (`availableFrom`/`availableUntil`, no time) and a first
+   message (`requestMeetupAction`). Only the **local guide** accepts or declines it.
+2. **In talks** (`IN_TALKS`): they chat to agree on a time and place.
+3. **Proposal**: either person proposes a date, time and `meetingPoint` ("Agreed on place and
+   time?", `proposeMeetupTimeAction`). It's stored in the `proposed...` fields: **one open
+   proposal at a time**, a new one replaces it, and it stops being valid once its time has
+   passed (`hasOpenProposal()`). Only the **other** person can accept it.
+4. **Scheduled** (`SCHEDULED`): accepting (`acceptMeetupTimeAction`) copies the proposal into
+   `scheduledFor` + `meetingPoint`. Either person can still propose a new time; the meetup keeps
+   the old one until the new one is accepted.
+5. **"We met!"**: after `scheduledFor`, each person confirms the meetup happened on their own
+   (`travelerCompletedAt`, `localGuideCompletedAt`). When both are set, the meetup becomes
+   `COMPLETED`; the later of the two is when it was completed. See `markMeetupAsMetAction`.
+
+- **Cancel** (`cancelMeetupAction`, sets `canceledAt` + `canceledById`): either person while
+  `IN_TALKS` or `SCHEDULED`; only the traveler while `PENDING` (the guide declines instead).
+- Every status change must also set its timestamp (`acceptedAt`, `scheduledAt`, `refusedAt`,
+  `canceledAt`). `invitedAt` is set when the meetup is created.
 - Naming: `...At` fields record **when something happened**. `scheduledFor` is **when the meetup
-  is planned to take place** — it must be in the future when the invitation is sent **and when
-  it's accepted**. A `PENDING` request whose date has passed is **expired**
-  (`isExpiredRequest()`): it can't be accepted, `/local/requests` hides it and travelers see it
-  under "Expired requests".
+  will take place**: it's `null` until the meetup is `SCHEDULED`. A `PENDING` request whose
+  `availableUntil` day has passed is **expired** (`isExpiredRequest()`): it can't be accepted,
+  `/local/requests` hides it and travelers see it under "Expired requests".
+- **Time zones:** meetup times are typed and shown **in the meetup city's time zone**
+  (`Location.timeZone`, e.g. `"America/Vancouver"`), never the server's or the browser's. Convert
+  form input with `zonedDateTimeToDate()` from `@/lib/time-zones` and show times with
+  `formatMeetupTime()` from `@/lib/format` ("… 3:00 PM (Vancouver time)"). Date-only fields
+  (`availableFrom/Until`) are `@db.Date`: use `toDateString()` / `fromDateString()` /
+  `formatDate()`.
 - `travelerId` and `localGuideId` must be different users, and the local guide must have
   `localGuideStatus: 'APPROVED'` and `status: 'ACTIVE'`. Check these in the Server Action — the
-  database doesn't.
-- **"We met!"**: after `scheduledFor`, each person confirms the meetup happened on their own
-  (`travelerCompletedAt`, `localGuideCompletedAt`). When both are set, the meetup becomes
-  `COMPLETED`; the later of the two is when it was completed. See `markMeetupAsMetAction`.
+  database doesn't. `requestMeetupAction` also checks there's no other `PENDING` request between
+  the same two people.
 - **Chat:** only the meetup's traveler and local guide can read or send `MeetupMessage`s. The
-  traveler's first message is sent with the invitation (list screens show it as an excerpt). The
+  traveler's first message is sent with the request (list screens show it as an excerpt). The
   chat closes when a meetup is `REFUSED` or `CANCELED`.
-- Travelers send a request (practice language, date, first message) from
-  `/traveler/discover/[userId]` with `requestMeetupAction`. It checks the rules above and that
-  there's no other `PENDING` request between the same two people.
-- Meetup Server Actions live in `src/server/actions/meetups.ts`; queries in `src/lib/meetups.ts`.
-  Every query filters by the logged-in user's id, so users only ever see their own meetups.
+- Meetup Server Actions live in `src/server/actions/meetups.ts`; queries and rule helpers
+  (`canCancel`, `canProposeTime`, `canMarkAsMet`…) in `src/lib/meetups.ts`. Every query filters
+  by the logged-in user's id, so users only ever see their own meetups. Status labels are in
+  `src/lib/constants/meetup-statuses.ts`.
+
+**Meetup emails** (`src/lib/meetup-emails.ts`, sent by the meetup actions after saving; a failed
+email is only logged). They use display names and never show anyone's email address:
+
+| When                                  | To                 | Template                       |
+| ------------------------------------- | ------------------ | ------------------------------ |
+| Traveler sends a request              | Local guide        | `meetup-requested.tsx`         |
+| Local guide accepts                   | Traveler           | `meetup-request-accepted.tsx`  |
+| Local guide declines                  | Traveler           | `meetup-request-declined.tsx`  |
+| Someone proposes a time               | The other person   | `meetup-time-proposed.tsx`     |
+| A proposal is accepted (scheduled)    | Both               | `meetup-scheduled.tsx`         |
+| Someone cancels                       | The other person   | `meetup-canceled.tsx`          |
+
+No emails yet for chat messages, expired requests or reminders (those need a scheduled job).
 
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
 local guides and for users setting up local mode** (travelers find guides by location), and not
@@ -358,6 +391,7 @@ speak a language I'm learning natively:
 `Meetup.practiceLanguageCode` is separate: the one language practiced at that meetup.
 
 **Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
+Each has an IANA `timeZone`. `/traveler/discover` filters guides by country, then location.
 
 **Admin user:** the seed also creates a verified `ADMIN` account (default
 `admin@localbuddies.online` / `admin`, overridable with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`).
@@ -365,8 +399,8 @@ Use it to test admin screens. Never hardcode admin checks by email — check `se
 
 **Demo data:** on a **local** database (`localhost`), the seed also adds demo users and meetups
 from `prisma/seed-data/demo.ts`, all with the password `123` (listed on `/login` on localhost). Local guides:
-`emma@example.com` (has requests and meetups in every status), `lucas@example.com`,
-`priya@example.com`. Local guide applications: `noah@example.com` (`PENDING`) and
+`emma@example.com` (has requests and meetups in every status), `lucas@example.com` (proposed a
+time to Yuki), `priya@example.com` (chatting with Sofía, no time yet). Local guide applications: `noah@example.com` (`PENDING`) and
 `olivia@example.com` (`REJECTED`). Travelers: `yuki@example.com`, `bruno@example.com`,
 `sofia@example.com`. Re-running the seed resets the demo users' statuses and the demo meetups
 (status, dates, chat). It never runs against Neon.

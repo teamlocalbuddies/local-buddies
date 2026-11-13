@@ -1,22 +1,19 @@
 import type { Metadata } from 'next'
 
 import { MeetupList } from '@/components/meetups/meetup-list'
-import { getMeetupList } from '@/lib/meetups'
+import { getMeetupList, isExpiredRequest } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Requests · Local Buddies' }
 
-// L-06 Requests: pending meetup requests this local guide received. Expired ones (date already
-// passed) are hidden because they can't be accepted.
+// L-06 Requests: pending meetup requests this local guide received. Expired ones (the traveler's
+// last available day has passed) are hidden because they can't be accepted.
 export default async function RequestsPage() {
   const session = await requireLocalGuide()
 
-  const requests = await getMeetupList({
-    userId: session.user.id,
-    role: 'localGuide',
-    statuses: ['PENDING'],
-    scheduled: 'upcoming'
-  })
+  const requests = (
+    await getMeetupList({ userId: session.user.id, role: 'localGuide', statuses: ['PENDING'] })
+  ).filter((request) => !isExpiredRequest(request))
 
   return (
     <>

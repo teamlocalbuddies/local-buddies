@@ -4,25 +4,66 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import {
+  sendMeetupAcceptedEmail,
+  sendMeetupCanceledEmail,
+  sendMeetupDeclinedEmail,
+  sendMeetupRequestedEmail,
+  sendMeetupScheduledEmails,
+  sendMeetupTimeProposedEmail
+} from '@/lib/meetup-emails'
+import { canCancel, isExpiredRequest, meetupPath, type MeetupRole } from '@/lib/meetups'
 import { prisma } from '@/lib/prisma'
 import { requireLocalGuide, requireSession } from '@/lib/session'
+import { fromDateString, todayIn, zonedDateTimeToDate } from '@/lib/time-zones'
 import {
   meetupMessageSchema,
+  meetupProposalSchema,
   meetupRequestSchema,
   type MeetupMessageInput,
+  type MeetupProposalInput,
   type MeetupRequestInput
 } from '@/lib/validations/meetup'
 
 // The meetup id is passed with `.bind(null, meetup.id)` in the page. Bound values come back from
 // the browser, so never trust them: every query below also checks the logged-in user is part of
-// the meetup.
+// the meetup. See "Meetup lifecycle" in AGENTS.md for the rules.
 
-// Each meetup can be open on three screens; refresh all of them after a change.
+// A meetup can be open on several screens; refresh all of them after a change.
 function revalidateMeetupPages(meetupId: string) {
   revalidatePath(`/local/requests/${meetupId}`)
   revalidatePath(`/local/meetups/${meetupId}`)
   revalidatePath(`/traveler/meetups/${meetupId}`)
+  revalidatePath('/local/requests')
+  revalidatePath('/local/meetups')
+  revalidatePath('/traveler/meetups')
 }
+
+// The meetup if the user is its traveler or local guide (and its status is one of `statuses`),
+// plus which side the user is on.
+async function findMyMeetup(meetupId: string, userId: string, statuses: MeetupStatusList) {
+  const meetup = await prisma.meetup.findFirst({
+    where: {
+      id: meetupId,
+      OR: [{ travelerId: userId }, { localGuideId: userId }],
+      status: { in: statuses }
+    },
+    select: {
+      id: true,
+      status: true,
+      travelerId: true,
+      proposedById: true,
+      proposedFor: true,
+      proposedMeetingPoint: true,
+      location: { select: { timeZone: true } }
+    }
+  })
+  if (!meetup) return null
+  const role: MeetupRole = meetup.travelerId === userId ? 'traveler' : 'localGuide'
+  return { ...meetup, role }
+}
+
+type MeetupStatusList = ('PENDING' | 'IN_TALKS' | 'SCHEDULED' | 'COMPLETED')[]
 
 export type MessageFormState = {
   fieldErrors?: Partial<Record<keyof MeetupMessageInput, string[]>>
@@ -48,14 +89,12 @@ export async function sendMeetupMessageAction(
   }
 
   // Same rule as canChat() in src/lib/meetups.ts: no messages after a refusal or cancellation.
-  const meetup = await prisma.meetup.findFirst({
-    where: {
-      id: meetupId,
-      OR: [{ travelerId: userId }, { localGuideId: userId }],
-      status: { in: ['PENDING', 'ACCEPTED', 'COMPLETED'] }
-    },
-    select: { id: true }
-  })
+  const meetup = await findMyMeetup(meetupId, userId, [
+    'PENDING',
+    'IN_TALKS',
+    'SCHEDULED',
+    'COMPLETED'
+  ])
   if (!meetup) {
     return { error: "You can't send messages in this meetup.", values: parsed.data }
   }
@@ -71,10 +110,13 @@ export async function sendMeetupMessageAction(
 export type MeetupRequestFormState = {
   fieldErrors?: Partial<Record<keyof MeetupRequestInput, string[]>>
   error?: string
-  values?: { body?: string; practiceLanguageCode?: string }
+  values?: Partial<Record<keyof MeetupRequestInput, string>>
 }
 
-/** A traveler sends a meetup request (with a first message) to a local guide. */
+/**
+ * A traveler sends a meetup request to a local guide: the language to practice, the days they're
+ * available and a first message. The time is agreed later, in the chat.
+ */
 export async function requestMeetupAction(
   localGuideId: string,
   _prev: MeetupRequestFormState,
@@ -84,14 +126,16 @@ export async function requestMeetupAction(
   const travelerId = session.user.id
 
   const values = {
-    body: String(formData.get('body') ?? ''),
-    practiceLanguageCode: String(formData.get('practiceLanguageCode') ?? '')
+    practiceLanguageCode: String(formData.get('practiceLanguageCode') ?? ''),
+    availableFrom: String(formData.get('availableFrom') ?? ''),
+    availableUntil: String(formData.get('availableUntil') ?? ''),
+    body: String(formData.get('body') ?? '')
   }
-  const parsed = meetupRequestSchema.safeParse(Object.fromEntries(formData))
+  const parsed = meetupRequestSchema.safeParse(values)
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
   }
-  const { practiceLanguageCode, scheduledFor, body } = parsed.data
+  const { practiceLanguageCode, availableFrom, availableUntil, body } = parsed.data
 
   // Rules the database doesn't check (see "Meetup lifecycle" in AGENTS.md).
   if (localGuideId === travelerId) {
@@ -99,10 +143,14 @@ export async function requestMeetupAction(
   }
   const localGuide = await prisma.user.findFirst({
     where: { id: localGuideId, localGuideStatus: 'APPROVED', status: 'ACTIVE' },
-    select: { profile: { select: { locationId: true, nativeLanguageCodes: true } } }
+    select: {
+      profile: {
+        select: { nativeLanguageCodes: true, location: { select: { id: true, timeZone: true } } }
+      }
+    }
   })
-  const locationId = localGuide?.profile?.locationId
-  if (!localGuide?.profile || !locationId) {
+  const location = localGuide?.profile?.location
+  if (!localGuide?.profile || !location) {
     return { error: "This local guide can't receive requests right now.", values }
   }
   if (!localGuide.profile.nativeLanguageCodes.includes(practiceLanguageCode)) {
@@ -110,6 +158,10 @@ export async function requestMeetupAction(
       fieldErrors: { practiceLanguageCode: ['Choose a language this local guide speaks'] },
       values
     }
+  }
+  // "Today" in the guide's city, so the check is the same wherever the traveler is.
+  if (availableFrom < todayIn(location.timeZone)) {
+    return { fieldErrors: { availableFrom: ['Pick today or a later day'] }, values }
   }
   const pendingRequest = await prisma.meetup.findFirst({
     where: { travelerId, localGuideId, status: 'PENDING' },
@@ -124,36 +176,38 @@ export async function requestMeetupAction(
     data: {
       travelerId,
       localGuideId,
-      locationId,
+      locationId: location.id,
       practiceLanguageCode,
-      scheduledFor,
+      availableFrom: fromDateString(availableFrom),
+      availableUntil: fromDateString(availableUntil),
       messages: { create: { senderId: travelerId, body } }
     },
     select: { id: true }
   })
 
+  await sendMeetupRequestedEmail(meetup.id)
   redirect(`/traveler/meetups/${meetup.id}`)
 }
 
-/** The local guide accepts a pending request. */
+/** The local guide accepts a pending request: they can now chat to agree on a time (IN_TALKS). */
 export async function acceptMeetupAction(meetupId: string) {
   const session = await requireLocalGuide()
 
-  // updateMany lets us check the owner, the status and the date in the same query.
-  // Requests whose date has passed can't be accepted (see isExpiredRequest in src/lib/meetups.ts).
-  const now = new Date()
-  const { count } = await prisma.meetup.updateMany({
-    where: {
-      id: meetupId,
-      localGuideId: session.user.id,
-      status: 'PENDING',
-      scheduledFor: { gt: now }
-    },
-    data: { status: 'ACCEPTED', acceptedAt: now }
+  const meetup = await prisma.meetup.findFirst({
+    where: { id: meetupId, localGuideId: session.user.id, status: 'PENDING' },
+    select: { status: true, availableUntil: true, location: { select: { timeZone: true } } }
   })
-  // Nothing updated: not this user's request, already answered, or expired.
+  // Not this user's request, already answered, or expired (see isExpiredRequest).
+  if (!meetup || isExpiredRequest(meetup)) redirect('/local/requests')
+
+  // `status: 'PENDING'` again: if the traveler canceled in the meantime, nothing changes.
+  const { count } = await prisma.meetup.updateMany({
+    where: { id: meetupId, localGuideId: session.user.id, status: 'PENDING' },
+    data: { status: 'IN_TALKS', acceptedAt: new Date() }
+  })
   if (count === 0) redirect('/local/requests')
 
+  await sendMeetupAcceptedEmail(meetupId)
   revalidateMeetupPages(meetupId)
   redirect(`/local/meetups/${meetupId}`)
 }
@@ -162,13 +216,146 @@ export async function acceptMeetupAction(meetupId: string) {
 export async function declineMeetupAction(meetupId: string) {
   const session = await requireLocalGuide()
 
-  await prisma.meetup.updateMany({
+  const { count } = await prisma.meetup.updateMany({
     where: { id: meetupId, localGuideId: session.user.id, status: 'PENDING' },
     data: { status: 'REFUSED', refusedAt: new Date() }
   })
 
+  if (count > 0) await sendMeetupDeclinedEmail(meetupId)
   revalidateMeetupPages(meetupId)
   redirect('/local/requests')
+}
+
+export type ProposalFormState = {
+  fieldErrors?: Partial<Record<keyof MeetupProposalInput, string[]>>
+  error?: string
+  values?: Partial<Record<keyof MeetupProposalInput, string>>
+  saved?: boolean
+}
+
+/**
+ * "Agreed on place and time?": proposes a time and meeting point. Either person can do it while
+ * chatting (IN_TALKS) or to reschedule (SCHEDULED). It replaces any open proposal; the other
+ * person accepts it with acceptMeetupTimeAction.
+ */
+export async function proposeMeetupTimeAction(
+  meetupId: string,
+  _prev: ProposalFormState,
+  formData: FormData
+): Promise<ProposalFormState> {
+  const session = await requireSession()
+  const userId = session.user.id
+
+  const values = {
+    date: String(formData.get('date') ?? ''),
+    time: String(formData.get('time') ?? ''),
+    meetingPoint: String(formData.get('meetingPoint') ?? '')
+  }
+  const parsed = meetupProposalSchema.safeParse(values)
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
+  }
+
+  const meetup = await findMyMeetup(meetupId, userId, ['IN_TALKS', 'SCHEDULED'])
+  if (!meetup) return { error: "You can't propose a time for this meetup.", values }
+
+  // The date and time were typed in the meetup city's time zone.
+  const proposedFor = zonedDateTimeToDate(
+    parsed.data.date,
+    parsed.data.time,
+    meetup.location.timeZone
+  )
+  if (proposedFor <= new Date()) {
+    return { fieldErrors: { date: ['Pick a time in the future'] }, values }
+  }
+
+  await prisma.meetup.update({
+    where: { id: meetupId },
+    data: {
+      proposedFor,
+      proposedMeetingPoint: parsed.data.meetingPoint,
+      proposedById: userId,
+      proposedAt: new Date()
+    }
+  })
+
+  await sendMeetupTimeProposedEmail(meetupId, meetup.role)
+  revalidateMeetupPages(meetupId)
+  return { saved: true }
+}
+
+/**
+ * Accepts the other person's proposal: the meetup becomes SCHEDULED with that time and place.
+ * Only the person who didn't propose it can accept it, and only before its time.
+ */
+export async function acceptMeetupTimeAction(meetupId: string) {
+  const session = await requireSession()
+  const userId = session.user.id
+
+  const meetup = await findMyMeetup(meetupId, userId, ['IN_TALKS', 'SCHEDULED'])
+  if (
+    !meetup ||
+    !meetup.proposedFor ||
+    !meetup.proposedMeetingPoint ||
+    meetup.proposedById === userId ||
+    meetup.proposedFor <= new Date()
+  ) {
+    return
+  }
+
+  // `proposedFor` again: if a new proposal arrived meanwhile, the user hasn't seen it yet.
+  const { count } = await prisma.meetup.updateMany({
+    where: {
+      id: meetupId,
+      status: { in: ['IN_TALKS', 'SCHEDULED'] },
+      proposedFor: meetup.proposedFor
+    },
+    data: {
+      status: 'SCHEDULED',
+      scheduledFor: meetup.proposedFor,
+      meetingPoint: meetup.proposedMeetingPoint,
+      scheduledAt: new Date(),
+      proposedFor: null,
+      proposedMeetingPoint: null,
+      proposedById: null,
+      proposedAt: null,
+      // A new time: "We met!" confirmations from an earlier time don't count.
+      travelerCompletedAt: null,
+      localGuideCompletedAt: null
+    }
+  })
+
+  if (count > 0) await sendMeetupScheduledEmails(meetupId)
+  revalidateMeetupPages(meetupId)
+}
+
+/**
+ * Cancels a request (traveler only, while PENDING) or a meetup (either person, while IN_TALKS or
+ * SCHEDULED). Same rule as canCancel() in src/lib/meetups.ts.
+ */
+export async function cancelMeetupAction(meetupId: string) {
+  const session = await requireSession()
+  const userId = session.user.id
+
+  const meetup = await findMyMeetup(meetupId, userId, ['PENDING', 'IN_TALKS', 'SCHEDULED'])
+  if (!meetup || !canCancel(meetup.status, meetup.role)) return
+
+  const { count } = await prisma.meetup.updateMany({
+    where: { id: meetupId, status: meetup.status },
+    data: {
+      status: 'CANCELED',
+      canceledAt: new Date(),
+      canceledById: userId,
+      proposedFor: null,
+      proposedMeetingPoint: null,
+      proposedById: null,
+      proposedAt: null
+    }
+  })
+
+  if (count > 0) await sendMeetupCanceledEmail(meetupId, meetup.role)
+  revalidateMeetupPages(meetupId)
+  redirect(meetupPath(meetup.role, meetupId))
 }
 
 /**
@@ -184,7 +371,7 @@ export async function markMeetupAsMetAction(meetupId: string) {
     where: {
       id: meetupId,
       OR: [{ travelerId: userId }, { localGuideId: userId }],
-      status: 'ACCEPTED',
+      status: 'SCHEDULED',
       scheduledFor: { lte: new Date() }
     },
     select: { travelerId: true }
@@ -202,15 +389,21 @@ export async function markMeetupAsMetAction(meetupId: string) {
         : { id: meetupId, localGuideCompletedAt: null },
       data: isTraveler ? { travelerCompletedAt: now } : { localGuideCompletedAt: now }
     }),
-    // 2. If both have now confirmed, complete the meetup.
+    // 2. If both have now confirmed, complete the meetup (and forget any open proposal).
     prisma.meetup.updateMany({
       where: {
         id: meetupId,
-        status: 'ACCEPTED',
+        status: 'SCHEDULED',
         travelerCompletedAt: { not: null },
         localGuideCompletedAt: { not: null }
       },
-      data: { status: 'COMPLETED' }
+      data: {
+        status: 'COMPLETED',
+        proposedFor: null,
+        proposedMeetingPoint: null,
+        proposedById: null,
+        proposedAt: null
+      }
     })
   ])
 

@@ -11,32 +11,42 @@ export default async function LocalMeetupsPage() {
   const session = await requireLocalGuide()
   const userId = session.user.id
 
-  const [upcoming, completed] = await Promise.all([
-    getMeetupList({ userId, role: 'localGuide', statuses: ['ACCEPTED'] }),
-    getMeetupList({ userId, role: 'localGuide', statuses: ['COMPLETED'], newestFirst: true })
+  const [inTalks, scheduled, completed] = await Promise.all([
+    getMeetupList({ userId, role: 'localGuide', statuses: ['IN_TALKS'] }),
+    getMeetupList({
+      userId,
+      role: 'localGuide',
+      statuses: ['SCHEDULED'],
+      orderBy: { scheduledFor: 'asc' }
+    }),
+    getMeetupList({
+      userId,
+      role: 'localGuide',
+      statuses: ['COMPLETED'],
+      orderBy: { scheduledFor: 'desc' }
+    })
   ])
+
+  const sections = [
+    { title: 'Agreeing on a time', meetups: inTalks, emptyText: 'Nothing to schedule.' },
+    { title: 'Scheduled', meetups: scheduled, emptyText: 'No scheduled meetups.' },
+    { title: 'Completed', meetups: completed, emptyText: 'No completed meetups yet.' }
+  ]
 
   return (
     <>
       <h1 className="text-2xl font-bold">My meetups</h1>
-      <section className="grid gap-3">
-        <h2 className="text-xl font-bold">Upcoming</h2>
-        <MeetupList
-          meetups={upcoming}
-          viewerRole="localGuide"
-          hrefBase="/local/meetups"
-          emptyText="No upcoming meetups."
-        />
-      </section>
-      <section className="grid gap-3">
-        <h2 className="text-xl font-bold">Completed</h2>
-        <MeetupList
-          meetups={completed}
-          viewerRole="localGuide"
-          hrefBase="/local/meetups"
-          emptyText="No completed meetups yet."
-        />
-      </section>
+      {sections.map((section) => (
+        <section key={section.title} className="grid gap-3">
+          <h2 className="text-xl font-bold">{section.title}</h2>
+          <MeetupList
+            meetups={section.meetups}
+            viewerRole="localGuide"
+            hrefBase="/local/meetups"
+            emptyText={section.emptyText}
+          />
+        </section>
+      ))}
     </>
   )
 }

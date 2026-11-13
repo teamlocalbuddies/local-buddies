@@ -7,6 +7,7 @@ import { PersonCard } from '@/components/meetups/person-card'
 import { getLanguageName } from '@/lib/constants/languages'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
+import { todayIn } from '@/lib/time-zones'
 import { requestMeetupAction } from '@/server/actions/meetups'
 
 export const metadata: Metadata = { title: 'Local profile · Local Buddies' }
@@ -18,7 +19,7 @@ export default async function LocalProfilePage({
   const session = await requireSession()
   const { userId } = await params
 
-  const [localGuide, myProfile] = await Promise.all([
+  const [localGuide, myProfile, completedMeetupCount] = await Promise.all([
     prisma.user.findFirst({
       // Only approved, active local guides can be found and contacted.
       where: {
@@ -37,7 +38,7 @@ export default async function LocalProfilePage({
             bio: true,
             nativeLanguageCodes: true,
             learningLanguageCodes: true,
-            location: { select: { name: true } }
+            location: { select: { name: true, timeZone: true } }
           }
         }
       }
@@ -45,6 +46,13 @@ export default async function LocalProfilePage({
     prisma.userProfile.findUnique({
       where: { userId: session.user.id },
       select: { learningLanguageCodes: true }
+    }),
+    // Meetups this person completed, as a local guide or as a traveler. Only the number is shown.
+    prisma.meetup.count({
+      where: {
+        status: 'COMPLETED',
+        OR: [{ localGuideId: userId }, { travelerId: userId }]
+      }
     })
   ])
   if (!localGuide) notFound()
@@ -65,11 +73,16 @@ export default async function LocalProfilePage({
         label={`Local guide · ${localGuide.profile?.location?.name ?? 'No location'}`}
         person={localGuide}
       />
+      <p className="text-sm">
+        <span className="font-semibold">{completedMeetupCount}</span>{' '}
+        {completedMeetupCount === 1 ? 'completed meetup' : 'completed meetups'}
+      </p>
       {localGuide.profile?.location && languageCodes.length > 0 ? (
         <RequestMeetupForm
           action={requestMeetupAction.bind(null, localGuide.id)}
           languages={languageCodes.map((code) => ({ code, name: getLanguageName(code) }))}
           defaultLanguageCode={defaultLanguageCode}
+          today={todayIn(localGuide.profile.location.timeZone)}
         />
       ) : (
         <p className="text-sm text-muted-foreground">

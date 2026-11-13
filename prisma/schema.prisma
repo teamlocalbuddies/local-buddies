@@ -48,6 +48,8 @@ model User {
   idVerification      IdVerification?
   meetupsAsTraveler   Meetup[]        @relation("MeetupTraveler")
   meetupsAsLocalGuide Meetup[]        @relation("MeetupLocalGuide")
+  meetupsProposed     Meetup[]        @relation("MeetupProposer")
+  meetupsCanceled     Meetup[]        @relation("MeetupCanceler")
   meetupMessages      MeetupMessage[]
 
   @@map("user")
@@ -175,16 +177,23 @@ model IdVerification {
   @@map("id_verification")
 }
 
-// A meetup starts as an invitation from a traveler to a local guide.
+// A meetup starts as a request from a traveler to a local guide.
 //
-//   PENDING ──► ACCEPTED ──► COMPLETED
-//      │            │
-//      ▼            ▼
-//   REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
+//   PENDING ──accept──► IN_TALKS ──time agreed──► SCHEDULED ──both "We met!"──► COMPLETED
+//      │                   │                          │
+//      ▼                   ▼                          ▼
+//   REFUSED             CANCELED                   CANCELED   (the traveler can also cancel PENDING)
 //
-// Each status change sets its matching timestamp (acceptedAt, refusedAt, …).
+// 1. The traveler sends a request with the dates they're available (availableFrom/Until).
+// 2. The local guide accepts it (IN_TALKS): they chat to agree on a time and place.
+// 3. Either person proposes a time and meeting point (proposed... fields). Only one proposal is
+//    open at a time: a new one replaces it. It stops being valid once its time has passed.
+// 4. The other person accepts it: the meetup becomes SCHEDULED (scheduledFor, meetingPoint).
+//    They can still propose a new time; the meetup keeps the old one until it's accepted.
+//
+// Each status change sets its matching timestamp (acceptedAt, scheduledAt, refusedAt, …).
 // Naming: `...At` fields record when something happened; `scheduledFor` is when the
-// meetup is planned to take place.
+// meetup will take place (null until it's SCHEDULED).
 //
 // "We met!": after the meetup, each user confirms it on their own (travelerCompletedAt,
 // localGuideCompletedAt). When both have confirmed, status becomes COMPLETED. There is no
@@ -200,12 +209,28 @@ model Meetup {
   location              Location        @relation(fields: [locationId], references: [id])
   // The language the traveler wants to practice at this meetup. Code from LANGUAGE_CODES, e.g. "en".
   practiceLanguageCode  String
-  // Planned date and time of the meetup (proposed by the traveler in the invitation).
-  scheduledFor          DateTime
+  // The days the traveler is available, sent with the request (dates in the meetup's city).
+  availableFrom         DateTime        @db.Date
+  availableUntil        DateTime        @db.Date
+  // The open time proposal (all null when there's none). proposedById is who proposed it: only
+  // the other person can accept it.
+  proposedFor           DateTime?
+  proposedMeetingPoint  String?
+  proposedById          String?
+  proposedBy            User?           @relation("MeetupProposer", fields: [proposedById], references: [id], onDelete: SetNull)
+  proposedAt            DateTime?
+  // The agreed time and place (set when a proposal is accepted, so null until SCHEDULED).
+  scheduledFor          DateTime?
+  // Free text, e.g. "Café Medina, 780 Richards St". The city is `location`.
+  meetingPoint          String?
   invitedAt             DateTime        @default(now())
   acceptedAt            DateTime?
+  // When the time was agreed (the last time, if it was rescheduled).
+  scheduledAt           DateTime?
   refusedAt             DateTime?
   canceledAt            DateTime?
+  canceledById          String?
+  canceledBy            User?           @relation("MeetupCanceler", fields: [canceledById], references: [id], onDelete: SetNull)
   // When each user pressed "We met!".
   travelerCompletedAt   DateTime?
   localGuideCompletedAt DateTime?
@@ -237,8 +262,9 @@ model MeetupMessage {
 }
 
 enum MeetupStatus {
-  PENDING // invitation sent, waiting for the local guide
-  ACCEPTED // the local guide said yes
+  PENDING // request sent, waiting for the local guide
+  IN_TALKS // the local guide said yes: they chat to agree on a time and place
+  SCHEDULED // a time and place were agreed (scheduledFor, meetingPoint)
   REFUSED // the local guide said no
   CANCELED // called off by either user before it happened
   COMPLETED // the meetup happened
@@ -250,6 +276,8 @@ model Location {
   name        String
   // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "CA".
   countryCode String
+  // IANA time zone, e.g. "America/Vancouver". Meetup times are typed and shown in this zone.
+  timeZone    String
   meetups     Meetup[]
   profiles    UserProfile[]
   createdAt   DateTime      @default(now())

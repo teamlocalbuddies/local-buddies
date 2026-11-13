@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { LANGUAGE_CODES } from '@/lib/constants/languages'
 
 export const MESSAGE_MAX_LENGTH = 1000
+export const MEETING_POINT_MAX_LENGTH = 200
 
 const messageBody = z
   .string()
@@ -17,13 +18,33 @@ export const meetupMessageSchema = z.object({
 export type MeetupMessageInput = z.infer<typeof meetupMessageSchema>
 
 // A traveler's meetup request to a local guide (/traveler/discover/[userId]).
-export const meetupRequestSchema = z.object({
-  practiceLanguageCode: z.enum(LANGUAGE_CODES, 'Choose a language'),
-  // ISO date string from the form, e.g. "2026-11-08T23:30:00.000Z" (see request-meetup-form.tsx).
-  scheduledFor: z.coerce
-    .date('Pick a date and time')
-    .refine((date) => date > new Date(), 'Pick a date and time in the future'),
-  body: messageBody
-})
+// Dates are "YYYY-MM-DD" from <input type="date">, in the meetup's city. "Not in the past" is
+// checked in requestMeetupAction, which knows the city's time zone.
+export const meetupRequestSchema = z
+  .object({
+    practiceLanguageCode: z.enum(LANGUAGE_CODES, 'Choose a language'),
+    availableFrom: z.iso.date('Pick the first day you are available'),
+    availableUntil: z.iso.date('Pick the last day you are available'),
+    body: messageBody
+  })
+  // ISO dates can be compared as text.
+  .refine((request) => request.availableFrom <= request.availableUntil, {
+    path: ['availableUntil'],
+    message: 'The last day must be on or after the first day'
+  })
 
 export type MeetupRequestInput = z.infer<typeof meetupRequestSchema>
+
+// "Agreed on place and time?" form on the meetup pages. Date and time are in the meetup's city;
+// "in the future" is checked in proposeMeetupTimeAction, which knows the city's time zone.
+export const meetupProposalSchema = z.object({
+  date: z.iso.date('Pick a date'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pick a time'),
+  meetingPoint: z
+    .string()
+    .trim()
+    .min(1, 'Where will you meet? e.g. a café and its address')
+    .max(MEETING_POINT_MAX_LENGTH, `Use up to ${MEETING_POINT_MAX_LENGTH} characters`)
+})
+
+export type MeetupProposalInput = z.infer<typeof meetupProposalSchema>

@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import LocalGuideApproved from '@/emails/local-guide-approved'
 import LocalGuideRejected from '@/emails/local-guide-rejected'
-import { sendEmail } from '@/lib/email'
+import { appUrl, sendEmailSafely } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
 import {
@@ -29,21 +29,6 @@ function revalidateUserPages(userId: string) {
   revalidatePath('/admin/id-reviews')
   revalidatePath(`/admin/id-reviews/${userId}`)
   revalidatePath('/admin/admins')
-}
-
-// Full link to a page of the app, for emails (BETTER_AUTH_URL is the app's public URL).
-function appUrl(path: string) {
-  return `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}${path}`
-}
-
-// The status is already saved when we send the email, so a failed email shouldn't fail the
-// admin's action: we only log it.
-async function sendEmailSafely(input: Parameters<typeof sendEmail>[0]) {
-  try {
-    await sendEmail(input)
-  } catch (error) {
-    console.error('Could not send email', error)
-  }
 }
 
 export type AdminFormState<Input> = {

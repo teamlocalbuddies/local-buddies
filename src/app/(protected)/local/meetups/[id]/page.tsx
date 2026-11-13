@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { MeetupDetailView } from '@/components/meetups/meetup-detail-view'
+import { MeetupScheduleSection } from '@/components/meetups/meetup-schedule-section'
 import { WeMetSection } from '@/components/meetups/we-met-section'
 import { getMeetupDetail } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
@@ -32,6 +33,7 @@ export default async function LocalMeetupDetailPage({ params }: PageProps<'/loca
       showTimeline
     >
       <WeMetSection meetup={meetup} viewerRole="localGuide" />
+      <MeetupScheduleSection meetup={meetup} viewerId={session.user.id} viewerRole="localGuide" />
     </MeetupDetailView>
   )
 }

@@ -10,7 +10,7 @@ const TRAVELER_LINKS = [
 export default function TravelerLayout({ children }: LayoutProps<'/traveler'>) {
   return (
     <>
-      <ModeNav links={TRAVELER_LINKS} />
+      <ModeNav links={TRAVELER_LINKS} switchTo="local" />
       <div className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-6">{children}</div>
     </>
   )

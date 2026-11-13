@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { MODE_COOKIE_NAME, MODE_COOKIE_OPTIONS } from '@/lib/constants/modes'
+import { MODE_COOKIE_NAME, MODE_COOKIE_OPTIONS, MODES, type Mode } from '@/lib/constants/modes'
 import { getHomePath, hasProfile, MODE_HOME_PATHS, MODE_ONBOARDING_PATHS } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
@@ -32,6 +32,20 @@ export async function chooseModeAction(
   // First time: fill in the profile for this mode. Otherwise go to the mode's home.
   const profileExists = await hasProfile(session.user.id)
   redirect(profileExists ? MODE_HOME_PATHS[mode] : MODE_ONBOARDING_PATHS[mode])
+}
+
+/**
+ * "Switch mode" in the top bar: remembers the other mode (so the next login lands there too) and
+ * opens its home. Users who aren't approved local guides are sent on to /onboarding/verify-id by
+ * the /local pages (requireLocalGuide()).
+ */
+export async function switchModeAction(mode: Mode) {
+  await requireSession()
+  if (!MODES.includes(mode)) return
+
+  const cookieStore = await cookies()
+  cookieStore.set(MODE_COOKIE_NAME, mode, MODE_COOKIE_OPTIONS)
+  redirect(MODE_HOME_PATHS[mode])
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import { MeetupList } from '@/components/meetups/meetup-list'
-import { getMeetupList } from '@/lib/meetups'
+import { getMeetupList, isExpiredRequest } from '@/lib/meetups'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My meetups · Local Buddies' }
@@ -11,32 +11,40 @@ export default async function TravelerMeetupsPage() {
   const session = await requireSession()
   const userId = session.user.id
 
-  const [pending, expired, upcoming, completed, declined] = await Promise.all([
-    getMeetupList({ userId, role: 'traveler', statuses: ['PENDING'], scheduled: 'upcoming' }),
-    // Requests the local guide didn't answer before their date (see isExpiredRequest).
+  const [requests, inTalks, scheduled, completed, declined] = await Promise.all([
+    getMeetupList({ userId, role: 'traveler', statuses: ['PENDING'] }),
+    getMeetupList({ userId, role: 'traveler', statuses: ['IN_TALKS'] }),
     getMeetupList({
       userId,
       role: 'traveler',
-      statuses: ['PENDING'],
-      scheduled: 'past',
-      newestFirst: true
+      statuses: ['SCHEDULED'],
+      orderBy: { scheduledFor: 'asc' }
     }),
-    getMeetupList({ userId, role: 'traveler', statuses: ['ACCEPTED'] }),
-    getMeetupList({ userId, role: 'traveler', statuses: ['COMPLETED'], newestFirst: true }),
     getMeetupList({
       userId,
       role: 'traveler',
-      statuses: ['REFUSED', 'CANCELED'],
-      newestFirst: true
-    })
+      statuses: ['COMPLETED'],
+      orderBy: { scheduledFor: 'desc' }
+    }),
+    getMeetupList({ userId, role: 'traveler', statuses: ['REFUSED', 'CANCELED'] })
   ])
 
   const sections = [
-    { title: 'Waiting for an answer', meetups: pending, emptyText: 'No pending requests.' },
-    { title: 'Upcoming', meetups: upcoming, emptyText: 'No upcoming meetups.' },
+    {
+      title: 'Waiting for an answer',
+      meetups: requests.filter((meetup) => !isExpiredRequest(meetup)),
+      emptyText: 'No pending requests.'
+    },
+    { title: 'Agreeing on a time', meetups: inTalks, emptyText: 'Nothing to schedule.' },
+    { title: 'Scheduled', meetups: scheduled, emptyText: 'No scheduled meetups.' },
     { title: 'Completed', meetups: completed, emptyText: 'No completed meetups yet.' },
     { title: 'Declined or canceled', meetups: declined, emptyText: 'Nothing here.' },
-    { title: 'Expired requests', meetups: expired, emptyText: 'No expired requests.' }
+    {
+      // Requests the local guide didn't answer before the traveler's last available day.
+      title: 'Expired requests',
+      meetups: requests.filter(isExpiredRequest),
+      emptyText: 'No expired requests.'
+    }
   ]
 
   return (

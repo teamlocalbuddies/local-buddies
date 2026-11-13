@@ -1,11 +1,12 @@
 import 'server-only'
 
-import type { MeetupStatus } from '@/generated/prisma/client'
+import type { MeetupStatus, Prisma } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
+import { todayIn, toDateString } from '@/lib/time-zones'
 
 // Data helpers for the meetup screens, shared by the traveler and local pages.
 //
-// `role` is the side the logged-in user is on in a meetup: the `traveler` who sent the invitation
+// `role` is the side the logged-in user is on in a meetup: the `traveler` who sent the request
 // or the `localGuide` who received it. Every query filters by the user's id, so users only ever
 // see their own meetups.
 export type MeetupRole = 'traveler' | 'localGuide'
@@ -34,32 +35,29 @@ export async function getMeetupList({
   userId,
   role,
   statuses,
-  scheduled,
-  newestFirst = false
+  orderBy = { invitedAt: 'desc' }
 }: {
   userId: string
   role: MeetupRole
   statuses: MeetupStatus[]
-  // Only meetups planned in the future ('upcoming') or whose time has passed ('past').
-  scheduled?: 'upcoming' | 'past'
-  newestFirst?: boolean
+  // Newest requests first by default. Scheduled meetups usually use { scheduledFor: 'asc' }.
+  orderBy?: Prisma.MeetupOrderByWithRelationInput
 }) {
-  const now = new Date()
-  const scheduledFor =
-    scheduled === 'upcoming' ? { gt: now } : scheduled === 'past' ? { lte: now } : undefined
-
   return prisma.meetup.findMany({
-    where: { ...whereUserIs(role, userId), status: { in: statuses }, scheduledFor },
-    orderBy: { scheduledFor: newestFirst ? 'desc' : 'asc' },
+    where: { ...whereUserIs(role, userId), status: { in: statuses } },
+    orderBy,
     select: {
       id: true,
       status: true,
+      availableFrom: true,
+      availableUntil: true,
       scheduledFor: true,
+      proposedFor: true,
       practiceLanguageCode: true,
-      location: { select: { name: true } },
+      location: { select: { name: true, timeZone: true } },
       traveler: { select: { name: true, profile: { select: { displayName: true } } } },
       localGuide: { select: { name: true, profile: { select: { displayName: true } } } },
-      // The first message is always the traveler's invitation message.
+      // The first message is always the traveler's request message.
       messages: { orderBy: { createdAt: 'asc' }, take: 1, select: { body: true } }
     }
   })
@@ -80,7 +78,7 @@ export async function getMeetupDetail({
   return prisma.meetup.findFirst({
     where: { id: meetupId, ...whereUserIs(role, userId) },
     include: {
-      location: { select: { name: true, countryCode: true } },
+      location: { select: { name: true, countryCode: true, timeZone: true } },
       traveler: { select: personSelect },
       localGuide: { select: personSelect },
       messages: {
@@ -94,19 +92,56 @@ export async function getMeetupDetail({
 export type MeetupDetail = NonNullable<Awaited<ReturnType<typeof getMeetupDetail>>>
 
 /**
- * A PENDING request whose date has passed can't be accepted anymore (otherwise both people could
- * press "We met!" right away). It stays PENDING in the database; screens show it as expired.
+ * A PENDING request expires when the last day the traveler is available has passed (in the
+ * meetup's city). It stays PENDING in the database; screens show it as expired and it can't be
+ * accepted anymore.
  */
-export function isExpiredRequest(meetup: { status: MeetupStatus; scheduledFor: Date }) {
-  return meetup.status === 'PENDING' && meetup.scheduledFor <= new Date()
+export function isExpiredRequest(meetup: {
+  status: MeetupStatus
+  availableUntil: Date
+  location: { timeZone: string }
+}) {
+  return (
+    meetup.status === 'PENDING' &&
+    toDateString(meetup.availableUntil) < todayIn(meetup.location.timeZone)
+  )
+}
+
+/** A time proposal can be accepted until its time has passed. */
+export function hasOpenProposal(meetup: { proposedFor: Date | null }) {
+  return meetup.proposedFor !== null && meetup.proposedFor > new Date()
+}
+
+/** Times are proposed while chatting, and to reschedule a scheduled meetup. */
+export function canProposeTime(status: MeetupStatus) {
+  return status === 'IN_TALKS' || status === 'SCHEDULED'
+}
+
+/**
+ * Either person can cancel while chatting or once scheduled. A PENDING request can only be
+ * canceled by the traveler (the local guide declines it instead).
+ */
+export function canCancel(status: MeetupStatus, role: MeetupRole) {
+  return (
+    status === 'IN_TALKS' || status === 'SCHEDULED' || (status === 'PENDING' && role === 'traveler')
+  )
 }
 
 /** Chat is open until a meetup is refused or canceled. */
 export function canChat(status: MeetupStatus) {
-  return status === 'PENDING' || status === 'ACCEPTED' || status === 'COMPLETED'
+  return status !== 'REFUSED' && status !== 'CANCELED'
 }
 
-/** "We met!" can be pressed on an accepted meetup once its scheduled time has passed. */
-export function canMarkAsMet(meetup: { status: MeetupStatus; scheduledFor: Date }) {
-  return meetup.status === 'ACCEPTED' && meetup.scheduledFor <= new Date()
+/** "We met!" can be pressed on a scheduled meetup once its time has passed. */
+export function canMarkAsMet(meetup: { status: MeetupStatus; scheduledFor: Date | null }) {
+  return (
+    meetup.status === 'SCHEDULED' &&
+    meetup.scheduledFor !== null &&
+    meetup.scheduledFor <= new Date()
+  )
+}
+
+/** The meetup's page for one side: travelers and local guides have their own screens. */
+export function meetupPath(role: MeetupRole, meetupId: string) {
+  return role === 'traveler' ? `/traveler/meetups/${meetupId}` : `/local/meetups/${meetupId}`
 }

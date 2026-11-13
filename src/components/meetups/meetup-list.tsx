@@ -2,8 +2,8 @@ import Link from 'next/link'
 
 import { getLanguageName } from '@/lib/constants/languages'
 import { getDisplayName } from '@/lib/display-name'
-import { formatDateTime } from '@/lib/format'
-import type { MeetupListItem, MeetupRole } from '@/lib/meetups'
+import { formatDateRange, formatMeetupTime } from '@/lib/format'
+import { hasOpenProposal, type MeetupListItem, type MeetupRole } from '@/lib/meetups'
 
 type MeetupListProps = {
   meetups: MeetupListItem[]
@@ -34,8 +34,13 @@ export function MeetupList({ meetups, viewerRole, hrefBase, emptyText }: MeetupL
             >
               <span className="text-lg font-semibold">{getDisplayName(otherPerson)}</span>
               <span className="text-sm">
-                {formatDateTime(meetup.scheduledFor)} · {meetup.location.name}
+                {meetup.scheduledFor
+                  ? formatMeetupTime(meetup.scheduledFor, meetup.location)
+                  : `Available ${formatDateRange(meetup.availableFrom, meetup.availableUntil)} · ${meetup.location.name}`}
               </span>
+              {meetup.status === 'IN_TALKS' && hasOpenProposal(meetup) ? (
+                <span className="text-xs font-medium text-muted-foreground">Time proposed</span>
+              ) : null}
               <span className="text-sm">
                 Practicing {getLanguageName(meetup.practiceLanguageCode)}
               </span>

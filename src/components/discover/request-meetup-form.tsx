@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,25 +16,21 @@ type RequestMeetupFormProps = {
   // the server (Intl.DisplayNames can differ between Node and the browser → hydration errors).
   languages: { code: string; name: string }[]
   defaultLanguageCode?: string
+  // Today in the guide's city ("YYYY-MM-DD"), the earliest day the date pickers allow.
+  today: string
 }
 
 export function RequestMeetupForm({
   action,
   languages,
-  defaultLanguageCode
+  defaultLanguageCode,
+  today
 }: RequestMeetupFormProps) {
   const [state, formAction, pending] = useActionState(action, {})
-  // The date picker is controlled so it keeps its value if the server returns an error.
-  // Past dates are rejected by the server (meetupRequestSchema).
-  const [localDateTime, setLocalDateTime] = useState('')
-
-  // datetime-local has no time zone ("2026-11-08T15:30"). The browser knows the user's time zone,
-  // so we convert it to a full ISO date here and send that in a hidden field.
-  const scheduledForIso = localDateTime ? new Date(localDateTime).toISOString() : ''
 
   return (
-    // The key re-creates the form after an error so the language <select> keeps the user's choice
-    // (React's automatic form reset would put it back on the first option).
+    // The key re-creates the form after an error so the fields keep what the user typed
+    // (React's automatic form reset would empty them).
     <form
       key={JSON.stringify(state.values ?? null)}
       action={formAction}
@@ -60,17 +56,35 @@ export function RequestMeetupForm({
         <FieldError errors={state.fieldErrors?.practiceLanguageCode} />
       </div>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="scheduledForLocal">Date and time</Label>
-        <Input
-          id="scheduledForLocal"
-          type="datetime-local"
-          value={localDateTime}
-          onChange={(event) => setLocalDateTime(event.target.value)}
-        />
-        <input type="hidden" name="scheduledFor" value={scheduledForIso} />
-        <FieldError errors={state.fieldErrors?.scheduledFor} />
-      </div>
+      {/* No time yet: the traveler says which days they're available, and they agree on a time
+          in the chat after the local guide accepts. */}
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5 text-sm font-semibold">When are you available?</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="availableFrom">From</Label>
+            <Input
+              id="availableFrom"
+              name="availableFrom"
+              type="date"
+              min={today}
+              defaultValue={state.values?.availableFrom}
+            />
+            <FieldError errors={state.fieldErrors?.availableFrom} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="availableUntil">Until</Label>
+            <Input
+              id="availableUntil"
+              name="availableUntil"
+              type="date"
+              min={today}
+              defaultValue={state.values?.availableUntil}
+            />
+            <FieldError errors={state.fieldErrors?.availableUntil} />
+          </div>
+        </div>
+      </fieldset>
 
       <div className="grid gap-1.5">
         <Label htmlFor="body">First message</Label>

@@ -9,10 +9,10 @@ type WeMetSectionProps = {
   viewerRole: MeetupRole
 }
 
-// "We met!" button for accepted meetups. Each person confirms on their own; the meetup is
+// "We met!" button for scheduled meetups. Each person confirms on their own; the meetup is
 // completed when both have confirmed.
 export function WeMetSection({ meetup, viewerRole }: WeMetSectionProps) {
-  if (meetup.status !== 'ACCEPTED') return null
+  if (meetup.status !== 'SCHEDULED') return null
 
   const myConfirmation =
     viewerRole === 'traveler' ? meetup.travelerCompletedAt : meetup.localGuideCompletedAt

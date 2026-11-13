@@ -16,7 +16,7 @@ export default async function LocalLayout({ children }: LayoutProps<'/local'>) {
 
   return (
     <>
-      <ModeNav links={LOCAL_LINKS} />
+      <ModeNav links={LOCAL_LINKS} switchTo="traveler" />
       <div className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-6">{children}</div>
     </>
   )

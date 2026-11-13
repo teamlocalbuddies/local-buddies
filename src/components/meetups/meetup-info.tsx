@@ -1,29 +1,47 @@
+import { MEETUP_STATUS_LABELS } from '@/lib/constants/meetup-statuses'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getDisplayName } from '@/lib/display-name'
-import { formatDateTime } from '@/lib/format'
+import { formatDateRange, formatDateTime, formatMeetupTime } from '@/lib/format'
 import type { MeetupDetail } from '@/lib/meetups'
 
 type MeetupInfoProps = {
   meetup: MeetupDetail
-  // Show when the meetup was requested, accepted, confirmed… (the "meetups" detail pages).
+  // Show when the meetup was requested, accepted, scheduled… (the "meetups" detail pages).
   showTimeline?: boolean
 }
 
-// Meetup details: language, date, place, status and (optionally) every timestamp.
+// Meetup details: language, available days, city, agreed time and place, status and (optionally)
+// every timestamp.
 export function MeetupInfo({ meetup, showTimeline = false }: MeetupInfoProps) {
   const details = [
     { label: 'Practicing', value: getLanguageName(meetup.practiceLanguageCode) },
-    { label: 'When', value: formatDateTime(meetup.scheduledFor) },
-    { label: 'Where', value: meetup.location.name },
-    { label: 'Status', value: meetup.status.toLowerCase() }
+    { label: 'Available', value: formatDateRange(meetup.availableFrom, meetup.availableUntil) },
+    { label: 'City', value: meetup.location.name },
+    {
+      label: 'When',
+      value: meetup.scheduledFor
+        ? formatMeetupTime(meetup.scheduledFor, meetup.location)
+        : 'Not scheduled yet'
+    },
+    { label: 'Meeting point', value: meetup.meetingPoint ?? '—' },
+    { label: 'Status', value: MEETUP_STATUS_LABELS[meetup.status] }
   ]
+
+  const people: Record<string, string> = {
+    [meetup.traveler.id]: getDisplayName(meetup.traveler),
+    [meetup.localGuide.id]: getDisplayName(meetup.localGuide)
+  }
 
   // Only the timestamps that are set, oldest first.
   const timeline = [
     { label: 'Requested', date: meetup.invitedAt },
     { label: 'Accepted', date: meetup.acceptedAt },
+    { label: 'Scheduled', date: meetup.scheduledAt },
     { label: 'Declined', date: meetup.refusedAt },
-    { label: 'Canceled', date: meetup.canceledAt },
+    {
+      label: meetup.canceledById ? `Canceled by ${people[meetup.canceledById]}` : 'Canceled',
+      date: meetup.canceledAt
+    },
     {
       label: `${getDisplayName(meetup.traveler)} said "We met!"`,
       date: meetup.travelerCompletedAt

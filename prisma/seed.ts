@@ -19,6 +19,7 @@ import {
   type DemoUserKey
 } from './seed-data/demo'
 import { LOCATIONS } from './seed-data/locations'
+import { fromDateString, todayIn, toDateString, zonedDateTimeToDate } from '../src/lib/time-zones'
 
 // This script runs outside Next.js, so it creates its own client instead of importing
 // '@/lib/prisma' (which is marked server-only).
@@ -32,8 +33,8 @@ const HOUR = 60 * 60 * 1000
 async function main() {
   for (const location of LOCATIONS) {
     await prisma.location.upsert({
-      where: { countryCode_name: location },
-      update: {},
+      where: { countryCode_name: { countryCode: location.countryCode, name: location.name } },
+      update: { timeZone: location.timeZone },
       create: location
     })
   }
@@ -175,25 +176,42 @@ async function seedDemoData() {
   const now = Date.now()
 
   for (const demo of DEMO_MEETUPS) {
+    const location = await prisma.location.findFirstOrThrow({ where: { name: demo.locationName } })
+    // "Today" + n days in the meetup's city, as "YYYY-MM-DD".
+    const today = todayIn(location.timeZone)
+    const dayIn = (days: number) =>
+      toDateString(new Date(fromDateString(today).getTime() + days * DAY))
+    const atTime = (days: number, time: string) =>
+      zonedDateTimeToDate(dayIn(days), time, location.timeZone)
+
     const invitedAt = new Date(now - demo.invitedDaysAgo * DAY)
-    const scheduledFor = new Date(now + demo.scheduledInDays * DAY)
-    // The local guide answers one hour after the invitation; "We met!" is pressed 3 hours after
-    // the meetup.
+    // The local guide answers one hour after the request, the time is agreed two hours later,
+    // and "We met!" is pressed 3 hours after the meetup.
     const answeredAt = new Date(invitedAt.getTime() + HOUR)
-    const metAt = new Date(scheduledFor.getTime() + 3 * HOUR)
-    const wasAccepted = demo.status === 'ACCEPTED' || demo.status === 'COMPLETED'
+    const scheduledFor = demo.scheduled ? atTime(demo.scheduled.inDays, demo.scheduled.time) : null
+    const metAt = scheduledFor ? new Date(scheduledFor.getTime() + 3 * HOUR) : null
+    const wasAccepted = ['IN_TALKS', 'SCHEDULED', 'COMPLETED'].includes(demo.status)
 
     const meetupData = {
       status: demo.status,
       travelerId: userIds[demo.traveler],
       localGuideId: userIds[demo.localGuide],
-      locationId: await findLocationId(demo.locationName),
+      locationId: location.id,
       practiceLanguageCode: demo.practiceLanguageCode,
+      availableFrom: fromDateString(dayIn(demo.availableInDays[0])),
+      availableUntil: fromDateString(dayIn(demo.availableInDays[1])),
       scheduledFor,
+      meetingPoint: demo.scheduled?.meetingPoint ?? null,
+      proposedFor: demo.proposal ? atTime(demo.proposal.inDays, demo.proposal.time) : null,
+      proposedMeetingPoint: demo.proposal?.meetingPoint ?? null,
+      proposedById: demo.proposal ? userIds[demo[demo.proposal.by]] : null,
+      proposedAt: demo.proposal ? new Date(answeredAt.getTime() + HOUR) : null,
       invitedAt,
       acceptedAt: wasAccepted ? answeredAt : null,
+      scheduledAt: scheduledFor ? new Date(answeredAt.getTime() + 2 * HOUR) : null,
       refusedAt: demo.status === 'REFUSED' ? answeredAt : null,
-      canceledAt: demo.status === 'CANCELED' ? answeredAt : null,
+      canceledAt: null,
+      canceledById: null,
       travelerCompletedAt: demo.travelerMet ? metAt : null,
       localGuideCompletedAt: demo.localGuideMet ? metAt : null
     }

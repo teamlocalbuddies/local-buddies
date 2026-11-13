@@ -47,3 +47,20 @@ export async function sendEmail({ to, subject, react }: SendEmailInput) {
 
   await transporter.sendMail({ from: process.env.EMAIL_FROM, to, subject, html, text })
 }
+
+/**
+ * For emails sent after something was already saved (an admin decision, a meetup update): a
+ * failed email shouldn't fail the user's action, so we only log it.
+ */
+export async function sendEmailSafely(input: SendEmailInput) {
+  try {
+    await sendEmail(input)
+  } catch (error) {
+    console.error('Could not send email', error)
+  }
+}
+
+/** Full link to a page of the app, for buttons in emails (BETTER_AUTH_URL is the public URL). */
+export function appUrl(path: string) {
+  return `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}${path}`
+}

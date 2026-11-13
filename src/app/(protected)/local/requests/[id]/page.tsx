@@ -33,7 +33,7 @@ export default async function RequestDetailPage({ params }: PageProps<'/local/re
     >
       {isExpiredRequest(meetup) ? (
         <p className="text-sm text-muted-foreground">
-          This request has expired: its date has already passed.
+          This request has expired: the traveler&apos;s last available day has passed.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
