@@ -31,9 +31,17 @@ model User {
   accounts      Account[]
 
   // --- Local Buddies fields (also declared in `user.additionalFields` in src/lib/auth.ts) ---
-  // Every user is a traveler. `isLocalGuide` turns on the local guide features as well.
-  isLocalGuide Boolean @default(false)
-  role         Role    @default(USER)
+  // Every user is a traveler. `localGuideStatus` says whether they are also a local guide:
+  // NONE (traveler only) → PENDING (finished local onboarding) → APPROVED or REJECTED by an admin.
+  // Only APPROVED users can use Local mode (requireLocalGuide() in src/lib/session.ts).
+  localGuideStatus          LocalGuideStatus @default(NONE)
+  // Why an admin rejected the local guide application (shown to the user). Cleared on approval.
+  localGuideRejectionReason String?
+  // When an admin last approved or rejected the application.
+  localGuideReviewedAt      DateTime?
+  // Whether the account can use the app at all (SUSPENDED users are blocked by requireSession()).
+  status                    UserStatus       @default(ACTIVE)
+  role                      Role             @default(USER)
 
   profile             UserProfile?
   meetupsAsTraveler   Meetup[]        @relation("MeetupTraveler")
@@ -41,6 +49,18 @@ model User {
   meetupMessages      MeetupMessage[]
 
   @@map("user")
+}
+
+enum LocalGuideStatus {
+  NONE // traveler only
+  PENDING // finished local onboarding, waiting for an admin
+  APPROVED // can use Local mode and shows up in Discover
+  REJECTED // an admin said no (see localGuideRejectionReason)
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED // blocked from the app by an admin (RESTRICTED may come later)
 }
 
 // What a user is allowed to do in the app. VERIFIER (reviews ID documents) may come later.

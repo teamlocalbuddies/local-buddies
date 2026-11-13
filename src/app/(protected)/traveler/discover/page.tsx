@@ -14,7 +14,8 @@ export default async function DiscoverPage() {
   const session = await requireSession()
 
   const localGuides = await prisma.user.findMany({
-    where: { isLocalGuide: true, id: { not: session.user.id } },
+    // Only approved, active local guides show up in Discover.
+    where: { localGuideStatus: 'APPROVED', status: 'ACTIVE', id: { not: session.user.id } },
     orderBy: { name: 'asc' },
     // Only public profile data — never select emails here.
     select: {

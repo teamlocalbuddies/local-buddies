@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: 'My profile · Local Buddies' }
 export default async function LocalMyProfilePage() {
   const session = await requireLocalGuide()
 
-  return <MyProfile userId={session.user.id} isLocalGuide={session.user.isLocalGuide} />
+  return <MyProfile userId={session.user.id} localGuideStatus={session.user.localGuideStatus} />
 }

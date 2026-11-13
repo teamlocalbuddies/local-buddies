@@ -9,7 +9,7 @@ import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { hashPassword } from 'better-auth/crypto'
-import { PrismaClient, type Role } from '../src/generated/prisma/client'
+import { PrismaClient, type LocalGuideStatus, type Role } from '../src/generated/prisma/client'
 import { ADMIN_USER } from './seed-data/admin'
 import {
   DEMO_MEETUPS,
@@ -58,7 +58,7 @@ function isLocalDatabase() {
 }
 
 // Creates a user directly in the database (like Better Auth's sign up would), already verified.
-// If the user exists, only the role, isLocalGuide and verification are refreshed. The password
+// If the user exists, its role, statuses and verification are reset to the given values. The password
 // is kept (it may have been changed via "Forgot password"), unless `resetPassword` is true —
 // used for demo users, so they always log in with DEMO_PASSWORD.
 async function upsertUserWithPassword(input: {
@@ -66,22 +66,30 @@ async function upsertUserWithPassword(input: {
   email: string
   password: string
   role?: Role
-  isLocalGuide?: boolean
+  localGuideStatus?: LocalGuideStatus
+  localGuideRejectionReason?: string
   resetPassword?: boolean
 }) {
-  const role = input.role ?? 'USER'
-  const isLocalGuide = input.isLocalGuide ?? false
+  const localGuideStatus = input.localGuideStatus ?? 'NONE'
+  const statuses = {
+    role: input.role ?? 'USER',
+    status: 'ACTIVE' as const,
+    localGuideStatus,
+    localGuideRejectionReason: input.localGuideRejectionReason ?? null,
+    // Approved and rejected applications were "reviewed" now.
+    localGuideReviewedAt:
+      localGuideStatus === 'APPROVED' || localGuideStatus === 'REJECTED' ? new Date() : null
+  }
 
   const user = await prisma.user.upsert({
     where: { email: input.email },
-    update: { role, isLocalGuide, emailVerified: true },
+    update: { ...statuses, emailVerified: true },
     create: {
       id: randomUUID(),
       name: input.name,
       email: input.email,
       emailVerified: true,
-      role,
-      isLocalGuide
+      ...statuses
     }
   })
 
@@ -123,7 +131,8 @@ async function seedDemoData() {
       name: demoUser.name,
       email: demoUser.email,
       password: DEMO_PASSWORD,
-      isLocalGuide: demoUser.isLocalGuide,
+      localGuideStatus: demoUser.localGuideStatus,
+      localGuideRejectionReason: demoUser.localGuideRejectionReason,
       resetPassword: true
     })
     userIds[key] = user.id

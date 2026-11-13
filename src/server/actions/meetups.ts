@@ -98,7 +98,7 @@ export async function requestMeetupAction(
     return { error: "You can't send a request to yourself.", values }
   }
   const localGuide = await prisma.user.findFirst({
-    where: { id: localGuideId, isLocalGuide: true },
+    where: { id: localGuideId, localGuideStatus: 'APPROVED', status: 'ACTIVE' },
     select: { profile: { select: { locationId: true, nativeLanguageCodes: true } } }
   })
   const locationId = localGuide?.profile?.locationId

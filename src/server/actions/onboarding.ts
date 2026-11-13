@@ -35,8 +35,8 @@ export async function chooseModeAction(
 }
 
 /**
- * TEMPORARY: lets a user approve themselves as a local guide from /onboarding/verify-id, because
- * ID verification isn't built yet. Remove it once real verification (or admin approval) exists.
+ * TEMPORARY: lets a user approve themselves as a local guide from /onboarding/verify-id, so the team
+ * can skip the admin approval while we develop. Remove it when we no longer need that shortcut.
  * Anyone logged in can use it, so it is NOT real protection.
  */
 export async function approveSelfAsLocalGuideAction() {
@@ -44,7 +44,11 @@ export async function approveSelfAsLocalGuideAction() {
 
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { isLocalGuide: true }
+    data: {
+      localGuideStatus: 'APPROVED',
+      localGuideRejectionReason: null,
+      localGuideReviewedAt: new Date()
+    }
   })
 
   // Local guides need a location; the local onboarding form already asked for it.

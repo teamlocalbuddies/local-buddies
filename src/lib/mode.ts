@@ -2,6 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 
 import { MODE_COOKIE_NAME, type Mode } from '@/lib/constants/modes'
+import type { LocalGuideStatus } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { modeSchema } from '@/lib/validations/mode'
 
@@ -30,21 +31,29 @@ export async function hasProfile(userId: string): Promise<boolean> {
 
 /**
  * Where to send a logged-in user (after login, or when they open an auth page):
+ * - admins → /admin
  * - no profile yet → /onboarding/mode (first time only: pick a mode, then fill in the profile)
  * - profile + mode cookie → that mode's home
  * - profile but no cookie (new device, cookie expired) → /traveler/discover
  * Locals who aren't approved yet are then sent on to ID verification by requireLocalGuide().
  */
 export async function getHomePath(userId: string): Promise<string> {
-  const [mode, profileExists] = await Promise.all([getMode(), hasProfile(userId)])
-  if (!profileExists) return '/onboarding/mode'
+  const [mode, user] = await Promise.all([
+    getMode(),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, profile: { select: { id: true } } }
+    })
+  ])
+  if (user?.role === 'ADMIN') return '/admin'
+  if (!user?.profile) return '/onboarding/mode'
   return MODE_HOME_PATHS[mode ?? 'traveler']
 }
 
 /**
- * Whether the profile form asks where the user is based (and requires it): approved local guides,
- * and users setting up local mode (mode cookie = 'local') who aren't approved yet.
+ * Whether the profile form asks where the user is based (and requires it): anyone who is or wants
+ * to be a local guide (localGuideStatus isn't NONE), and users setting up local mode.
  */
-export async function needsLocation(isLocalGuide: boolean) {
-  return isLocalGuide || (await getMode()) === 'local'
+export async function needsLocation(localGuideStatus: LocalGuideStatus) {
+  return localGuideStatus !== 'NONE' || (await getMode()) === 'local'
 }

@@ -22,7 +22,12 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: ['USER', 'ADMIN'], defaultValue: 'USER', input: false },
-      isLocalGuide: { type: 'boolean', defaultValue: false, input: false }
+      localGuideStatus: {
+        type: ['NONE', 'PENDING', 'APPROVED', 'REJECTED'],
+        defaultValue: 'NONE',
+        input: false
+      },
+      status: { type: ['ACTIVE', 'SUSPENDED'], defaultValue: 'ACTIVE', input: false }
     }
   },
   emailAndPassword: {

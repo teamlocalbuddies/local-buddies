@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { z } from 'zod'
 
-import { getHomePath, needsLocation } from '@/lib/mode'
+import { getHomePath, getMode, needsLocation } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
+import { saveProfileFromForm } from '@/lib/profile'
 import { requireSession } from '@/lib/session'
-import { profileSchema, type ProfileInput } from '@/lib/validations/profile'
+import type { ProfileInput } from '@/lib/validations/profile'
 
 export type ProfileFormState = {
   fieldErrors?: Partial<Record<keyof ProfileInput, string[]>>
@@ -48,63 +48,29 @@ export async function completeProfileSetupAction(
   const error = await saveProfile(formData)
   if (error) return error
 
+  // Finishing local onboarding is the local guide application: an admin reviews it at
+  // /admin/id-reviews. Only users who never applied become PENDING (a rejected user stays
+  // REJECTED until an admin changes it).
   const session = await requireSession()
+  if ((await getMode()) === 'local' && session.user.localGuideStatus === 'NONE') {
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { localGuideStatus: 'PENDING' }
+    })
+  }
+
   redirect(await getHomePath(session.user.id))
 }
 
-// Shared by both actions. Returns the form state to show when something is wrong, or null
-// when the profile was saved.
+// Shared by both actions: saves the logged-in user's own profile.
 async function saveProfile(formData: FormData): Promise<ProfileFormState | null> {
   const session = await requireSession()
-  const userId = session.user.id
 
-  // Object.fromEntries() keeps only one value per name, so read the checkbox lists with getAll().
-  const values = {
-    displayName: String(formData.get('displayName') ?? ''),
-    nationalityCode: String(formData.get('nationalityCode') ?? ''),
-    nativeLanguageCodes: formData.getAll('nativeLanguageCodes').map(String),
-    learningLanguageCodes: formData.getAll('learningLanguageCodes').map(String),
-    bio: String(formData.get('bio') ?? ''),
-    locationId: String(formData.get('locationId') ?? ''),
-    dateOfBirth: String(formData.get('dateOfBirth') ?? '')
-  }
-  const parsed = profileSchema.safeParse({
-    ...values,
-    locationId: values.locationId || undefined,
-    dateOfBirth: values.dateOfBirth || undefined
+  // Location: required for (future) local guides and users setting up local mode (travelers find
+  // guides by location). Travelers can't set one.
+  return saveProfileFromForm({
+    userId: session.user.id,
+    formData,
+    location: (await needsLocation(session.user.localGuideStatus)) ? 'required' : 'ignored'
   })
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
-  }
-  const { dateOfBirth, locationId, ...fields } = parsed.data
-
-  // Location: required for local guides and for users setting up local mode (travelers find
-  // guides by location). Otherwise we ignore any locationId sent by the browser.
-  let profile: typeof fields & { locationId?: string } = fields
-  if (await needsLocation(session.user.isLocalGuide)) {
-    const location = locationId
-      ? await prisma.location.findUnique({ where: { id: locationId }, select: { id: true } })
-      : null
-    if (!location) {
-      return { fieldErrors: { locationId: ['Choose where you are based'] }, values }
-    }
-    profile = { ...fields, locationId: location.id }
-  }
-
-  const existing = await prisma.userProfile.findUnique({
-    where: { userId },
-    select: { id: true }
-  })
-
-  if (existing) {
-    await prisma.userProfile.update({ where: { userId }, data: profile })
-  } else {
-    // Creating a profile also needs a date of birth (the form shows that field in this case).
-    if (!dateOfBirth || dateOfBirth >= new Date()) {
-      return { fieldErrors: { dateOfBirth: ['Enter your date of birth'] }, values }
-    }
-    await prisma.userProfile.create({ data: { ...profile, dateOfBirth, userId } })
-  }
-
-  return null
 }

@@ -1,6 +1,6 @@
 import type { CountryCode } from '../../src/lib/constants/countries'
 import type { LanguageCode } from '../../src/lib/constants/languages'
-import type { MeetupStatus } from '../../src/generated/prisma/client'
+import type { LocalGuideStatus, MeetupStatus } from '../../src/generated/prisma/client'
 
 // Fake users and meetups so the team can click through the app locally.
 // Only seeded into a local database (see seed.ts) — never into production.
@@ -12,7 +12,9 @@ export const DEMO_PASSWORD = '123'
 export type DemoUser = {
   name: string
   email: string
-  isLocalGuide: boolean
+  localGuideStatus: LocalGuideStatus
+  // Only for REJECTED applications.
+  localGuideRejectionReason?: string
   profile: {
     nationalityCode: CountryCode
     bio: string
@@ -29,7 +31,7 @@ export const DEMO_USERS = {
   emma: {
     name: 'Emma Tremblay',
     email: 'emma@example.com',
-    isLocalGuide: true,
+    localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
       bio: 'Born and raised in Vancouver. I love hiking, coffee shops and showing visitors the best ramen in town.',
@@ -42,7 +44,7 @@ export const DEMO_USERS = {
   lucas: {
     name: 'Lucas Martin',
     email: 'lucas@example.com',
-    isLocalGuide: true,
+    localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
       bio: 'Montréal-born, Toronto-based. Board games, street food and long walks by the lake.',
@@ -55,7 +57,7 @@ export const DEMO_USERS = {
   priya: {
     name: 'Priya Patel',
     email: 'priya@example.com',
-    isLocalGuide: true,
+    localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
       bio: 'Software developer who loves K-dramas and the seawall at sunset.',
@@ -65,11 +67,40 @@ export const DEMO_USERS = {
       locationName: 'Vancouver'
     }
   },
+  // Locals waiting for an admin (see /admin/id-reviews)
+  noah: {
+    name: 'Noah Williams',
+    email: 'noah@example.com',
+    localGuideStatus: 'PENDING',
+    profile: {
+      nationalityCode: 'CA',
+      bio: 'Barista and amateur historian. I know every coffee shop in Mount Pleasant.',
+      dateOfBirth: '1999-07-19',
+      nativeLanguageCodes: ['en'],
+      learningLanguageCodes: ['es'],
+      locationName: 'Vancouver'
+    }
+  },
+  olivia: {
+    name: 'Olivia Chen',
+    email: 'olivia@example.com',
+    localGuideStatus: 'REJECTED',
+    localGuideRejectionReason:
+      'Your bio is empty. Tell travelers a bit about yourself and apply again.',
+    profile: {
+      nationalityCode: 'CA',
+      bio: '',
+      dateOfBirth: '1997-12-02',
+      nativeLanguageCodes: ['en', 'zh'],
+      learningLanguageCodes: ['fr'],
+      locationName: 'Toronto'
+    }
+  },
   // Travelers
   yuki: {
     name: 'Yuki Tanaka',
     email: 'yuki@example.com',
-    isLocalGuide: false,
+    localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'JP',
       bio: 'Studying English in Canada for six months. I play guitar and take too many photos.',
@@ -81,7 +112,7 @@ export const DEMO_USERS = {
   bruno: {
     name: 'Bruno Silva',
     email: 'bruno@example.com',
-    isLocalGuide: false,
+    localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'BR',
       bio: 'Backpacking through Canada. Football, photography and trying every local beer.',
@@ -93,7 +124,7 @@ export const DEMO_USERS = {
   sofia: {
     name: 'Sofía García',
     email: 'sofia@example.com',
-    isLocalGuide: false,
+    localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'MX',
       bio: 'Architect on a working holiday. Ask me about tacos and modern buildings.',

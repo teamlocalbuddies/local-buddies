@@ -1,4 +1,5 @@
 import { ProfileForm } from '@/components/profile/profile-form'
+import type { LocalGuideStatus } from '@/generated/prisma/client'
 import { COUNTRIES, getCountryName } from '@/lib/constants/countries'
 import { LANGUAGES } from '@/lib/constants/languages'
 import { needsLocation } from '@/lib/mode'
@@ -7,16 +8,16 @@ import { completeProfileSetupAction, saveProfileAction } from '@/server/actions/
 
 type MyProfileProps = {
   userId: string
-  // From session.user.isLocalGuide: guides must say where they are based.
-  isLocalGuide: boolean
+  // From session.user.localGuideStatus: (future) guides must say where they are based.
+  localGuideStatus: LocalGuideStatus
   // Onboarding (first profile): different title and button, and continues to the app after saving.
   onboarding?: boolean
 }
 
 // Profile form screen content, shared by /traveler/profile, /local/profile and the onboarding
 // profile steps.
-export async function MyProfile({ userId, isLocalGuide, onboarding = false }: MyProfileProps) {
-  const showLocation = await needsLocation(isLocalGuide)
+export async function MyProfile({ userId, localGuideStatus, onboarding = false }: MyProfileProps) {
+  const showLocation = await needsLocation(localGuideStatus)
   const [profile, locations] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { userId },

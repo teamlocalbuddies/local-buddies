@@ -18,8 +18,17 @@ export async function DemoAccounts() {
 
   const demoUsers = Object.values(DEMO_USERS)
   const groups = [
-    { title: 'Local guides', users: demoUsers.filter((user) => user.isLocalGuide) },
-    { title: 'Travelers', users: demoUsers.filter((user) => !user.isLocalGuide) }
+    {
+      title: 'Local guides',
+      users: demoUsers.filter((user) => user.localGuideStatus === 'APPROVED')
+    },
+    {
+      title: 'Locals waiting or rejected (see /admin/id-reviews)',
+      users: demoUsers.filter(
+        (user) => user.localGuideStatus === 'PENDING' || user.localGuideStatus === 'REJECTED'
+      )
+    },
+    { title: 'Travelers', users: demoUsers.filter((user) => user.localGuideStatus === 'NONE') }
   ]
 
   return (

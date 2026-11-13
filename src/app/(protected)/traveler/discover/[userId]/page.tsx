@@ -20,7 +20,13 @@ export default async function LocalProfilePage({
 
   const [localGuide, myProfile] = await Promise.all([
     prisma.user.findFirst({
-      where: { id: userId, isLocalGuide: true, NOT: { id: session.user.id } },
+      // Only approved, active local guides can be found and contacted.
+      where: {
+        id: userId,
+        localGuideStatus: 'APPROVED',
+        status: 'ACTIVE',
+        NOT: { id: session.user.id }
+      },
       // Only public profile data — never select emails here.
       select: {
         id: true,

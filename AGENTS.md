@@ -74,8 +74,11 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, badges, avatar  # screens shared by both modes
     users/                        # example protected page (list of signed-up users)
-  admin/login                   # admin log in (public)
-  admin/(dashboard)/            # admin screens (laptop, sidebar)
+  admin/login                   # admin log in (public; admins land on /admin after any login)
+  admin/(dashboard)/            # admin screens, admins only (requireAdmin()): dashboard,
+                                # id-reviews(/[id]), users(/[id]), admins
+  (public)/not-authorized       # where requireAdmin() sends non-admins
+  (public)/account-suspended    # where requireSession() sends SUSPENDED users
   api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
   api/me/route.ts               # example of a protected API route (returns 401 JSON)
 src/components/ui/          # shadcn components (generated — add with `npx shadcn@latest add <name>`)
@@ -83,7 +86,7 @@ src/components/             # our own components, grouped by feature (e.g. compo
 src/components/layout/      # site-header, tab bars, admin sidebar
 src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
-src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() helpers
+src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() / requireAdmin()
 src/lib/display-name.ts     # getDisplayName(): the name shown to other users
 src/lib/meetups.ts          # meetup queries shared by the traveler and local screens
 src/lib/format.ts           # formatDateTime() for every date shown on screen
@@ -184,7 +187,11 @@ Every page lives in exactly one route group. Copy the closest existing example.
 
 **Local guide pages and actions** (everything under `/local`, accept/decline…): use
 `await requireLocalGuide()` instead of `requireSession()`. It sends users who aren't approved
-(`isLocalGuide: false`) to `/onboarding/verify-id`.
+(`localGuideStatus` isn't `APPROVED`) to `/onboarding/verify-id`.
+
+**Admin pages and actions** (everything under `/admin` except `/admin/login`): use
+`await requireAdmin()`, in the layout **and** in every page and every admin Server Action. It
+sends non-admins to `/not-authorized`. Admin actions live in `src/server/actions/admin.ts`.
 
 **Showing a person's name:** use `getDisplayName(user)` from `@/lib/display-name`
 (`UserProfile.displayName`, falling back to `User.name`). Select
@@ -228,27 +235,47 @@ Full definitions with comments are in `prisma/schema.prisma`.
 
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
-| `User`                      | Better Auth account + our fields: `role` (`USER`/`ADMIN`) and `isLocalGuide`  |
+| `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
 | `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, to practice one language (`practiceLanguageCode`) |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Location`                  | A place where the app is available (name + country code), filled by the seed  |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
 
-**Roles:** every user is a **traveler**. `isLocalGuide: true` also unlocks the local guide
-features. `role` is about permissions: `ADMIN` can use `/admin` (`VERIFIER` may be added later).
-Both are on `session.user` (`session.user.role`, `session.user.isLocalGuide`) and users can't set
-them themselves — change them only in trusted server code (e.g. an admin action).
+**Roles and statuses** (three separate fields on `User`, all on `session.user`; users can't set
+them themselves — change them only in trusted server code, e.g. an admin action):
+
+| Field              | Values                                    | What it controls                                                |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------- |
+| `role`             | `USER`, `ADMIN`                           | `ADMIN` can use `/admin` (`requireAdmin()`)                     |
+| `status`           | `ACTIVE`, `SUSPENDED`                     | `SUSPENDED` can't use the app (`requireSession()` blocks it)    |
+| `localGuideStatus` | `NONE`, `PENDING`, `APPROVED`, `REJECTED` | Every user is a traveler; only `APPROVED` can use Local mode    |
+
+- **Local guide application:** finishing local onboarding turns `NONE` into `PENDING`. An admin
+  approves or rejects it on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
+  reason (`localGuideRejectionReason`, shown to the user on `/onboarding/verify-id`);
+  `localGuideReviewedAt` records when. Admins can also turn Local mode off (back to `NONE`).
+- **Discover and requests only include `APPROVED` + `ACTIVE` local guides.** Filter by both
+  whenever you list or contact local guides.
+- Labels for these values are in `src/lib/constants/user-statuses.ts`.
+- Admins can't change their own role or status, so there's always at least one admin.
+- `/admin/users/[id]` manages the **user** (status, role); `/admin/id-reviews/[id]` manages the
+  **local guide application** (approve, reject, turn Local mode off). Both show the profile
+  read-only: admins **can't edit** a user's profile or account name.
+- The admin users list shows **mode** (Traveler only = `NONE`, Traveler + Local = anything else)
+  and the **local guide application** status as separate columns and filters.
+- `RESTRICTED` (read-only accounts) and `VERIFIER` (ID reviewers) may be added later.
 
 **Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
 now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
 `chooseModeAction` on `/onboarding/mode` and deleted on logout. Read it on the server with
-`getMode()` from `@/lib/mode`. Don't confuse it with `isLocalGuide`, which is a permission stored
-on the user — `/local` pages check it with `requireLocalGuide()`.
+`getMode()` from `@/lib/mode`. Don't confuse it with `localGuideStatus`, which is a permission
+stored on the user — `/local` pages check it with `requireLocalGuide()`.
 
 After login (and when a logged-in user opens an auth page), `getHomePath(userId)` decides where
 to go. Use it instead of hardcoding a path:
 
+- **admins** → `/admin`
 - **no profile yet** → `/onboarding/mode` (first time only)
 - **profile + mode cookie** → that mode's home (`/traveler/discover` or `/local/requests`)
 - **profile, no mode cookie** (new device, cookie expired) → `/traveler/discover`
@@ -258,7 +285,8 @@ profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`, who
 `completeProfileSetupAction` and then continues to `getHomePath()`. Locals who aren't approved
 yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`). **Temporary:** ID verification
 isn't built, so that page has an "Activate Local mode" button (`approveSelfAsLocalGuideAction`)
-that sets `isLocalGuide: true` for the user. Replace it when the team decides on verification.
+that sets `localGuideStatus: 'APPROVED'` for the user, so the team can skip the admin review
+while developing. Remove it when it's no longer needed.
 
 **UI-only onboarding data:** interests, areas, profile photo and avatar character are kept only in
 the onboarding form's state. They are **not saved** (no columns or actions yet) and interests are
@@ -283,7 +311,8 @@ REFUSED      CANCELED   (a PENDING invitation can also be CANCELED)
   (`isExpiredRequest()`): it can't be accepted, `/local/requests` hides it and travelers see it
   under "Expired requests".
 - `travelerId` and `localGuideId` must be different users, and the local guide must have
-  `isLocalGuide: true`. Check these in the Server Action — the database doesn't.
+  `localGuideStatus: 'APPROVED'` and `status: 'ACTIVE'`. Check these in the Server Action — the
+  database doesn't.
 - **"We met!"**: after `scheduledFor`, each person confirms the meetup happened on their own
   (`travelerCompletedAt`, `localGuideCompletedAt`). When both are set, the meetup becomes
   `COMPLETED`; the later of the two is when it was completed. See `markMeetupAsMetAction`.
@@ -328,8 +357,10 @@ Use it to test admin screens. Never hardcode admin checks by email — check `se
 **Demo data:** on a **local** database (`localhost`), the seed also adds demo users and meetups
 from `prisma/seed-data/demo.ts`, all with the password `123` (listed on `/login` on localhost). Local guides:
 `emma@example.com` (has requests and meetups in every status), `lucas@example.com`,
-`priya@example.com`. Travelers: `yuki@example.com`, `bruno@example.com`, `sofia@example.com`.
-Re-running the seed resets the demo meetups (status, dates, chat). It never runs against Neon.
+`priya@example.com`. Local guide applications: `noah@example.com` (`PENDING`) and
+`olivia@example.com` (`REJECTED`). Travelers: `yuki@example.com`, `bruno@example.com`,
+`sofia@example.com`. Re-running the seed resets the demo users' statuses and the demo meetups
+(status, dates, chat). It never runs against Neon.
 
 ## Database rules
 
