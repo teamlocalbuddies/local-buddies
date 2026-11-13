@@ -38,6 +38,17 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/veri
             'Enter your email and we will send you a new verification link.'
           )}
         </p>
+        {/* Dev only: locally, emails go to Mailpit (npm run db:up) instead of real inboxes. */}
+        {process.env.NODE_ENV === 'development' ? (
+          <a
+            href="http://localhost:8025"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-md border border-dashed px-3 py-2 text-sm font-semibold underline underline-offset-4"
+          >
+            Dev only: open the local inbox (Mailpit)
+          </a>
+        ) : null}
       </ResendVerificationForm>
     </FlowScreen>
   )

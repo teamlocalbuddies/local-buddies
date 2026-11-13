@@ -239,6 +239,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
 | `Meetup`                    | Invitation from a traveler to a local guide at a `Location` and `scheduledFor` time, to practice one language (`practiceLanguageCode`) |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
+| `IdVerification`            | 1:1 with `User`: the ID details sent to become a local guide (legal name, birth date, nationality, ID type + number). Private |
 | `Location`                  | A place where the app is available (name + country code), filled by the seed  |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
 
@@ -251,10 +252,18 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 | `status`           | `ACTIVE`, `SUSPENDED`                     | `SUSPENDED` can't use the app (`requireSession()` blocks it)    |
 | `localGuideStatus` | `NONE`, `PENDING`, `APPROVED`, `REJECTED` | Every user is a traveler; only `APPROVED` can use Local mode    |
 
-- **Local guide application:** finishing local onboarding turns `NONE` into `PENDING`. An admin
-  approves or rejects it on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
+- **Local guide application:** on `/onboarding/verify-id`, a `NONE` user sends their ID details
+  (legal name, date of birth, nationality, ID type, ID number) with `submitIdVerificationAction`.
+  They're saved in `IdVerification` and the status becomes `PENDING`. An admin sees them and
+  approves or rejects on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
   reason (`localGuideRejectionReason`, shown to the user on `/onboarding/verify-id`);
-  `localGuideReviewedAt` records when. Admins can also turn Local mode off (back to `NONE`).
+  `localGuideReviewedAt` records when. Approving or rejecting also emails the user
+  (`src/emails/local-guide-approved.tsx` / `local-guide-rejected.tsx`; a failed email is only
+  logged, the status change still happens). Admins can also turn Local mode off (back to `NONE`, which
+  lets the user send the form again). `/onboarding/verify-id` shows the form (`NONE`), "Review in
+  progress" (`PENDING`), "You are verified!" (`APPROVED`) or the rejection reason (`REJECTED`).
+- **ID details are private:** only the user's own server code and admin pages read
+  `IdVerification`. Never select it for other users' screens.
 - **Discover and requests only include `APPROVED` + `ACTIVE` local guides.** Filter by both
   whenever you list or contact local guides.
 - Labels for these values are in `src/lib/constants/user-statuses.ts`.
@@ -283,8 +292,8 @@ to go. Use it instead of hardcoding a path:
 So users see the mode screen only once. **Onboarding:** after picking a mode, users without a
 profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`, whose form saves with
 `completeProfileSetupAction` and then continues to `getHomePath()`. Locals who aren't approved
-yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`). **Temporary:** ID verification
-isn't built, so that page has an "Activate Local mode" button (`approveSelfAsLocalGuideAction`)
+yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`), where they send their ID.
+**Temporary:** while the ID is `PENDING`, that page also has a "Self-approve" button (`approveSelfAsLocalGuideAction`)
 that sets `localGuideStatus: 'APPROVED'` for the user, so the team can skip the admin review
 while developing. Remove it when it's no longer needed.
 

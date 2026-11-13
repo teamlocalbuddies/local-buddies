@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { RejectLocalGuideForm } from '@/components/admin/reject-local-guide-form'
-import { UserHeader, UserProfileDetails } from '@/components/admin/user-summary'
+import { UserHeader, UserIdDetails, UserProfileDetails } from '@/components/admin/user-summary'
 import { Button } from '@/components/ui/button'
 import { getUserForAdmin } from '@/lib/admin-users'
 import { LOCAL_GUIDE_STATUS_LABELS } from '@/lib/constants/user-statuses'
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'ID review · Local Buddies' }
 
 // A-02 ID review detail
 // One local guide application: approve, reject with a reason, or turn Local mode off.
-// There are no ID documents yet, so admins review the profile.
+// Admins compare the ID details the user sent (/onboarding/verify-id) with their profile.
 export default async function IdReviewDetailPage({ params }: PageProps<'/admin/id-reviews/[id]'>) {
   await requireAdmin()
   const { id } = await params
@@ -33,10 +33,11 @@ export default async function IdReviewDetailPage({ params }: PageProps<'/admin/i
         ← All ID reviews
       </Link>
       <UserHeader user={user} />
+      <UserIdDetails idVerification={user.idVerification} />
 
       <section className="grid gap-3 rounded-xl border bg-card p-4">
         <h2 className="text-xl font-bold">
-          Local guide application: {LOCAL_GUIDE_STATUS_LABELS[user.localGuideStatus]}
+          ID Verification: {LOCAL_GUIDE_STATUS_LABELS[user.localGuideStatus]}
         </h2>
         {user.localGuideStatus === 'NONE' ? (
           <p className="text-sm text-muted-foreground">

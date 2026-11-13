@@ -3,8 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { getHomePath, getMode, needsLocation } from '@/lib/mode'
-import { prisma } from '@/lib/prisma'
+import { getHomePath, needsLocation } from '@/lib/mode'
 import { saveProfileFromForm } from '@/lib/profile'
 import { requireSession } from '@/lib/session'
 import type { ProfileInput } from '@/lib/validations/profile'
@@ -48,17 +47,9 @@ export async function completeProfileSetupAction(
   const error = await saveProfile(formData)
   if (error) return error
 
-  // Finishing local onboarding is the local guide application: an admin reviews it at
-  // /admin/id-reviews. Only users who never applied become PENDING (a rejected user stays
-  // REJECTED until an admin changes it).
+  // Users setting up Local mode continue to /onboarding/verify-id from there (requireLocalGuide()):
+  // sending their ID is what makes the local guide application PENDING.
   const session = await requireSession()
-  if ((await getMode()) === 'local' && session.user.localGuideStatus === 'NONE') {
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { localGuideStatus: 'PENDING' }
-    })
-  }
-
   redirect(await getHomePath(session.user.id))
 }
 

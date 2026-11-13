@@ -149,6 +149,25 @@ async function seedDemoData() {
       update: profileData,
       create: { ...profileData, userId: user.id }
     })
+
+    // Everyone who applied to be a local guide sent their ID on /onboarding/verify-id.
+    if (demoUser.localGuideStatus === 'NONE') {
+      await prisma.idVerification.deleteMany({ where: { userId: user.id } })
+    } else {
+      const idData = {
+        legalName: demoUser.name,
+        dateOfBirth: profileData.dateOfBirth,
+        nationalityCode: profile.nationalityCode,
+        idType: 'Passport',
+        idNumber: `DEMO-${key.toUpperCase()}`,
+        submittedAt: new Date()
+      }
+      await prisma.idVerification.upsert({
+        where: { userId: user.id },
+        update: idData,
+        create: { ...idData, userId: user.id }
+      })
+    }
   }
 
   // 2. Meetups + messages. Re-running the seed resets each demo meetup to its starting state

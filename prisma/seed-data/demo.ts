@@ -86,7 +86,7 @@ export const DEMO_USERS = {
     email: 'olivia@example.com',
     localGuideStatus: 'REJECTED',
     localGuideRejectionReason:
-      'Your bio is empty. Tell travelers a bit about yourself and apply again.',
+      "The name on your ID doesn't match your account. Contact us to fix it.",
     profile: {
       nationalityCode: 'CA',
       bio: '',

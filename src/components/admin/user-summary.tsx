@@ -20,6 +20,41 @@ export function UserHeader({ user }: { user: UserForAdmin }) {
   )
 }
 
+/** The ID details the user sent on /onboarding/verify-id, read-only. */
+export function UserIdDetails({
+  idVerification
+}: {
+  idVerification: UserForAdmin['idVerification']
+}) {
+  return (
+    <section className="grid gap-3 rounded-xl border bg-card p-4">
+      <h2 className="text-xl font-bold">ID details</h2>
+      {idVerification ? (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          {[
+            { label: 'Legal name', value: idVerification.legalName },
+            {
+              label: 'Date of birth',
+              value: idVerification.dateOfBirth.toISOString().slice(0, 10)
+            },
+            { label: 'Nationality', value: getCountryName(idVerification.nationalityCode) },
+            { label: 'ID type', value: idVerification.idType },
+            { label: 'ID number', value: idVerification.idNumber },
+            { label: 'Sent', value: formatDateTime(idVerification.submittedAt) }
+          ].map((row) => (
+            <div key={row.label} className="contents">
+              <dt className="text-muted-foreground">{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm text-muted-foreground">This user hasn&apos;t sent their ID.</p>
+      )}
+    </section>
+  )
+}
+
 /** The user's profile, read-only (only the user can edit their own profile). */
 export function UserProfileDetails({ profile }: { profile: UserForAdmin['profile'] }) {
   return (

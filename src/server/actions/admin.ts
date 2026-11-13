@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import LocalGuideApproved from '@/emails/local-guide-approved'
+import LocalGuideRejected from '@/emails/local-guide-rejected'
+import { sendEmail } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
 import {
@@ -28,28 +31,51 @@ function revalidateUserPages(userId: string) {
   revalidatePath('/admin/admins')
 }
 
+// Full link to a page of the app, for emails (BETTER_AUTH_URL is the app's public URL).
+function appUrl(path: string) {
+  return `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}${path}`
+}
+
+// The status is already saved when we send the email, so a failed email shouldn't fail the
+// admin's action: we only log it.
+async function sendEmailSafely(input: Parameters<typeof sendEmail>[0]) {
+  try {
+    await sendEmail(input)
+  } catch (error) {
+    console.error('Could not send email', error)
+  }
+}
+
 export type AdminFormState<Input> = {
   fieldErrors?: Partial<Record<keyof Input, string[]>>
   error?: string
   saved?: boolean
 }
 
-/** Approves a local guide application (or re-approves a rejected one). */
+/** Approves a local guide application (or re-approves a rejected one) and emails the user. */
 export async function approveLocalGuideAction(userId: string) {
   await requireAdmin()
 
-  await prisma.user.update({
+  const user = await prisma.user.update({
     where: { id: userId },
     data: {
       localGuideStatus: 'APPROVED',
       localGuideRejectionReason: null,
       localGuideReviewedAt: new Date()
-    }
+    },
+    select: { name: true, email: true }
   })
   revalidateUserPages(userId)
+
+  // User.name (not the display name): it's an account email, like the auth emails.
+  await sendEmailSafely({
+    to: user.email,
+    subject: 'You are verified on Local Buddies',
+    react: LocalGuideApproved({ name: user.name, url: appUrl('/local/requests') })
+  })
 }
 
-/** Rejects a local guide application with a reason the user will see. */
+/** Rejects a local guide application with a reason the user will see (on the site and by email). */
 export async function rejectLocalGuideAction(
   userId: string,
   _prev: AdminFormState<RejectLocalGuideInput>,
@@ -60,15 +86,26 @@ export async function rejectLocalGuideAction(
   const parsed = rejectLocalGuideSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors }
 
-  await prisma.user.update({
+  const user = await prisma.user.update({
     where: { id: userId },
     data: {
       localGuideStatus: 'REJECTED',
       localGuideRejectionReason: parsed.data.reason,
       localGuideReviewedAt: new Date()
-    }
+    },
+    select: { name: true, email: true }
   })
   revalidateUserPages(userId)
+
+  await sendEmailSafely({
+    to: user.email,
+    subject: 'Your Local Buddies ID was not approved',
+    react: LocalGuideRejected({
+      name: user.name,
+      reason: parsed.data.reason,
+      url: appUrl('/onboarding/verify-id')
+    })
+  })
   return { saved: true }
 }
 
