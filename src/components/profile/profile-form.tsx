@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/form/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -114,11 +115,12 @@ export function ProfileForm({
       {needsDateOfBirth ? (
         <div className="grid gap-1.5">
           <Label htmlFor="dateOfBirth">Date of birth</Label>
-          <Input
+          <DatePicker
             id="dateOfBirth"
             name="dateOfBirth"
-            type="date"
             defaultValue={values.dateOfBirth}
+            captionLayout="dropdown"
+            aria-invalid={Boolean(errors?.dateOfBirth)}
           />
           <FieldError errors={errors?.dateOfBirth} />
         </div>

@@ -9,7 +9,7 @@ import { APIError } from 'better-auth/api'
 import { z } from 'zod'
 
 import { auth, RESET_PASSWORD_CALLBACK_URL, VERIFY_EMAIL_CALLBACK_URL } from '@/lib/auth'
-import { MODE_COOKIE_NAME } from '@/lib/constants/modes'
+import { COOKIE_NAMES } from '@/lib/constants/cookies'
 import { getHomePath } from '@/lib/mode'
 import {
   emailSchema,
@@ -179,6 +179,6 @@ export async function resetPasswordAction(
 export async function logoutAction() {
   await auth.api.signOut({ headers: await headers() })
   const cookieStore = await cookies()
-  cookieStore.delete(MODE_COOKIE_NAME)
+  for (const name of Object.values(COOKIE_NAMES)) cookieStore.delete(name)
   redirect('/')
 }

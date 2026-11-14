@@ -12,7 +12,7 @@ export const idVerificationSchema = z.object({
     .trim()
     .min(1, 'Enter your legal name')
     .max(LEGAL_NAME_MAX_LENGTH, `Use up to ${LEGAL_NAME_MAX_LENGTH} characters`),
-  // "YYYY-MM-DD" from <input type="date">.
+  // "YYYY-MM-DD" from the DatePicker.
   dateOfBirth: z.iso
     .date('Enter your date of birth')
     .refine(

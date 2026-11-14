@@ -13,7 +13,7 @@ import { LocalProfileSummary } from '@/components/onboarding/local-profile-summa
 import { PhotoPicker } from '@/components/onboarding/photo-picker'
 import { StepProgress } from '@/components/onboarding/step-progress'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/form/date-picker'
 import { Label } from '@/components/ui/label'
 import type { Mode } from '@/lib/constants/modes'
 import { AREAS_BY_CITY, INTERESTS } from '@/lib/constants/profile-options'
@@ -204,13 +204,13 @@ export function ProfileSetupForm({
                     <Label htmlFor="dateOfBirth" className="text-sm font-semibold">
                       Date of birth
                     </Label>
-                    <Input
+                    <DatePicker
                       id="dateOfBirth"
                       name="dateOfBirth"
-                      type="date"
                       required
+                      captionLayout="dropdown"
                       value={draft.dateOfBirth}
-                      onChange={(event) => update('dateOfBirth', event.target.value)}
+                      onChange={(value) => update('dateOfBirth', value)}
                       aria-invalid={Boolean(state.fieldErrors?.dateOfBirth)}
                       aria-describedby={
                         state.fieldErrors?.dateOfBirth ? 'dateOfBirth-error' : undefined

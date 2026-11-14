@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react'
 import { SelectField } from '@/components/form/select-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/form/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ID_FIELD_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@/lib/validations/id-verification'
@@ -54,13 +55,24 @@ export function IdVerificationForm({ countries, defaults }: IdVerificationFormPr
           autoComplete="name"
           errors={state.fieldErrors?.legalName}
         />
-        <TextField
-          name="dateOfBirth"
-          label="Date of birth"
-          type="date"
-          defaultValue={values.dateOfBirth}
-          errors={state.fieldErrors?.dateOfBirth}
-        />
+        <div className="grid gap-1.5">
+          <Label htmlFor="dateOfBirth" className="text-sm font-semibold">
+            Date of birth
+          </Label>
+          <DatePicker
+            id="dateOfBirth"
+            name="dateOfBirth"
+            defaultValue={values.dateOfBirth}
+            captionLayout="dropdown"
+            aria-invalid={Boolean(state.fieldErrors?.dateOfBirth)}
+            aria-describedby={state.fieldErrors?.dateOfBirth ? 'dateOfBirth-error' : undefined}
+          />
+          {state.fieldErrors?.dateOfBirth ? (
+            <p id="dateOfBirth-error" role="alert" className="text-sm text-destructive">
+              {state.fieldErrors.dateOfBirth[0]}
+            </p>
+          ) : null}
+        </div>
         <NationalitySelect
           countries={countries}
           defaultValue={values.nationalityCode}

@@ -135,8 +135,8 @@ the Tailwind classes below — there are no custom typography classes.
 | Body small  | `text-sm font-normal`           | 14px / 20px        | Secondary text, descriptions             |
 | Button      | `text-base font-bold`           | 16px / 24px        | Buttons and main actions                 |
 | Label       | `text-sm font-semibold`         | 14px / 20px        | Chips, tabs, form labels                 |
-| Caption     | `text-xs font-medium`           | 12px / 16px        | Timestamps, meta info, badge counts      |
-| Micro       | `text-2xs font-semibold`        | 10px / 14px        | Notification counts, tab bar labels only |
+| Caption     | `text-xs font-medium`           | 12px / 16px        | Timestamps, meta info, badge counts, tab bar labels |
+| Micro       | `text-2xs font-semibold`        | 10px / 14px        | Notification counts only                 |
 
 - Use only these 11 styles. Change color with theme tokens, not with new sizes or weights.
 - Keep it to 2–3 sizes per screen.

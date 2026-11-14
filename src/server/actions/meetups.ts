@@ -186,7 +186,7 @@ export async function requestMeetupAction(
   })
 
   await sendMeetupRequestedEmail(meetup.id)
-  redirect(`/traveler/meetups/${meetup.id}`)
+  redirect(`/traveler/discover/${localGuideId}/request/sent`)
 }
 
 /** The local guide accepts a pending request: they can now chat to agree on a time (IN_TALKS). */

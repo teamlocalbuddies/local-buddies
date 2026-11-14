@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/form/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MEETING_POINT_MAX_LENGTH } from '@/lib/validations/meetup'
@@ -46,7 +47,14 @@ export function ProposeTimeForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="date">Date</Label>
-          <Input id="date" name="date" type="date" min={today} defaultValue={values?.date} />
+          <DatePicker
+            id="date"
+            name="date"
+            min={today}
+            defaultValue={values?.date}
+            displayFormat="EEE, MMM d"
+            aria-invalid={Boolean(state.fieldErrors?.date)}
+          />
           <FieldError errors={state.fieldErrors?.date} />
         </div>
         <div className="grid gap-1.5">

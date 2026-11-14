@@ -3,13 +3,18 @@ import { z } from 'zod'
 import { LANGUAGE_CODES } from '@/lib/constants/languages'
 
 export const MESSAGE_MAX_LENGTH = 1000
+export const REQUEST_MESSAGE_MAX_LENGTH = 200
 export const MEETING_POINT_MAX_LENGTH = 200
 
-const messageBody = z
-  .string()
-  .trim()
-  .min(1, 'Write a message first')
-  .max(MESSAGE_MAX_LENGTH, `Messages can have up to ${MESSAGE_MAX_LENGTH} characters`)
+function messageBodySchema(maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .min(1, 'Write a message first')
+    .max(maxLength, `Messages can have up to ${maxLength} characters`)
+}
+
+const messageBody = messageBodySchema(MESSAGE_MAX_LENGTH)
 
 export const meetupMessageSchema = z.object({
   body: messageBody
@@ -18,14 +23,14 @@ export const meetupMessageSchema = z.object({
 export type MeetupMessageInput = z.infer<typeof meetupMessageSchema>
 
 // A traveler's meetup request to a local guide (/traveler/discover/[userId]).
-// Dates are "YYYY-MM-DD" from <input type="date">, in the meetup's city. "Not in the past" is
+// Dates are "YYYY-MM-DD" from the DatePicker, in the meetup's city. "Not in the past" is
 // checked in requestMeetupAction, which knows the city's time zone.
 export const meetupRequestSchema = z
   .object({
     practiceLanguageCode: z.enum(LANGUAGE_CODES, 'Choose a language'),
     availableFrom: z.iso.date('Pick the first day you are available'),
     availableUntil: z.iso.date('Pick the last day you are available'),
-    body: messageBody
+    body: messageBodySchema(REQUEST_MESSAGE_MAX_LENGTH)
   })
   // ISO dates can be compared as text.
   .refine((request) => request.availableFrom <= request.availableUntil, {

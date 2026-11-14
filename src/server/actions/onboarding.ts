@@ -4,7 +4,8 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { MODE_COOKIE_NAME, MODE_COOKIE_OPTIONS, MODES, type Mode } from '@/lib/constants/modes'
+import { COOKIE_NAMES, COOKIE_OPTIONS } from '@/lib/constants/cookies'
+import { MODES, type Mode } from '@/lib/constants/modes'
 import { getHomePath, hasProfile, MODE_HOME_PATHS, MODE_ONBOARDING_PATHS } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
@@ -27,7 +28,7 @@ export async function chooseModeAction(
 
   const { mode } = parsed.data
   const cookieStore = await cookies()
-  cookieStore.set(MODE_COOKIE_NAME, mode, MODE_COOKIE_OPTIONS)
+  cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
 
   // First time: fill in the profile for this mode. Otherwise go to the mode's home.
   const profileExists = await hasProfile(session.user.id)
@@ -44,7 +45,7 @@ export async function switchModeAction(mode: Mode) {
   if (!MODES.includes(mode)) return
 
   const cookieStore = await cookies()
-  cookieStore.set(MODE_COOKIE_NAME, mode, MODE_COOKIE_OPTIONS)
+  cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
   redirect(MODE_HOME_PATHS[mode])
 }
 

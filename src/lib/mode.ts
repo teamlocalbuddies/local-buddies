@@ -1,7 +1,8 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 
-import { MODE_COOKIE_NAME, type Mode } from '@/lib/constants/modes'
+import { COOKIE_NAMES } from '@/lib/constants/cookies'
+import type { Mode } from '@/lib/constants/modes'
 import type { LocalGuideStatus } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { modeSchema } from '@/lib/validations/mode'
@@ -17,7 +18,7 @@ export const MODE_ONBOARDING_PATHS: Record<Mode, string> = {
 }
 
 export async function getMode(): Promise<Mode | null> {
-  const value = (await cookies()).get(MODE_COOKIE_NAME)?.value
+  const value = (await cookies()).get(COOKIE_NAMES.mode)?.value
   return modeSchema.safeParse(value).data ?? null
 }
 
