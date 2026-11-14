@@ -55,6 +55,7 @@ async function findMyMeetup(meetupId: string, userId: string, statuses: MeetupSt
       proposedById: true,
       proposedFor: true,
       proposedMeetingPoint: true,
+      scheduledFor: true,
       location: { select: { timeZone: true } }
     }
   })
@@ -163,8 +164,14 @@ export async function requestMeetupAction(
   if (availableFrom < todayIn(location.timeZone)) {
     return { fieldErrors: { availableFrom: ['Pick today or a later day'] }, values }
   }
+  // Expired requests (last available day already passed, see isExpiredRequest) don't count.
   const pendingRequest = await prisma.meetup.findFirst({
-    where: { travelerId, localGuideId, status: 'PENDING' },
+    where: {
+      travelerId,
+      localGuideId,
+      status: 'PENDING',
+      availableUntil: { gte: fromDateString(todayIn(location.timeZone)) }
+    },
     select: { id: true }
   })
   if (pendingRequest) {
@@ -331,14 +338,14 @@ export async function acceptMeetupTimeAction(meetupId: string) {
 
 /**
  * Cancels a request (traveler only, while PENDING) or a meetup (either person, while IN_TALKS or
- * SCHEDULED). Same rule as canCancel() in src/lib/meetups.ts.
+ * SCHEDULED, until its time). Same rule as canCancel() in src/lib/meetups.ts.
  */
 export async function cancelMeetupAction(meetupId: string) {
   const session = await requireSession()
   const userId = session.user.id
 
   const meetup = await findMyMeetup(meetupId, userId, ['PENDING', 'IN_TALKS', 'SCHEDULED'])
-  if (!meetup || !canCancel(meetup.status, meetup.role)) return
+  if (!meetup || !canCancel(meetup, meetup.role)) return
 
   const { count } = await prisma.meetup.updateMany({
     where: { id: meetupId, status: meetup.status },

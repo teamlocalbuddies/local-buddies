@@ -118,13 +118,18 @@ export function canProposeTime(status: MeetupStatus) {
 }
 
 /**
- * Either person can cancel while chatting or once scheduled. A PENDING request can only be
+ * Either person can cancel while chatting or once scheduled, until the meetup's time. After that,
+ * "We met!" is the only next step (or proposing a new time). A PENDING request can only be
  * canceled by the traveler (the local guide declines it instead).
  */
-export function canCancel(status: MeetupStatus, role: MeetupRole) {
-  return (
-    status === 'IN_TALKS' || status === 'SCHEDULED' || (status === 'PENDING' && role === 'traveler')
-  )
+export function canCancel(
+  meetup: { status: MeetupStatus; scheduledFor: Date | null },
+  role: MeetupRole
+) {
+  if (meetup.status === 'SCHEDULED') {
+    return meetup.scheduledFor === null || meetup.scheduledFor > new Date()
+  }
+  return meetup.status === 'IN_TALKS' || (meetup.status === 'PENDING' && role === 'traveler')
 }
 
 /** Chat is open until a meetup is refused or canceled. */

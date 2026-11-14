@@ -256,6 +256,9 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 - **Local guide application:** on `/onboarding/verify-id`, a `NONE` user sends their ID details
   (legal name, date of birth, nationality, ID type, ID number) with `submitIdVerificationAction`.
+  They need a city on their profile first (the page asks for it: local guides are found by
+  location). A `REJECTED` user sees the reason and the form again, prefilled, to apply again
+  (`canSendIdForm()` in `src/lib/id-verification.ts`).
   They're saved in `IdVerification` and the status becomes `PENDING`. An admin sees them and
   approves or rejects on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
   reason (`localGuideRejectionReason`, shown to the user on `/onboarding/verify-id`);
@@ -263,7 +266,8 @@ them themselves — change them only in trusted server code, e.g. an admin actio
   (`src/emails/local-guide-approved.tsx` / `local-guide-rejected.tsx`; a failed email is only
   logged, the status change still happens). Admins can also turn Local mode off (back to `NONE`, which
   lets the user send the form again). `/onboarding/verify-id` shows the form (`NONE`), "Review in
-  progress" (`PENDING`), "You are verified!" (`APPROVED`) or the rejection reason (`REJECTED`).
+  progress" (`PENDING`), "You are verified!" (`APPROVED`) or the rejection reason + the form
+  (`REJECTED`).
 - **ID details are private:** only the user's own server code and admin pages read
   `IdVerification`. Never select it for other users' screens.
 - **Discover and requests only include `APPROVED` + `ACTIVE` local guides.** Filter by both
@@ -328,7 +332,8 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
    `COMPLETED`; the later of the two is when it was completed. See `markMeetupAsMetAction`.
 
 - **Cancel** (`cancelMeetupAction`, sets `canceledAt` + `canceledById`): either person while
-  `IN_TALKS` or `SCHEDULED`; only the traveler while `PENDING` (the guide declines instead).
+  `IN_TALKS`, or while `SCHEDULED` until `scheduledFor` (after that, "We met!" or a new time are
+  the only next steps); only the traveler while `PENDING` (the guide declines instead).
 - Every status change must also set its timestamp (`acceptedAt`, `scheduledAt`, `refusedAt`,
   `canceledAt`). `invitedAt` is set when the meetup is created.
 - Naming: `...At` fields record **when something happened**. `scheduledFor` is **when the meetup
@@ -344,7 +349,7 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
 - `travelerId` and `localGuideId` must be different users, and the local guide must have
   `localGuideStatus: 'APPROVED'` and `status: 'ACTIVE'`. Check these in the Server Action — the
   database doesn't. `requestMeetupAction` also checks there's no other `PENDING` request between
-  the same two people.
+  the same two people (expired ones don't count).
 - **Chat:** only the meetup's traveler and local guide can read or send `MeetupMessage`s. The
   traveler's first message is sent with the request (list screens show it as an excerpt). The
   chat closes when a meetup is `REFUSED` or `CANCELED`.

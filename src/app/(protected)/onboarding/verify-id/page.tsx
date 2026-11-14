@@ -6,10 +6,15 @@ import { FlowActions, FlowBody, FlowScreen } from '@/components/layout/flow-scre
 import { IdVerificationForm } from '@/components/onboarding/id-verification-form'
 import { Button } from '@/components/ui/button'
 import { COUNTRIES } from '@/lib/constants/countries'
+import { canSendIdForm } from '@/lib/id-verification'
 import { getHomePath } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
-import { approveSelfAsLocalGuideAction } from '@/server/actions/onboarding'
+import { toDateString } from '@/lib/time-zones'
+import {
+  addLocationForLocalModeAction,
+  approveSelfAsLocalGuideAction
+} from '@/server/actions/onboarding'
 
 export const metadata: Metadata = { title: 'Verify ID · Local Buddies' }
 
@@ -19,7 +24,8 @@ export const metadata: Metadata = { title: 'Verify ID · Local Buddies' }
 //   NONE     → the ID form (submitIdVerificationAction makes the application PENDING)
 //   PENDING  → review in progress
 //   APPROVED → verified
-//   REJECTED → the admin's reason
+//   REJECTED → the admin's reason, and the ID form again (prefilled) to apply again
+// Users without a city are asked to add one first: local guides need it to be found.
 // Admins see the ID details and approve or reject them on /admin/id-reviews/[id].
 export default async function VerifyIdPage() {
   const session = await requireSession()
@@ -29,50 +35,86 @@ export default async function VerifyIdPage() {
     where: { id: session.user.id },
     select: {
       localGuideRejectionReason: true,
-      profile: { select: { dateOfBirth: true, nationalityCode: true } }
+      profile: { select: { dateOfBirth: true, nationalityCode: true, locationId: true } },
+      idVerification: {
+        select: {
+          legalName: true,
+          dateOfBirth: true,
+          nationalityCode: true,
+          idType: true,
+          idNumber: true
+        }
+      }
     }
   })
   // Users set up their profile first (it's also where local guides choose their location).
   if (!user?.profile) redirect(await getHomePath(session.user.id))
 
-  if (localGuideStatus === 'NONE') {
+  if (canSendIdForm(localGuideStatus)) {
+    const isRejected = localGuideStatus === 'REJECTED'
+
+    if (!user.profile.locationId) {
+      return (
+        <FlowScreen title="Verify ID" backHref="/traveler/discover">
+          <form action={addLocationForLocalModeAction} className="flex flex-1 flex-col">
+            <FlowBody heading="Add your city first">
+              <p className="text-base">
+                Travelers find local guides by city. Add yours to your profile, then come back here
+                to verify your ID.
+              </p>
+            </FlowBody>
+            <FlowActions>
+              <Button type="submit" variant="cta" size="xl">
+                Add my city
+              </Button>
+            </FlowActions>
+          </form>
+        </FlowScreen>
+      )
+    }
+
+    // Applying again: start from the details they sent last time.
+    const previous = user.idVerification
     return (
       <FlowScreen title="Verify ID" backHref="/traveler/discover">
         <IdVerificationForm
           countries={COUNTRIES}
+          heading={isRejected ? 'Your ID was not approved' : 'Verify your ID'}
           defaults={{
-            dateOfBirth: user.profile.dateOfBirth.toISOString().slice(0, 10),
-            nationalityCode: user.profile.nationalityCode
+            legalName: previous?.legalName ?? '',
+            dateOfBirth: toDateString(previous?.dateOfBirth ?? user.profile.dateOfBirth),
+            nationalityCode: previous?.nationalityCode ?? user.profile.nationalityCode,
+            idType: previous?.idType ?? '',
+            idNumber: previous?.idNumber ?? ''
           }}
-        />
+        >
+          {isRejected ? (
+            <>
+              <p className="text-base">
+                {user.localGuideRejectionReason ?? 'Contact us to know more.'}
+              </p>
+              <p className="text-base font-semibold">Fix your details and send them again:</p>
+            </>
+          ) : null}
+        </IdVerificationForm>
       </FlowScreen>
     )
   }
 
-  // Approved guides go to Local mode; everyone else keeps using the app as a traveler.
+  // Approved guides go to Local mode; pending ones keep using the app as a traveler.
   const homeHref = localGuideStatus === 'APPROVED' ? '/local/requests' : '/traveler/discover'
 
   return (
     <FlowScreen title="Verify ID" backHref="/traveler/discover">
       <FlowBody
-        heading={
-          localGuideStatus === 'APPROVED'
-            ? 'You are verified!'
-            : localGuideStatus === 'PENDING'
-              ? 'Review in progress'
-              : 'Your ID was not approved'
-        }
+        heading={localGuideStatus === 'APPROVED' ? 'You are verified!' : 'Review in progress'}
       >
         {localGuideStatus === 'APPROVED' ? (
           <p className="text-base">You can now use Local mode and meet travelers.</p>
-        ) : localGuideStatus === 'PENDING' ? (
+        ) : (
           <p className="text-base">
             Thanks! Our team is checking your ID. You can keep using Local Buddies as a traveler
             meanwhile.
-          </p>
-        ) : (
-          <p className="text-base">
-            {user.localGuideRejectionReason ?? 'Contact us to know more.'}
           </p>
         )}
       </FlowBody>

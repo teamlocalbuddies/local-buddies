@@ -50,6 +50,19 @@ export async function switchModeAction(mode: Mode) {
 }
 
 /**
+ * "Add your city" on /onboarding/verify-id: opens the profile with the location field, which
+ * only shows in Local mode (needsLocation() in src/lib/mode.ts), so it switches to Local mode
+ * first. Users applying to be local guides are using Local mode anyway.
+ */
+export async function addLocationForLocalModeAction() {
+  await requireSession()
+
+  const cookieStore = await cookies()
+  cookieStore.set(MODE_COOKIE_NAME, 'local', MODE_COOKIE_OPTIONS)
+  redirect('/traveler/profile')
+}
+
+/**
  * TEMPORARY: lets a user approve themselves as a local guide from /onboarding/verify-id, so the team
  * can skip the admin approval while we develop. Remove it when we no longer need that shortcut.
  * Anyone logged in can use it, so it is NOT real protection.

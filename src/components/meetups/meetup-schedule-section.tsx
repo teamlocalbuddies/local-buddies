@@ -51,7 +51,7 @@ export function MeetupScheduleSection({
         </>
       ) : null}
 
-      {canCancel(meetup.status, viewerRole) ? (
+      {canCancel(meetup, viewerRole) ? (
         <form action={cancelMeetupAction.bind(null, meetup.id)}>
           <Button type="submit" variant="outline" className="w-full text-destructive">
             {meetup.status === 'PENDING' ? 'Cancel request' : 'Cancel meetup'}

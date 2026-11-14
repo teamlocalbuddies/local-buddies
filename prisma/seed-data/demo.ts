@@ -86,7 +86,7 @@ export const DEMO_USERS = {
     email: 'olivia@example.com',
     localGuideStatus: 'REJECTED',
     localGuideRejectionReason:
-      "The name on your ID doesn't match your account. Contact us to fix it.",
+      'The name on your ID is incomplete. Send it again with your full legal name.',
     profile: {
       nationalityCode: 'CA',
       bio: '',

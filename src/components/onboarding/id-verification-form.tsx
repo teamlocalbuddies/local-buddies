@@ -17,23 +17,31 @@ import {
 type IdVerificationFormProps = {
   // Country names are built on the server (see AGENTS.md → Countries and languages).
   countries: { code: string; name: string }[]
-  // Prefilled from the user's profile when we have it.
-  defaults: { dateOfBirth: string; nationalityCode: string }
+  // Prefilled from the user's earlier ID details (when applying again) or from their profile.
+  defaults: {
+    legalName: string
+    dateOfBirth: string
+    nationalityCode: string
+    idType: string
+    idNumber: string
+  }
+  heading?: string
+  // Shown above the fields, e.g. the admin's rejection reason when applying again.
+  children?: React.ReactNode
 }
 
 // C-05a ID form. Very simple for now: the frontend team will style it.
-export function IdVerificationForm({ countries, defaults }: IdVerificationFormProps) {
+export function IdVerificationForm({
+  countries,
+  defaults,
+  heading = 'Verify your ID',
+  children
+}: IdVerificationFormProps) {
   const [state, formAction, pending] = useActionState<IdVerificationFormState, FormData>(
     submitIdVerificationAction,
     {}
   )
-  const values = state.values ?? {
-    legalName: '',
-    dateOfBirth: defaults.dateOfBirth,
-    nationalityCode: defaults.nationalityCode,
-    idType: '',
-    idNumber: ''
-  }
+  const values = state.values ?? defaults
 
   return (
     // The key re-creates the form after an error, so it shows what the user typed.
@@ -43,7 +51,8 @@ export function IdVerificationForm({ countries, defaults }: IdVerificationFormPr
       className="flex flex-1 flex-col"
       noValidate
     >
-      <FlowBody heading="Verify your ID" className="justify-start">
+      <FlowBody heading={heading} className="justify-start">
+        {children}
         <p className="text-sm text-muted-foreground">
           Enter the details exactly as they appear on your ID. Only our team sees them.
         </p>
