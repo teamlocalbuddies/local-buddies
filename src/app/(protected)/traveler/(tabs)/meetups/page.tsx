@@ -1,23 +1,17 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { MeetAgainButton } from '@/components/meetups/meet-again-button'
 import { MeetupCard } from '@/components/meetups/meetup-card'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
+import { MeetupTabs } from '@/components/meetups/meetup-tabs'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import { getMeetupList, isExpiredRequest, type MeetupListItem } from '@/lib/meetups'
 import { requireSession } from '@/lib/session'
-import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'My meetups · Local Buddies' }
-
-const TABS = [
-  { value: 'upcoming', label: 'Upcoming', href: '/traveler/meetups' },
-  { value: 'past', label: 'Past', href: '/traveler/meetups?tab=past' }
-] as const
 
 function meetupDate(meetup: MeetupListItem) {
   return meetup.scheduledFor ?? meetup.availableUntil
@@ -64,21 +58,7 @@ export default async function TravelerMeetupsPage({
         <SwitchModeButton to="local" />
       </header>
 
-      <nav className="flex gap-1 rounded-xl bg-border p-1">
-        {TABS.map((item) => (
-          <Link
-            key={item.value}
-            href={item.href}
-            aria-current={tab === item.value ? 'page' : undefined}
-            className={cn(
-              'flex flex-1 justify-center rounded-lg px-3 py-2 text-sm font-semibold',
-              tab === item.value ? 'bg-card text-primary' : 'text-secondary-text'
-            )}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <MeetupTabs basePath="/traveler/meetups" current={tab} />
 
       {meetups.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">

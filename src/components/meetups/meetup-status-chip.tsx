@@ -46,12 +46,24 @@ export function MeetupStatusChip({
   meetup,
   className
 }: {
-  meetup: { status: MeetupStatus; availableUntil: Date; location: { timeZone: string } }
+  meetup: {
+    status: MeetupStatus
+    availableUntil: Date
+    location: { timeZone: string }
+    travelerCompletedAt?: Date | null
+    localGuideCompletedAt?: Date | null
+  }
   className?: string
 }) {
+  // One person pressed "We met!" and the other hasn't yet.
+  const isConfirming =
+    meetup.status === 'SCHEDULED' &&
+    Boolean(meetup.travelerCompletedAt || meetup.localGuideCompletedAt)
   const chip = isExpiredRequest(meetup)
     ? { label: 'Expired', tone: 'muted' as const }
-    : STATUS_CHIPS[meetup.status]
+    : isConfirming
+      ? { label: 'Confirming', tone: 'warning' as const }
+      : STATUS_CHIPS[meetup.status]
   return (
     <Chip tone={chip.tone} className={className}>
       {chip.label}

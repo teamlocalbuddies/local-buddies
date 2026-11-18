@@ -1,15 +1,26 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { CalendarDays, Check, MapPin, MessageCircle, Star } from 'lucide-react'
 
-import { MeetupDetailView } from '@/components/meetups/meetup-detail-view'
-import { MeetupScheduleSection } from '@/components/meetups/meetup-schedule-section'
-import { WeMetSection } from '@/components/meetups/we-met-section'
-import { getMeetupDetail } from '@/lib/meetups'
+import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
+import { InfoRow } from '@/components/meetups/info-row'
+import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
+import { MeetupSteps } from '@/components/meetups/meetup-steps'
+import { PersonSummary } from '@/components/meetups/person-summary'
+import { WeMetDialog } from '@/components/meetups/we-met-dialog'
+import { Button } from '@/components/ui/button'
+import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getDisplayName } from '@/lib/display-name'
+import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
+import { canCancel, canChat, canMarkAsMet, getMeetupDetail, type MeetupDetail } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
+import { cn } from '@/lib/utils'
+import { cancelMeetupAction, markMeetupAsMetAction } from '@/server/actions/meetups'
 
 export const metadata: Metadata = { title: 'Meetup · Local Buddies' }
 
-// L-13 Meetup detail, L-18a–b Past meetup
+// L-13 Meetup detail, L-13a–d (We met! / waiting / completed)
 export default async function LocalMeetupDetailPage({ params }: PageProps<'/local/meetups/[id]'>) {
   const session = await requireLocalGuide()
   const { id } = await params
@@ -23,17 +34,134 @@ export default async function LocalMeetupDetailPage({ params }: PageProps<'/loca
   // Not answered yet: it's still a request.
   if (meetup.status === 'PENDING') redirect(`/local/requests/${meetup.id}`)
 
+  const travelerName = getDisplayName(meetup.traveler)
+  const firstMessage = meetup.messages[0]?.body
+  const isPast =
+    meetup.status === 'COMPLETED' || meetup.status === 'REFUSED' || meetup.status === 'CANCELED'
+
   return (
-    <MeetupDetailView
-      meetup={meetup}
-      viewerId={session.user.id}
-      viewerRole="localGuide"
-      title="Meetup"
-      backHref="/local/meetups"
-      showTimeline
+    <FlowScreen
+      title={`Meetup with ${travelerName}`}
+      titleClassName="text-lg font-semibold"
+      backHref={isPast ? '/local/meetups?tab=past' : '/local/meetups'}
     >
-      <WeMetSection meetup={meetup} viewerRole="localGuide" />
-      <MeetupScheduleSection meetup={meetup} viewerId={session.user.id} viewerRole="localGuide" />
-    </MeetupDetailView>
+      <div className="mx-auto grid w-full max-w-2xl flex-1 content-start gap-3 px-4 pt-4 pb-6">
+        <section className="rounded-2xl border bg-card p-4">
+          <PersonSummary
+            name={travelerName}
+            character={getPlaceholderCharacter(meetup.traveler.id)}
+            subtitle={formatTravelerOrigin(meetup.traveler)}
+            aside={<MeetupStatusChip meetup={meetup} />}
+          />
+        </section>
+
+        <section className="grid gap-3 rounded-2xl border bg-card p-4 text-sm">
+          <InfoRow icon={CalendarDays}>
+            {meetup.scheduledFor
+              ? formatMeetupTime(meetup.scheduledFor, meetup.location)
+              : `Available ${formatDateRange(meetup.availableFrom, meetup.availableUntil)}`}
+          </InfoRow>
+          {meetup.meetingPoint ? <InfoRow icon={MapPin}>{meetup.meetingPoint}</InfoRow> : null}
+          {firstMessage ? (
+            <InfoRow icon={MessageCircle} muted>
+              “{firstMessage}”
+            </InfoRow>
+          ) : null}
+        </section>
+
+        <MeetupSteps meetup={meetup} viewerRole="localGuide" otherName={travelerName} />
+      </div>
+
+      <FlowActions>
+        <MeetupActions meetup={meetup} travelerName={travelerName} />
+      </FlowActions>
+    </FlowScreen>
   )
+}
+
+function MeetupActions({ meetup, travelerName }: { meetup: MeetupDetail; travelerName: string }) {
+  const hint = getHint(meetup, travelerName)
+  const chat = canChat(meetup.status) ? (
+    <ChatButton meetupId={meetup.id} className="flex-1" />
+  ) : null
+
+  let main: React.ReactNode = null
+  if (meetup.status === 'COMPLETED') {
+    main = (
+      <Button asChild variant="cta" size="xl" className="flex-1">
+        <Link href={`/local/meetups/${meetup.id}/review`}>
+          <Star className="size-5" />
+          Write a review
+        </Link>
+      </Button>
+    )
+  } else if (meetup.status === 'SCHEDULED' && meetup.localGuideCompletedAt) {
+    main = (
+      <p className="flex flex-1 items-center justify-center gap-1.5 text-base font-bold text-status-success">
+        <Check aria-hidden className="size-5" />
+        You confirmed
+      </p>
+    )
+  } else if (canMarkAsMet(meetup)) {
+    main = (
+      <WeMetDialog
+        action={markMeetupAsMetAction.bind(null, meetup.id)}
+        otherName={travelerName}
+        className="flex-1"
+      />
+    )
+  }
+
+  return (
+    <>
+      {hint ? (
+        <p className="text-center text-xs font-medium text-muted-foreground">{hint}</p>
+      ) : null}
+      {chat || main ? (
+        <div className="flex gap-2.5">
+          {chat}
+          {main}
+        </div>
+      ) : null}
+      {canCancel(meetup, 'localGuide') ? (
+        <form action={cancelMeetupAction.bind(null, meetup.id)} className="grid">
+          <Button type="submit" variant="ghost" className="text-destructive">
+            Cancel meetup
+          </Button>
+        </form>
+      ) : null}
+    </>
+  )
+}
+
+function ChatButton({ meetupId, className }: { meetupId: string; className?: string }) {
+  return (
+    <Button
+      asChild
+      variant="outline"
+      size="xl"
+      className={cn('border-2 border-primary text-primary', className)}
+    >
+      <Link href={`/local/meetups/${meetupId}/chat`}>
+        <MessageCircle className="size-5" />
+        Chat
+      </Link>
+    </Button>
+  )
+}
+
+function getHint(meetup: MeetupDetail, travelerName: string) {
+  if (meetup.status === 'COMPLETED') {
+    return `Your meetup is complete! Share how it went with a review of ${travelerName}.`
+  }
+  if (meetup.status === 'REFUSED') return 'You declined this request.'
+  if (meetup.status === 'CANCELED') return 'This meetup was canceled.'
+  if (meetup.status !== 'SCHEDULED' || !meetup.scheduledFor) return null
+  if (meetup.localGuideCompletedAt) {
+    return `You confirmed you met. Waiting for ${travelerName} to confirm too.`
+  }
+  if (!canMarkAsMet(meetup)) {
+    return `You can confirm you met from ${formatMeetupTime(meetup.scheduledFor, meetup.location)}.`
+  }
+  return null
 }

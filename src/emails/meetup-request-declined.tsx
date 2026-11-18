@@ -5,6 +5,7 @@ import { EmailLayout } from '@/emails/_components/email-layout'
 type MeetupRequestDeclinedProps = {
   name: string
   localGuideName: string
+  note?: string
   url: string
 }
 
@@ -13,6 +14,7 @@ type MeetupRequestDeclinedProps = {
 export default function MeetupRequestDeclined({
   name,
   localGuideName,
+  note,
   url
 }: MeetupRequestDeclinedProps) {
   return (
@@ -28,6 +30,11 @@ export default function MeetupRequestDeclined({
         {localGuideName} can&apos;t meet you this time. There are other local guides who would love
         to meet you!
       </Text>
+      {note ? (
+        <Text className="m-0 text-base leading-6">
+          {localGuideName}&apos;s note: &quot;{note}&quot;
+        </Text>
+      ) : null}
     </EmailLayout>
   )
 }
@@ -36,5 +43,6 @@ export default function MeetupRequestDeclined({
 MeetupRequestDeclined.PreviewProps = {
   name: 'Yuki',
   localGuideName: 'Priya',
+  note: 'Busy that day',
   url: 'http://localhost:3000/traveler/discover'
 } satisfies MeetupRequestDeclinedProps

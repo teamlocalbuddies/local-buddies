@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils'
 import {
   acceptMeetupTimeAction,
   proposeMeetupTimeAction,
-  sendMeetupMessageAction
+  sendMeetupMessageAction,
+  withdrawMeetupTimeAction
 } from '@/server/actions/meetups'
 
 type ChatRoomProps = {
@@ -305,7 +306,7 @@ function ProposalCard({
   } else if (isMine) {
     caption = isReschedule
       ? `Until ${otherName} confirms, the meetup stays on ${currentTime}.`
-      : `${otherName} can confirm it. Wrong time? Set a new one with the calendar button.`
+      : `${otherName} can confirm it. Wrong time? Withdraw it and set a new one.`
   } else {
     caption = isReschedule
       ? `${otherName} wants to change the time. If you don't confirm, the meetup stays on ${currentTime}.`
@@ -326,9 +327,20 @@ function ProposalCard({
             Time passed
           </Chip>
         ) : isMine ? (
-          <Chip tone="warning" className="justify-self-start py-0.5">
-            Waiting for {otherName} to confirm
-          </Chip>
+          <>
+            <Chip tone="warning" className="justify-self-start py-0.5">
+              Waiting for {otherName} to confirm
+            </Chip>
+            <form action={withdrawMeetupTimeAction.bind(null, meetup.id)} className="grid">
+              <Button
+                type="submit"
+                variant="outline"
+                className="h-10.5 rounded-xl border-2 border-primary font-semibold text-primary"
+              >
+                Withdraw
+              </Button>
+            </form>
+          </>
         ) : (
           <form action={acceptMeetupTimeAction.bind(null, meetup.id)} className="grid">
             <Button type="submit" variant="cta" className="h-10.5 rounded-xl font-semibold">

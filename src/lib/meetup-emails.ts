@@ -91,7 +91,7 @@ export async function sendMeetupAcceptedEmail(meetupId: string) {
 }
 
 /** 3. To the traveler: the local guide declined their request. */
-export async function sendMeetupDeclinedEmail(meetupId: string) {
+export async function sendMeetupDeclinedEmail(meetupId: string, note?: string) {
   const meetup = await getMeetupForEmail(meetupId)
   const localGuideName = getDisplayName(meetup.localGuide)
 
@@ -101,6 +101,7 @@ export async function sendMeetupDeclinedEmail(meetupId: string) {
     react: MeetupRequestDeclined({
       name: getDisplayName(meetup.traveler),
       localGuideName,
+      note,
       url: appUrl('/traveler/discover')
     })
   })

@@ -11,9 +11,19 @@ type MeetupCardProps = {
   when: string
   chip: React.ReactNode
   footer?: React.ReactNode
+  children?: React.ReactNode
 }
 
-export function MeetupCard({ href, name, character, city, when, chip, footer }: MeetupCardProps) {
+export function MeetupCard({
+  href,
+  name,
+  character,
+  city,
+  when,
+  chip,
+  footer,
+  children
+}: MeetupCardProps) {
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4 has-[a.card-link:hover]:bg-primary-subtle">
       <Link
@@ -25,6 +35,7 @@ export function MeetupCard({ href, name, character, city, when, chip, footer }: 
           <CalendarDays aria-hidden className="size-4.5 shrink-0 text-secondary-text" />
           <span className="text-base font-semibold">{when}</span>
         </span>
+        {children}
       </Link>
       {footer ? <div className="flex items-center gap-2">{footer}</div> : null}
     </div>

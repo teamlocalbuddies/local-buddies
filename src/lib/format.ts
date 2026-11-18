@@ -1,3 +1,5 @@
+import { getCountryName } from '@/lib/constants/countries'
+
 // Date formatting shared by all screens (and emails).
 
 // Timestamps, e.g. "Nov 8, 2026, 3:30 PM" (when a message was sent, when a request was accepted…).
@@ -60,4 +62,11 @@ export function formatChatDay(date: Date, timeZone: string, now = new Date()) {
     month: 'short',
     day: 'numeric'
   }).format(date)
+}
+
+/** "Canada · Traveler": where a traveler is from, shown under their name on local screens. */
+export function formatTravelerOrigin(traveler: { profile: { nationalityCode: string } | null }) {
+  return traveler.profile
+    ? `${getCountryName(traveler.profile.nationalityCode)} · Traveler`
+    : 'Traveler'
 }

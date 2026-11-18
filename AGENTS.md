@@ -358,6 +358,14 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
   and `SCHEDULED`. **Past** (`?tab=past`) shows `COMPLETED`, `REFUSED`, `CANCELED` and expired
   requests, each with "Meet again" (the guide's profile, to send a new request).
   `/traveler/meetups/[id]` is the detail (no tab bar).
+- **Local screens:** `/local/requests` lists new requests (Accept / Decline). `/local/requests/[id]`
+  is the detail; Decline opens a sheet with an optional quick note (`DECLINE_NOTES`, only sent in
+  the email). Accepting goes to `/local/requests/[id]/accepted`. `/local/meetups` has the same
+  **Upcoming** (`IN_TALKS`, `SCHEDULED`) / **Past** (`COMPLETED`, `REFUSED`, `CANCELED`) tabs;
+  `/local/meetups/[id]` is the detail and `/local/meetups/[id]/chat` the chat. Reviews
+  (`/local/requests/[id]/reviews`, `/local/meetups/[id]/review`) show "Now updating…" for now.
+- **Withdraw:** whoever proposed a time can take it back before it's confirmed
+  (`withdrawMeetupTimeAction`); a scheduled meetup keeps its current time.
 - Meetup Server Actions live in `src/server/actions/meetups.ts`; queries and rule helpers
   (`canCancel`, `canProposeTime`, `canMarkAsMet`…) in `src/lib/meetups.ts`. Every query filters
   by the logged-in user's id, so users only ever see their own meetups. Status labels are in

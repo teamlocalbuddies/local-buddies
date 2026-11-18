@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { CalendarDays, MapPin, MessageCircle } from 'lucide-react'
 
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
+import { InfoRow } from '@/components/meetups/info-row'
 import { MeetAgainButton } from '@/components/meetups/meet-again-button'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupSteps } from '@/components/meetups/meetup-steps'
@@ -120,23 +121,6 @@ function ChatButton({ meetupId, className }: { meetupId: string; className?: str
         Chat
       </Link>
     </Button>
-  )
-}
-
-function InfoRow({
-  icon: Icon,
-  muted,
-  children
-}: {
-  icon: typeof CalendarDays
-  muted?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <p className="flex items-start gap-2.5">
-      <Icon aria-hidden className="mt-px size-4.5 shrink-0 text-secondary-text" />
-      <span className={muted ? 'text-secondary-text' : undefined}>{children}</span>
-    </p>
   )
 }
 

@@ -53,3 +53,15 @@ export const meetupProposalSchema = z.object({
 })
 
 export type MeetupProposalInput = z.infer<typeof meetupProposalSchema>
+
+// Optional quick note a local guide can add when declining a request (L-08). It's only sent in
+// the email to the traveler, not saved.
+export const DECLINE_NOTES = [
+  'Busy that day',
+  'Not available this week',
+  'Outside my area'
+] as const
+
+export const declineMeetupSchema = z.object({
+  note: z.enum(DECLINE_NOTES).optional()
+})

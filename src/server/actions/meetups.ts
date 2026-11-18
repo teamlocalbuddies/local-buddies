@@ -17,6 +17,7 @@ import { prisma } from '@/lib/prisma'
 import { requireLocalGuide, requireSession } from '@/lib/session'
 import { fromDateString, todayIn, zonedDateTimeToDate } from '@/lib/time-zones'
 import {
+  declineMeetupSchema,
   meetupMessageSchema,
   meetupProposalSchema,
   meetupRequestSchema,
@@ -33,6 +34,7 @@ import {
 function revalidateMeetupPages(meetupId: string) {
   revalidatePath(`/local/requests/${meetupId}`)
   revalidatePath(`/local/meetups/${meetupId}`)
+  revalidatePath(`/local/meetups/${meetupId}/chat`)
   revalidatePath(`/traveler/meetups/${meetupId}`)
   revalidatePath(`/traveler/meetups/${meetupId}/chat`)
   revalidatePath('/local/requests')
@@ -213,19 +215,22 @@ export async function acceptMeetupAction(meetupId: string) {
 
   await sendMeetupAcceptedEmail(meetupId)
   revalidateMeetupPages(meetupId)
-  redirect(`/local/meetups/${meetupId}`)
+  redirect(`/local/requests/${meetupId}/accepted`)
 }
 
-/** The local guide declines a pending request. */
-export async function declineMeetupAction(meetupId: string) {
+/** The local guide declines a pending request, optionally with a quick note for the traveler. */
+export async function declineMeetupAction(meetupId: string, formData: FormData) {
   const session = await requireLocalGuide()
+
+  const parsed = declineMeetupSchema.safeParse({ note: formData.get('note') || undefined })
+  const note = parsed.success ? parsed.data.note : undefined
 
   const { count } = await prisma.meetup.updateMany({
     where: { id: meetupId, localGuideId: session.user.id, status: 'PENDING' },
     data: { status: 'REFUSED', refusedAt: new Date() }
   })
 
-  if (count > 0) await sendMeetupDeclinedEmail(meetupId)
+  if (count > 0) await sendMeetupDeclinedEmail(meetupId, note)
   revalidateMeetupPages(meetupId)
   redirect('/local/requests')
 }
@@ -410,6 +415,32 @@ export async function markMeetupAsMetAction(meetupId: string) {
       }
     })
   ])
+
+  revalidateMeetupPages(meetupId)
+}
+
+/**
+ * Withdraws the user's own open time proposal before the other person confirms it. A scheduled
+ * meetup keeps its current time.
+ */
+export async function withdrawMeetupTimeAction(meetupId: string) {
+  const session = await requireSession()
+  const userId = session.user.id
+
+  await prisma.meetup.updateMany({
+    where: {
+      id: meetupId,
+      OR: [{ travelerId: userId }, { localGuideId: userId }],
+      status: { in: ['IN_TALKS', 'SCHEDULED'] },
+      proposedById: userId
+    },
+    data: {
+      proposedFor: null,
+      proposedMeetingPoint: null,
+      proposedById: null,
+      proposedAt: null
+    }
+  })
 
   revalidateMeetupPages(meetupId)
 }
