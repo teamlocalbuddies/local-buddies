@@ -351,8 +351,13 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
   database doesn't. `requestMeetupAction` also checks there's no other `PENDING` request between
   the same two people (expired ones don't count).
 - **Chat:** only the meetup's traveler and local guide can read or send `MeetupMessage`s. The
-  traveler's first message is sent with the request (list screens show it as an excerpt). The
-  chat closes when a meetup is `REFUSED` or `CANCELED`.
+  traveler's first message is sent with the request (list screens show it as an excerpt). No
+  other messages can be sent while the request is `PENDING` (`canChat()`), and the chat closes
+  when a meetup is `REFUSED` or `CANCELED`. Travelers chat on `/traveler/meetups/[id]/chat`.
+- **Traveler screens:** `/traveler/meetups` has two tabs. **Upcoming** shows `PENDING`, `IN_TALKS`
+  and `SCHEDULED`. **Past** (`?tab=past`) shows `COMPLETED`, `REFUSED`, `CANCELED` and expired
+  requests, each with "Meet again" (the guide's profile, to send a new request).
+  `/traveler/meetups/[id]` is the detail (no tab bar).
 - Meetup Server Actions live in `src/server/actions/meetups.ts`; queries and rule helpers
   (`canCancel`, `canProposeTime`, `canMarkAsMet`…) in `src/lib/meetups.ts`. Every query filters
   by the logged-in user's id, so users only ever see their own meetups. Status labels are in

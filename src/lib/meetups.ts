@@ -56,7 +56,7 @@ export async function getMeetupList({
       practiceLanguageCode: true,
       location: { select: { name: true, timeZone: true } },
       traveler: { select: { name: true, profile: { select: { displayName: true } } } },
-      localGuide: { select: { name: true, profile: { select: { displayName: true } } } },
+      localGuide: { select: { id: true, name: true, profile: { select: { displayName: true } } } },
       // The first message is always the traveler's request message.
       messages: { orderBy: { createdAt: 'asc' }, take: 1, select: { body: true } }
     }
@@ -132,9 +132,9 @@ export function canCancel(
   return meetup.status === 'IN_TALKS' || (meetup.status === 'PENDING' && role === 'traveler')
 }
 
-/** Chat is open until a meetup is refused or canceled. */
+/** Chat opens when the local guide accepts the request, and closes if the meetup is canceled. */
 export function canChat(status: MeetupStatus) {
-  return status !== 'REFUSED' && status !== 'CANCELED'
+  return status === 'IN_TALKS' || status === 'SCHEDULED' || status === 'COMPLETED'
 }
 
 /** "We met!" can be pressed on a scheduled meetup once its time has passed. */

@@ -58,7 +58,7 @@ export async function addLocationForLocalModeAction() {
   await requireSession()
 
   const cookieStore = await cookies()
-  cookieStore.set(MODE_COOKIE_NAME, 'local', MODE_COOKIE_OPTIONS)
+  cookieStore.set(COOKIE_NAMES.mode, 'local', COOKIE_OPTIONS)
   redirect('/traveler/profile')
 }
 

@@ -1,0 +1,32 @@
+import Link from 'next/link'
+import { CalendarDays } from 'lucide-react'
+
+import { PersonSummary } from '@/components/meetups/person-summary'
+
+type MeetupCardProps = {
+  href: string
+  name: string
+  character: string
+  city: string
+  when: string
+  chip: React.ReactNode
+  footer?: React.ReactNode
+}
+
+export function MeetupCard({ href, name, character, city, when, chip, footer }: MeetupCardProps) {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4 has-[a.card-link:hover]:bg-primary-subtle">
+      <Link
+        href={href}
+        className="card-link flex flex-col gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <PersonSummary name={name} character={character} subtitle={city} aside={chip} />
+        <span className="flex items-center gap-2.5">
+          <CalendarDays aria-hidden className="size-4.5 shrink-0 text-secondary-text" />
+          <span className="text-base font-semibold">{when}</span>
+        </span>
+      </Link>
+      {footer ? <div className="flex items-center gap-2">{footer}</div> : null}
+    </div>
+  )
+}

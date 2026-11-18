@@ -129,7 +129,7 @@ export default async function LocalProfilePage({
             href={`/traveler/discover/${localGuide.id}/reviews`}
           />
           <div className="flex gap-2.5">
-            <DesignImage name="traveler-avatar" size={32} />
+            <DesignImage name="traveler-avatar" size={48} className="self-start" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 {review.author} · {review.countryName}

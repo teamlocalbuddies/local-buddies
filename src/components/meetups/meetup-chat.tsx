@@ -46,7 +46,11 @@ export function MeetupChat({ meetup, viewerId }: MeetupChatProps) {
       {canChat(meetup.status) ? (
         <MessageForm action={sendMeetupMessageAction.bind(null, meetup.id)} />
       ) : (
-        <p className="text-sm text-muted-foreground">This chat is closed.</p>
+        <p className="text-sm text-muted-foreground">
+          {meetup.status === 'PENDING'
+            ? 'Chat opens after the request is accepted.'
+            : 'This chat is closed.'}
+        </p>
       )}
     </section>
   )

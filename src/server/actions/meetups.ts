@@ -34,6 +34,7 @@ function revalidateMeetupPages(meetupId: string) {
   revalidatePath(`/local/requests/${meetupId}`)
   revalidatePath(`/local/meetups/${meetupId}`)
   revalidatePath(`/traveler/meetups/${meetupId}`)
+  revalidatePath(`/traveler/meetups/${meetupId}/chat`)
   revalidatePath('/local/requests')
   revalidatePath('/local/meetups')
   revalidatePath('/traveler/meetups')
@@ -89,13 +90,9 @@ export async function sendMeetupMessageAction(
     }
   }
 
-  // Same rule as canChat() in src/lib/meetups.ts: no messages after a refusal or cancellation.
-  const meetup = await findMyMeetup(meetupId, userId, [
-    'PENDING',
-    'IN_TALKS',
-    'SCHEDULED',
-    'COMPLETED'
-  ])
+  // Same rule as canChat() in src/lib/meetups.ts: no messages before the request is accepted or
+  // after a refusal or cancellation.
+  const meetup = await findMyMeetup(meetupId, userId, ['IN_TALKS', 'SCHEDULED', 'COMPLETED'])
   if (!meetup) {
     return { error: "You can't send messages in this meetup.", values: parsed.data }
   }

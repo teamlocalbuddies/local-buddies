@@ -6,7 +6,7 @@ import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My profile · Local Buddies' }
 
-// T-23 My profile
+// T-24 My profile
 export default async function TravelerMyProfilePage() {
   const session = await requireSession()
 

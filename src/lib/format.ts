@@ -42,3 +42,22 @@ export function formatDateRange(from: Date, until: Date) {
   const end = formatDate(until)
   return start === end ? start : `${start} – ${end}`
 }
+
+/** A day in a time zone, e.g. "Nov 8" (the steps of a meetup, in its city). */
+export function formatMonthDay(date: Date, timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(date)
+}
+
+/** A day heading in a chat, in the meetup's city: "Today", "Yesterday" or e.g. "Sat, Nov 8". */
+export function formatChatDay(date: Date, timeZone: string, now = new Date()) {
+  const day = (value: Date) => value.toLocaleDateString('en-CA', { timeZone })
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+  if (day(date) === day(now)) return 'Today'
+  if (day(date) === day(yesterday)) return 'Yesterday'
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  }).format(date)
+}
