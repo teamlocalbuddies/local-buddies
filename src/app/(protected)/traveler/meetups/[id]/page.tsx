@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CalendarDays, MapPin, MessageCircle } from 'lucide-react'
+import { CalendarDays, Check, MapPin, MessageCircle, Star } from 'lucide-react'
 
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { InfoRow } from '@/components/meetups/info-row'
@@ -9,6 +9,8 @@ import { MeetAgainButton } from '@/components/meetups/meet-again-button'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupSteps } from '@/components/meetups/meetup-steps'
 import { PersonSummary } from '@/components/meetups/person-summary'
+import { ReviewPromptDialog } from '@/components/meetups/review-prompt-dialog'
+import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
@@ -27,7 +29,7 @@ import { cancelMeetupAction, markMeetupAsMetAction } from '@/server/actions/meet
 
 export const metadata: Metadata = { title: 'Meetup · Local Buddies' }
 
-// T-18 Meetup detail, T-20a / T-20b Past meetup
+// T-18 Meetup detail, T-18a–e (We met! / waiting / completed / review prompt), T-20a Past meetup
 export default async function TravelerMeetupDetailPage({
   params
 }: PageProps<'/traveler/meetups/[id]'>) {
@@ -82,26 +84,40 @@ export default async function TravelerMeetupDetailPage({
         <MeetupSteps meetup={meetup} viewerRole="traveler" otherName={guideName} />
       </div>
 
+      {meetup.status === 'COMPLETED' ? (
+        <ReviewPromptDialog
+          meetupId={meetup.id}
+          otherName={guideName}
+          reviewHref={`/traveler/meetups/${meetup.id}/review`}
+        />
+      ) : null}
+
       <FlowActions>
         {isPast ? (
           <>
             <p className="text-center text-xs font-medium text-muted-foreground">
               {meetup.status === 'COMPLETED'
-                ? `Want to meet ${guideName} again? Send a new request.`
+                ? `Your meetup is complete! Share how it went with a review of ${guideName}.`
                 : `You can send ${guideName} a new request.`}
             </p>
             <div className="flex gap-2.5">
               {canChat(meetup.status) ? (
                 <ChatButton meetupId={meetup.id} className="flex-1" />
               ) : null}
-              <MeetAgainButton localGuideId={meetup.localGuide.id} size="lg" className="flex-1" />
+              {meetup.status === 'COMPLETED' ? (
+                <Button asChild variant="cta" size="xl" className="flex-1">
+                  <Link href={`/traveler/meetups/${meetup.id}/review`}>
+                    <Star className="size-5" />
+                    Write a review
+                  </Link>
+                </Button>
+              ) : (
+                <MeetAgainButton localGuideId={meetup.localGuide.id} size="lg" className="flex-1" />
+              )}
             </div>
           </>
         ) : (
-          <>
-            <MeetupActions meetup={meetup} guideName={guideName} />
-            <ChatButton meetupId={meetup.id} />
-          </>
+          <MeetupActions meetup={meetup} guideName={guideName} />
         )}
       </FlowActions>
     </FlowScreen>
@@ -132,13 +148,22 @@ function MeetupActions({ meetup, guideName }: { meetup: MeetupDetail; guideName:
       {hint ? (
         <p className="text-center text-xs font-medium text-muted-foreground">{hint}</p>
       ) : null}
-      {canMarkAsMet(meetup) && !meetup.travelerCompletedAt ? (
-        <form action={markMeetupAsMetAction.bind(null, meetup.id)} className="grid">
-          <Button type="submit" variant="cta" size="xl">
-            We met!
-          </Button>
-        </form>
-      ) : null}
+      <div className="flex gap-2.5">
+        <ChatButton meetupId={meetup.id} className="flex-1" />
+        {meetup.status === 'SCHEDULED' && meetup.travelerCompletedAt ? (
+          <p className="flex flex-1 items-center justify-center gap-1.5 text-base font-bold text-status-success">
+            <Check aria-hidden className="size-5" />
+            You confirmed
+          </p>
+        ) : canMarkAsMet(meetup) ? (
+          <WeMetDialog
+            action={markMeetupAsMetAction.bind(null, meetup.id)}
+            meetupId={meetup.id}
+            otherName={guideName}
+            className="flex-1"
+          />
+        ) : null}
+      </div>
       {canCancel(meetup, 'traveler') ? (
         <form action={cancelMeetupAction.bind(null, meetup.id)} className="grid">
           <Button type="submit" variant="ghost" className="text-destructive">

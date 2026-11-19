@@ -35,13 +35,24 @@ function getSteps(meetup: MeetupDetail, viewerRole: MeetupRole, otherName: strin
     viewerRole === 'traveler' ? meetup.travelerCompletedAt : meetup.localGuideCompletedAt
   const otherConfirmation =
     viewerRole === 'traveler' ? meetup.localGuideCompletedAt : meetup.travelerCompletedAt
+  const isConfirming = !completedAt && Boolean(myConfirmation || otherConfirmation)
   if (myConfirmation || otherConfirmation) {
     steps.push(
-      { label: 'You confirmed', date: myConfirmation, hint: 'After you meet' },
-      { label: `${otherName} confirmed`, date: otherConfirmation, hint: 'After you meet' }
+      {
+        label: myConfirmation ? 'You confirmed' : 'You confirm',
+        date: myConfirmation,
+        hint: 'Waiting'
+      },
+      {
+        label: otherConfirmation ? `${otherName} confirmed` : `${otherName} confirms`,
+        date: otherConfirmation,
+        hint: 'Waiting'
+      }
     )
   }
-  steps.push({ label: 'Completed', date: completedAt, hint: 'After you meet' })
+  if (!isConfirming) {
+    steps.push({ label: 'Completed', date: completedAt, hint: 'Both confirm' })
+  }
 
   if (meetup.refusedAt) return steps.slice(0, 2)
   if (meetup.canceledAt) {

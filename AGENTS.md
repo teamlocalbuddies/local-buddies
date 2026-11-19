@@ -84,6 +84,7 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
 src/components/ui/          # shadcn components (generated — add with `npx shadcn@latest add <name>`)
 src/components/             # our own components, grouped by feature (e.g. components/auth/)
 src/components/layout/      # site-header, tab bars, admin sidebar
+src/hooks/                  # our own React hooks (use-*.ts), e.g. useShowOnce()
 src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
 src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() / requireAdmin()

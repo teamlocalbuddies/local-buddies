@@ -106,6 +106,7 @@ function MeetupActions({ meetup, travelerName }: { meetup: MeetupDetail; travele
     main = (
       <WeMetDialog
         action={markMeetupAsMetAction.bind(null, meetup.id)}
+        meetupId={meetup.id}
         otherName={travelerName}
         className="flex-1"
       />
