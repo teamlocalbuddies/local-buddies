@@ -159,7 +159,15 @@ type DemoMeetup = {
   localGuideMet?: boolean
   // The first message is the traveler's request message.
   messages: { from: 'traveler' | 'localGuide'; body: string }[]
+  // Reviews written after the meetup ("We met!"): by the traveler about the guide and the other
+  // way around. Re-running the seed resets them.
+  reviews?: {
+    byTraveler?: DemoReview
+    byLocalGuide?: DemoReview
+  }
 }
+
+type DemoReview = { rating: number; comment?: string }
 
 export const DEMO_MEETUPS: DemoMeetup[] = [
   // Emma's requests (/local/requests)
@@ -259,7 +267,15 @@ export const DEMO_MEETUPS: DemoMeetup[] = [
       },
       { from: 'localGuide', body: 'English Bay is the spot! Let’s get fish and chips first.' },
       { from: 'traveler', body: 'Thank you for today, it was so much fun!' }
-    ]
+    ],
+    // Only Emma reviewed: log in as Yuki to write the other review.
+    reviews: {
+      byLocalGuide: {
+        rating: 5,
+        comment:
+          'Yuki was curious about everything and practiced English the whole evening. Great company!'
+      }
+    }
   },
   // Chatting to agree on a time
   {
@@ -354,5 +370,88 @@ export const DEMO_MEETUPS: DemoMeetup[] = [
         body: 'Salut Lucas ! Un café en français à Toronto cette semaine ?'
       }
     ]
+  },
+  // Past meetups with reviews, so ratings show up in Discover, profiles and requests.
+  {
+    id: 'demo-meetup-11',
+    traveler: 'sofia',
+    localGuide: 'lucas',
+    locationName: 'Toronto',
+    practiceLanguageCode: 'fr',
+    status: 'COMPLETED',
+    invitedDaysAgo: 24,
+    availableInDays: [-22, -18],
+    scheduled: { inDays: -20, time: '11:00', meetingPoint: 'St. Lawrence Market, front doors' },
+    travelerMet: true,
+    localGuideMet: true,
+    messages: [
+      {
+        from: 'traveler',
+        body: 'Bonjour Lucas ! Could we practice French while walking around a market?'
+      }
+    ],
+    reviews: {
+      byTraveler: {
+        rating: 5,
+        comment: 'Lucas is so patient! We spoke French for two hours and I learned a lot.'
+      },
+      byLocalGuide: { rating: 5, comment: 'Sofía was a lot of fun, and her French is great.' }
+    }
+  },
+  {
+    id: 'demo-meetup-12',
+    traveler: 'bruno',
+    localGuide: 'priya',
+    locationName: 'Vancouver',
+    practiceLanguageCode: 'en',
+    status: 'COMPLETED',
+    invitedDaysAgo: 18,
+    availableInDays: [-16, -14],
+    scheduled: { inDays: -15, time: '17:30', meetingPoint: 'Main Street Station' },
+    travelerMet: true,
+    localGuideMet: true,
+    messages: [
+      { from: 'traveler', body: 'Hi Priya! Want to grab bubble tea and chat in English?' }
+    ],
+    reviews: {
+      byTraveler: { rating: 4, comment: 'Nice chat and great bubble tea recommendations.' },
+      byLocalGuide: { rating: 3, comment: 'Bruno arrived 30 minutes late, but it was fun.' }
+    }
+  },
+  {
+    id: 'demo-meetup-13',
+    traveler: 'sofia',
+    localGuide: 'emma',
+    locationName: 'Vancouver',
+    practiceLanguageCode: 'en',
+    status: 'COMPLETED',
+    invitedDaysAgo: 34,
+    availableInDays: [-32, -28],
+    scheduled: { inDays: -30, time: '14:00', meetingPoint: 'Granville Island Public Market' },
+    travelerMet: true,
+    localGuideMet: true,
+    messages: [{ from: 'traveler', body: 'Hi Emma! Could you show me Granville Island?' }],
+    reviews: {
+      byTraveler: { rating: 4 },
+      byLocalGuide: { rating: 5, comment: 'Sofía asked the best questions about the city.' }
+    }
+  },
+  {
+    // Only Bruno reviewed: log in as Lucas to write the other review.
+    id: 'demo-meetup-14',
+    traveler: 'bruno',
+    localGuide: 'lucas',
+    locationName: 'Toronto',
+    practiceLanguageCode: 'fr',
+    status: 'COMPLETED',
+    invitedDaysAgo: 28,
+    availableInDays: [-27, -25],
+    scheduled: { inDays: -26, time: '19:00', meetingPoint: 'Distillery District, main gate' },
+    travelerMet: true,
+    localGuideMet: true,
+    messages: [{ from: 'traveler', body: 'Salut Lucas, un apéro en français ?' }],
+    reviews: {
+      byTraveler: { rating: 4, comment: 'Lucas knows the best spots in the Distillery District.' }
+    }
   }
 ]

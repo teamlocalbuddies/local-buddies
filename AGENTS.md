@@ -73,7 +73,6 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
     onboarding/                   # first-time setup: mode, avatar, ID, profile (no tab bar)
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, badges, avatar  # screens shared by both modes
-    users/                        # example protected page (list of signed-up users)
   admin/login                   # admin log in (public; admins land on /admin after any login)
   admin/(dashboard)/            # admin screens, admins only (requireAdmin()): dashboard,
                                 # id-reviews(/[id]), users(/[id]), admins
@@ -93,6 +92,7 @@ src/lib/meetups.ts          # meetup queries shared by the traveler and local sc
 src/lib/format.ts           # formatDateTime(), formatMeetupTime()… for every date shown on screen
 src/lib/time-zones.ts       # meetup times in the city's time zone (see Meetup lifecycle)
 src/lib/meetup-emails.ts    # the emails of the meetup process
+src/lib/reviews.ts          # review rules (canWriteReview) and queries (ratings, reviews received)
 src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where to send a user)
 src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
@@ -174,7 +174,7 @@ Every page lives in exactly one route group. Copy the closest existing example.
 | I want to add…                       | Put it in                                     | Example to copy                  |
 | ------------------------------------ | --------------------------------------------- | -------------------------------- |
 | A page anyone can see                | `src/app/(public)/<name>/page.tsx`            | `(public)/about/page.tsx`        |
-| A page only logged-in users can see  | `src/app/(protected)/<name>/page.tsx`         | `(protected)/users/page.tsx`     |
+| A page only logged-in users can see  | `src/app/(protected)/<name>/page.tsx`         | `(protected)/traveler/(tabs)/profile/page.tsx` |
 | A form that changes data             | Server Action in `src/server/actions/<feature>.ts` | `server/actions/auth.ts`    |
 | An endpoint for external callers     | `src/app/api/<name>/route.ts`                 | `api/me/route.ts`                |
 
@@ -242,6 +242,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
 | `Meetup`                    | Request from a traveler to a local guide in a `Location` (city), to practice one language: available days, open time proposal, agreed time + meeting point |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
+| `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
 | `IdVerification`            | 1:1 with `User`: the ID details sent to become a local guide (legal name, birth date, nationality, ID type + number). Private |
 | `Location`                  | A city where the app is available (name, country code, time zone), filled by the seed |
 | `Session`, `Account`, `Verification` | Better Auth internals — don't use them directly                      |
@@ -386,6 +387,32 @@ email is only logged). They use display names and never show anyone's email addr
 
 No emails yet for chat messages, expired requests or reminders (those need a scheduled job).
 
+**Reviews** (`Review`, `src/lib/reviews.ts`, action `createReviewAction` in
+`src/server/actions/reviews.ts`):
+
+- After a meetup, the **traveler reviews the local guide** and the **local guide reviews the
+  traveler**: 1–5 stars and an optional comment (up to 400 characters, `reviewSchema`).
+- **One review per person per meetup** (`@@unique([meetupId, authorId])`). Meeting again is a new
+  meetup, so they can review each other again.
+- A user can review **as soon as they pressed "We met!"**, even if the other person hasn't yet
+  (`canWriteReview()`). Reviews can't be edited or deleted for now.
+- Ratings and review lists include **every review a person received**, whichever mode they were
+  in. Each review still stores `recipientRole` (the side the recipient was on), in case we split
+  them later. Use `getReviewStats()` / `getReviewStatsForUsers()` (average + count, one query for
+  a whole list) and `getReviewsReceived()`; never compute averages by hand.
+- Where they show up:
+
+| Screen                                         | What                                                     |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `/traveler/discover`                           | Each guide's average + count                             |
+| `/traveler/discover/[userId]` (+ `/reviews`)   | The guide's average, count, newest reviews (+ all)       |
+| `/local/requests/[id]` (+ `/reviews`)          | The traveler's average + count (+ all their reviews)     |
+| `/traveler/meetups`, `/local/meetups` (Past)   | "Review given" / "Review received" chips                 |
+| `/traveler/meetups/[id]`, `/local/meetups/[id]` | "Write a review" button, and both reviews of the meetup |
+| `/{traveler,local}/meetups/[id]/review`        | The form (or the review, if already written)             |
+| `/traveler/profile`, `/local/profile`          | The user's own average + count, link to their reviews    |
+| `/traveler/reviews`, `/local/reviews`          | Every review the user received (same list in both modes) |
+
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
 local guides and for users setting up local mode** (travelers find guides by location), and not
 shown to travelers. The database allows `null`, so the profile Server Actions enforce it with
@@ -421,8 +448,9 @@ from `prisma/seed-data/demo.ts`, all with the password `123` (listed on `/login`
 `emma@example.com` (has requests and meetups in every status), `lucas@example.com` (proposed a
 time to Yuki), `priya@example.com` (chatting with Sofía, no time yet). Local guide applications: `noah@example.com` (`PENDING`) and
 `olivia@example.com` (`REJECTED`). Travelers: `yuki@example.com`, `bruno@example.com`,
-`sofia@example.com`. Re-running the seed resets the demo users' statuses and the demo meetups
-(status, dates, chat). It never runs against Neon.
+`sofia@example.com`. Completed demo meetups have reviews; Yuki (meetup with Emma) and Lucas
+(meetup with Bruno) still have one to write, and so does Emma for her meetup with Bruno. Re-running
+the seed resets the demo users' statuses and the demo meetups (status, dates, chat, reviews). It never runs against Neon.
 
 ## Database rules
 

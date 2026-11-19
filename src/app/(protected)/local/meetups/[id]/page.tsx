@@ -8,12 +8,15 @@ import { InfoRow } from '@/components/meetups/info-row'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupSteps } from '@/components/meetups/meetup-steps'
 import { PersonSummary } from '@/components/meetups/person-summary'
+import { ReviewPromptDialog } from '@/components/meetups/review-prompt-dialog'
+import { MeetupReviews } from '@/components/reviews/meetup-reviews'
 import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
 import { canCancel, canChat, canMarkAsMet, getMeetupDetail, type MeetupDetail } from '@/lib/meetups'
+import { canWriteReview, getMeetupReviews } from '@/lib/reviews'
 import { requireLocalGuide } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import { cancelMeetupAction, markMeetupAsMetAction } from '@/server/actions/meetups'
@@ -35,6 +38,9 @@ export default async function LocalMeetupDetailPage({ params }: PageProps<'/loca
   if (meetup.status === 'PENDING') redirect(`/local/requests/${meetup.id}`)
 
   const travelerName = getDisplayName(meetup.traveler)
+  const reviews = await getMeetupReviews(meetup.id, session.user.id)
+  // "Write a review" shows once the guide pressed "We met!" and hasn't reviewed yet.
+  const canReview = canWriteReview(meetup, 'localGuide') && !reviews.given
   const firstMessage = meetup.messages[0]?.body
   const isPast =
     meetup.status === 'COMPLETED' || meetup.status === 'REFUSED' || meetup.status === 'CANCELED'
@@ -70,23 +76,44 @@ export default async function LocalMeetupDetailPage({ params }: PageProps<'/loca
         </section>
 
         <MeetupSteps meetup={meetup} viewerRole="localGuide" otherName={travelerName} />
+
+        {meetup.status === 'COMPLETED' || reviews.given || reviews.received ? (
+          <MeetupReviews reviews={reviews} otherName={travelerName} />
+        ) : null}
       </div>
 
+      {canReview ? (
+        <ReviewPromptDialog
+          meetupId={meetup.id}
+          otherName={travelerName}
+          reviewHref={`/local/meetups/${meetup.id}/review`}
+        />
+      ) : null}
+
       <FlowActions>
-        <MeetupActions meetup={meetup} travelerName={travelerName} />
+        <MeetupActions meetup={meetup} travelerName={travelerName} canReview={canReview} />
       </FlowActions>
     </FlowScreen>
   )
 }
 
-function MeetupActions({ meetup, travelerName }: { meetup: MeetupDetail; travelerName: string }) {
-  const hint = getHint(meetup, travelerName)
+function MeetupActions({
+  meetup,
+  travelerName,
+  canReview
+}: {
+  meetup: MeetupDetail
+  travelerName: string
+  canReview: boolean
+}) {
+  const hint = getHint(meetup, travelerName, canReview)
   const chat = canChat(meetup.status) ? (
     <ChatButton meetupId={meetup.id} className="flex-1" />
   ) : null
 
   let main: React.ReactNode = null
-  if (meetup.status === 'COMPLETED') {
+  if (canReview) {
+    // Confirmed "We met!": they can review right away, even before the traveler confirms.
     main = (
       <Button asChild variant="cta" size="xl" className="flex-1">
         <Link href={`/local/meetups/${meetup.id}/review`}>
@@ -151,9 +178,11 @@ function ChatButton({ meetupId, className }: { meetupId: string; className?: str
   )
 }
 
-function getHint(meetup: MeetupDetail, travelerName: string) {
+function getHint(meetup: MeetupDetail, travelerName: string, canReview: boolean) {
   if (meetup.status === 'COMPLETED') {
-    return `Your meetup is complete! Share how it went with a review of ${travelerName}.`
+    return canReview
+      ? `Your meetup is complete! Share how it went with a review of ${travelerName}.`
+      : 'Your meetup is complete!'
   }
   if (meetup.status === 'REFUSED') return 'You declined this request.'
   if (meetup.status === 'CANCELED') return 'This meetup was canceled.'

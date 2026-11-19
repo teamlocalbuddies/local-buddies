@@ -4,10 +4,12 @@ import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { MeetupCard } from '@/components/meetups/meetup-card'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupTabs } from '@/components/meetups/meetup-tabs'
+import { ReviewChips } from '@/components/reviews/review-chips'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupList, type MeetupListItem } from '@/lib/meetups'
+import { getMeetupReviewFlags } from '@/lib/reviews'
 import { requireLocalGuide } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My meetups · Local Buddies' }
@@ -47,6 +49,15 @@ export default async function LocalMeetupsPage({ searchParams }: PageProps<'/loc
           })
         ).sort((a, b) => meetupDate(b).getTime() - meetupDate(a).getTime())
 
+  // "Review given" / "Review received" chips on past meetups.
+  const reviewFlags =
+    tab === 'past'
+      ? await getMeetupReviewFlags(
+          userId,
+          meetups.map((meetup) => meetup.id)
+        )
+      : { given: new Set<string>(), received: new Set<string>() }
+
   return (
     <div className="grid gap-3">
       <header className="flex items-center gap-3">
@@ -79,9 +90,15 @@ export default async function LocalMeetupsPage({ searchParams }: PageProps<'/loc
                   chip={<MeetupStatusChip meetup={meetup} />}
                   footer={
                     tab === 'past' ? (
-                      <p className="flex-1 text-xs font-medium text-muted-foreground">
-                        {pastNote(meetup, travelerName)}
-                      </p>
+                      <>
+                        <p className="flex-1 text-xs font-medium text-muted-foreground">
+                          {pastNote(meetup, travelerName)}
+                        </p>
+                        <ReviewChips
+                          given={reviewFlags.given.has(meetup.id)}
+                          received={reviewFlags.received.has(meetup.id)}
+                        />
+                      </>
                     ) : null
                   }
                 />

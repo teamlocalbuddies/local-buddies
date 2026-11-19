@@ -5,13 +5,15 @@ import { BadgeIcon } from '@/components/discover/badge-icon'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { DesignImage } from '@/components/onboarding/design-image'
 import type { BadgeTier } from '@/lib/constants/placeholder-guide'
+import { formatRating } from '@/lib/format'
 
 export type LocalGuideCardProps = {
   href: string
   name: string
   character: string
   isVerified: boolean
-  rating: number
+  // Average of the reviews received as a local guide (null = no reviews yet).
+  rating: number | null
   reviewCount: number
   badges: BadgeTier[]
   nativeLanguages: string[]
@@ -50,7 +52,7 @@ export function LocalGuideCard({
           </div>
           <span className="flex items-center gap-1 text-xs font-medium text-secondary-text">
             <Star aria-hidden className="size-3.5 fill-game-gold text-game-gold" />
-            {rating.toFixed(1)} ({reviewCount})
+            {rating === null ? 'New' : `${formatRating(rating)} (${reviewCount})`}
           </span>
         </div>
         <div aria-label="Badges" className="flex">

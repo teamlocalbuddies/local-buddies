@@ -13,7 +13,6 @@ export function proxy(request: NextRequest) {
 // Add every protected page path here (and also call `requireSession()` in the page).
 export const config = {
   matcher: [
-    '/users/:path*',
     '/onboarding/:path*',
     '/traveler/:path*',
     '/local/:path*',

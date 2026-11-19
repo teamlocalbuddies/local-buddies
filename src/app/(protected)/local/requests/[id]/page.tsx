@@ -10,10 +10,11 @@ import { DesignImage } from '@/components/onboarding/design-image'
 import { DeclineRequestSheet } from '@/components/requests/decline-request-sheet'
 import { Button } from '@/components/ui/button'
 import { getLanguageName } from '@/lib/constants/languages'
-import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
+import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
-import { formatDateRange, formatTravelerOrigin } from '@/lib/format'
+import { formatDateRange, formatRating, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupDetail, isExpiredRequest } from '@/lib/meetups'
+import { getReviewStats } from '@/lib/reviews'
 import { requireLocalGuide } from '@/lib/session'
 import { acceptMeetupAction, declineMeetupAction } from '@/server/actions/meetups'
 
@@ -41,6 +42,8 @@ export default async function RequestDetailPage({
   const travelerName = getDisplayName(traveler)
   const firstMessage = meetup.messages[0]?.body
   const expired = isExpiredRequest(meetup)
+  // Every review the traveler received (as a traveler or as a guide).
+  const reviewStats = await getReviewStats(traveler.id)
 
   return (
     <FlowScreen
@@ -61,7 +64,9 @@ export default async function RequestDetailPage({
             className="flex items-center gap-1 rounded text-xs font-medium text-secondary-text outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Star aria-hidden className="size-3.5 fill-game-gold text-game-gold" />
-            {PLACEHOLDER_GUIDE.rating.toFixed(1)} ({PLACEHOLDER_GUIDE.reviewCount} reviews)
+            {reviewStats.average === null
+              ? 'No reviews yet'
+              : `${formatRating(reviewStats.average)} (${reviewStats.count} ${reviewStats.count === 1 ? 'review' : 'reviews'})`}
           </Link>
         </section>
 

@@ -9,6 +9,7 @@ import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/plac
 import { getDiscoverLocation } from '@/lib/discover'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
+import { getReviewStatsForUsers } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Discover · Local Buddies' }
@@ -61,6 +62,9 @@ export default async function DiscoverPage() {
       }
     }
   })
+
+  // One query for the ratings of every listed guide.
+  const reviewStats = await getReviewStatsForUsers(localGuides.map((guide) => guide.id))
 
   return (
     <div className="grid gap-3">
@@ -129,8 +133,8 @@ export default async function DiscoverPage() {
                     name={getDisplayName(guide)}
                     character={getPlaceholderCharacter(guide.id)}
                     isVerified={PLACEHOLDER_GUIDE.isVerified}
-                    rating={PLACEHOLDER_GUIDE.rating}
-                    reviewCount={PLACEHOLDER_GUIDE.reviewCount}
+                    rating={reviewStats.get(guide.id)?.average ?? null}
+                    reviewCount={reviewStats.get(guide.id)?.count ?? 0}
                     badges={PLACEHOLDER_GUIDE.badges}
                     nativeLanguages={(guide.profile?.nativeLanguageCodes ?? []).map(
                       getLanguageName

@@ -10,6 +10,7 @@ import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupSteps } from '@/components/meetups/meetup-steps'
 import { PersonSummary } from '@/components/meetups/person-summary'
 import { ReviewPromptDialog } from '@/components/meetups/review-prompt-dialog'
+import { MeetupReviews } from '@/components/reviews/meetup-reviews'
 import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
@@ -23,6 +24,7 @@ import {
   isExpiredRequest,
   type MeetupDetail
 } from '@/lib/meetups'
+import { canWriteReview, getMeetupReviews } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import { cancelMeetupAction, markMeetupAsMetAction } from '@/server/actions/meetups'
@@ -44,6 +46,9 @@ export default async function TravelerMeetupDetailPage({
   if (!meetup) notFound()
 
   const guideName = getDisplayName(meetup.localGuide)
+  const reviews = await getMeetupReviews(meetup.id, session.user.id)
+  // "Write a review" shows once the traveler pressed "We met!" and hasn't reviewed yet.
+  const canReview = canWriteReview(meetup, 'traveler') && !reviews.given
   const firstMessage = meetup.messages[0]?.body
   const isPast =
     meetup.status === 'COMPLETED' ||
@@ -82,9 +87,13 @@ export default async function TravelerMeetupDetailPage({
         </section>
 
         <MeetupSteps meetup={meetup} viewerRole="traveler" otherName={guideName} />
+
+        {meetup.status === 'COMPLETED' || reviews.given || reviews.received ? (
+          <MeetupReviews reviews={reviews} otherName={guideName} />
+        ) : null}
       </div>
 
-      {meetup.status === 'COMPLETED' ? (
+      {canReview ? (
         <ReviewPromptDialog
           meetupId={meetup.id}
           otherName={guideName}
@@ -96,28 +105,25 @@ export default async function TravelerMeetupDetailPage({
         {isPast ? (
           <>
             <p className="text-center text-xs font-medium text-muted-foreground">
-              {meetup.status === 'COMPLETED'
+              {canReview
                 ? `Your meetup is complete! Share how it went with a review of ${guideName}.`
-                : `You can send ${guideName} a new request.`}
+                : meetup.status === 'COMPLETED'
+                  ? `Your meetup is complete! You can meet ${guideName} again.`
+                  : `You can send ${guideName} a new request.`}
             </p>
             <div className="flex gap-2.5">
               {canChat(meetup.status) ? (
                 <ChatButton meetupId={meetup.id} className="flex-1" />
               ) : null}
-              {meetup.status === 'COMPLETED' ? (
-                <Button asChild variant="cta" size="xl" className="flex-1">
-                  <Link href={`/traveler/meetups/${meetup.id}/review`}>
-                    <Star className="size-5" />
-                    Write a review
-                  </Link>
-                </Button>
+              {canReview ? (
+                <WriteReviewButton meetupId={meetup.id} />
               ) : (
                 <MeetAgainButton localGuideId={meetup.localGuide.id} size="lg" className="flex-1" />
               )}
             </div>
           </>
         ) : (
-          <MeetupActions meetup={meetup} guideName={guideName} />
+          <MeetupActions meetup={meetup} guideName={guideName} canReview={canReview} />
         )}
       </FlowActions>
     </FlowScreen>
@@ -140,7 +146,26 @@ function ChatButton({ meetupId, className }: { meetupId: string; className?: str
   )
 }
 
-function MeetupActions({ meetup, guideName }: { meetup: MeetupDetail; guideName: string }) {
+function WriteReviewButton({ meetupId }: { meetupId: string }) {
+  return (
+    <Button asChild variant="cta" size="xl" className="flex-1">
+      <Link href={`/traveler/meetups/${meetupId}/review`}>
+        <Star className="size-5" />
+        Write a review
+      </Link>
+    </Button>
+  )
+}
+
+function MeetupActions({
+  meetup,
+  guideName,
+  canReview
+}: {
+  meetup: MeetupDetail
+  guideName: string
+  canReview: boolean
+}) {
   const hint = getHint(meetup, guideName)
 
   return (
@@ -150,7 +175,10 @@ function MeetupActions({ meetup, guideName }: { meetup: MeetupDetail; guideName:
       ) : null}
       <div className="flex gap-2.5">
         <ChatButton meetupId={meetup.id} className="flex-1" />
-        {meetup.status === 'SCHEDULED' && meetup.travelerCompletedAt ? (
+        {canReview ? (
+          // Confirmed "We met!": they can review right away, even before the guide confirms.
+          <WriteReviewButton meetupId={meetup.id} />
+        ) : meetup.status === 'SCHEDULED' && meetup.travelerCompletedAt ? (
           <p className="flex flex-1 items-center justify-center gap-1.5 text-base font-bold text-status-success">
             <Check aria-hidden className="size-5" />
             You confirmed

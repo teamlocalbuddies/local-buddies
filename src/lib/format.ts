@@ -70,3 +70,8 @@ export function formatTravelerOrigin(traveler: { profile: { nationalityCode: str
     ? `${getCountryName(traveler.profile.nationalityCode)} · Traveler`
     : 'Traveler'
 }
+
+/** An average rating with one decimal, e.g. "4.7". */
+export function formatRating(average: number) {
+  return average.toFixed(1)
+}

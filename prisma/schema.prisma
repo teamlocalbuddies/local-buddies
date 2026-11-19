@@ -49,6 +49,8 @@ model User {
   meetupsAsTraveler   Meetup[]        @relation("MeetupTraveler")
   meetupsAsLocalGuide Meetup[]        @relation("MeetupLocalGuide")
   meetupsProposed     Meetup[]        @relation("MeetupProposer")
+  reviewsWritten      Review[]        @relation("ReviewAuthor")
+  reviewsReceived     Review[]        @relation("ReviewRecipient")
   meetupsCanceled     Meetup[]        @relation("MeetupCanceler")
   meetupMessages      MeetupMessage[]
 
@@ -237,6 +239,8 @@ model Meetup {
   // Chat between the traveler and the local guide. The traveler's first message is sent with the
   // invitation.
   messages              MeetupMessage[]
+  // At most two: one written by the traveler, one by the local guide.
+  reviews               Review[]
   updatedAt             DateTime        @updatedAt
 
   @@index([travelerId])
@@ -285,4 +289,36 @@ model Location {
 
   @@unique([countryCode, name])
   @@map("location")
+}
+
+// A review one person of a meetup writes about the other (see "Reviews" in AGENTS.md).
+// The traveler reviews the local guide and the local guide reviews the traveler, once each per
+// meetup (@@unique). Meeting again means a new meetup, so they can review each other again.
+// Users can write it once they pressed "We met!", even if the other person hasn't yet.
+model Review {
+  id            String     @id @default(cuid())
+  meetupId      String
+  meetup        Meetup     @relation(fields: [meetupId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User       @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  recipientId   String
+  recipient     User       @relation("ReviewRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  // The side the recipient was on in that meetup: travelers see guides' LOCAL_GUIDE reviews,
+  // guides see travelers' TRAVELER reviews.
+  recipientRole ReviewRole
+  // 1 to 5 stars (checked with Zod: the database only stores a number).
+  rating        Int
+  // Optional, up to 400 characters.
+  comment       String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([meetupId, authorId])
+  @@index([recipientId, recipientRole])
+  @@map("review")
+}
+
+enum ReviewRole {
+  TRAVELER
+  LOCAL_GUIDE
 }

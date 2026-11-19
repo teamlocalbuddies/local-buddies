@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
-import { MeetAgainButton } from '@/components/meetups/meet-again-button'
 import { MeetupCard } from '@/components/meetups/meetup-card'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupTabs } from '@/components/meetups/meetup-tabs'
+import { ReviewChips } from '@/components/reviews/review-chips'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import { getMeetupList, isExpiredRequest, type MeetupListItem } from '@/lib/meetups'
+import { getMeetupReviewFlags } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My meetups · Local Buddies' }
@@ -51,6 +52,12 @@ export default async function TravelerMeetupsPage({
           (a, b) => meetupDate(b).getTime() - meetupDate(a).getTime()
         )
 
+  // "Review given" / "Review received" chips on past meetups.
+  const reviewFlags = await getMeetupReviewFlags(
+    userId,
+    finished.map((meetup) => meetup.id)
+  )
+
   return (
     <div className="grid gap-3">
       <header className="flex items-center gap-3">
@@ -85,7 +92,10 @@ export default async function TravelerMeetupsPage({
                       <p className="flex-1 text-xs font-medium text-muted-foreground">
                         {pastNote(meetup, getDisplayName(meetup.localGuide))}
                       </p>
-                      <MeetAgainButton localGuideId={meetup.localGuide.id} />
+                      <ReviewChips
+                        given={reviewFlags.given.has(meetup.id)}
+                        received={reviewFlags.received.has(meetup.id)}
+                      />
                     </>
                   ) : null
                 }

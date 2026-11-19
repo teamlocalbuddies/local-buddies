@@ -1,16 +1,14 @@
 import type { Metadata } from 'next'
 
-import { NowUpdating } from '@/components/layout/now-updating'
+import { WriteReviewScreen } from '@/components/reviews/write-review-screen'
 import { requireLocalGuide } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'Write a review · Local Buddies' }
 
-// L-19 Write review. Reviews aren't saved yet.
-export default async function LocalWriteReviewPage({
-  params
-}: PageProps<'/local/meetups/[id]/review'>) {
-  await requireLocalGuide()
+// L-19 Write a review
+export default async function WriteReviewPage({ params }: PageProps<'/local/meetups/[id]/review'>) {
+  const session = await requireLocalGuide()
   const { id } = await params
 
-  return <NowUpdating title="Write a review" backHref={`/local/meetups/${id}`} />
+  return <WriteReviewScreen meetupId={id} viewerId={session.user.id} viewerRole="localGuide" />
 }

@@ -1,22 +1,27 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { BadgeCheck, Star } from 'lucide-react'
+import { BadgeCheck } from 'lucide-react'
 
 import { BadgeIcon } from '@/components/discover/badge-icon'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { RequestMeetupForm } from '@/components/discover/request-meetup-form'
 import { FlowScreen } from '@/components/layout/flow-screen'
 import { DesignImage } from '@/components/onboarding/design-image'
+import { ReviewCard } from '@/components/reviews/review-card'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
+import { formatRating } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
+import { getReviewsReceived, getReviewStats } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
 import { todayIn } from '@/lib/time-zones'
 import { requestMeetupAction } from '@/server/actions/meetups'
 
 export const metadata: Metadata = { title: 'Local profile · Local Buddies' }
+
+const REVIEWS_PREVIEW_COUNT = 3
 
 // T-13 Local profile, T-13a Confirm request (modal)
 export default async function LocalProfilePage({
@@ -25,7 +30,7 @@ export default async function LocalProfilePage({
   const session = await requireSession()
   const { userId } = await params
 
-  const [localGuide, myProfile, meetupCount] = await Promise.all([
+  const [localGuide, myProfile, meetupCount, reviewStats, reviews] = await Promise.all([
     prisma.user.findFirst({
       // Only approved, active local guides can be found and contacted.
       where: {
@@ -59,7 +64,10 @@ export default async function LocalProfilePage({
         status: 'COMPLETED',
         OR: [{ localGuideId: userId }, { travelerId: userId }]
       }
-    })
+    }),
+    // Every review this person received (as a guide or as a traveler).
+    getReviewStats(userId),
+    getReviewsReceived(userId)
   ])
   if (!localGuide) notFound()
 
@@ -70,7 +78,6 @@ export default async function LocalProfilePage({
   const defaultLanguageCode =
     languageCodes.find((code) => myProfile?.learningLanguageCodes.includes(code)) ??
     languageCodes[0]
-  const { review } = PLACEHOLDER_GUIDE
 
   return (
     <FlowScreen title={name} titleClassName="text-lg font-semibold" backHref="/traveler/discover">
@@ -88,8 +95,12 @@ export default async function LocalProfilePage({
           ) : null}
           <dl className="flex w-full pt-2">
             <div className="flex flex-1 flex-col-reverse items-center">
-              <dt className="text-xs font-medium text-muted-foreground">Rating</dt>
-              <dd className="text-xl font-bold">{PLACEHOLDER_GUIDE.rating.toFixed(1)}</dd>
+              <dt className="text-xs font-medium text-muted-foreground">
+                {reviewStats.count} {reviewStats.count === 1 ? 'review' : 'reviews'}
+              </dt>
+              <dd className="text-xl font-bold">
+                {reviewStats.average === null ? 'New' : `★ ${formatRating(reviewStats.average)}`}
+              </dd>
             </div>
             <div className="flex flex-1 flex-col-reverse items-center">
               <dt className="text-xs font-medium text-muted-foreground">Meetups</dt>
@@ -125,29 +136,21 @@ export default async function LocalProfilePage({
 
         <section className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4">
           <SectionHeader
-            title={`Reviews (${PLACEHOLDER_GUIDE.reviewCount})`}
+            title={`Reviews (${reviewStats.count})`}
             href={`/traveler/discover/${localGuide.id}/reviews`}
           />
-          <div className="flex gap-2.5">
-            <DesignImage name="traveler-avatar" size={48} className="self-start" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                {review.author} · {review.countryName}
-                <span aria-label={`${review.stars} stars`} className="flex">
-                  {Array.from({ length: review.stars }, (_, index) => (
-                    <Star
-                      key={index}
-                      aria-hidden
-                      className="size-3 fill-game-gold text-game-gold"
-                    />
-                  ))}
-                </span>
-              </p>
-              <p className="text-sm text-secondary-text">
-                {name} showed me the best local spots in town!
-              </p>
-            </div>
-          </div>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{name} has no reviews yet.</p>
+          ) : (
+            // The newest few; "See all" opens every review.
+            <ul className="grid gap-2.5">
+              {reviews.slice(0, REVIEWS_PREVIEW_COUNT).map((review) => (
+                <li key={review.id}>
+                  <ReviewCard review={review} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 

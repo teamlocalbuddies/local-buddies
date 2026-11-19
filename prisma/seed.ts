@@ -231,6 +231,28 @@ async function seedDemoData() {
         createdAt: new Date(invitedAt.getTime() + index * 10 * 60 * 1000)
       }))
     })
+
+    // Reviews: written the day after the meetup. The seed resets them, so you can test again.
+    await prisma.review.deleteMany({ where: { meetupId: demo.id } })
+    const reviewedAt = metAt ? new Date(metAt.getTime() + DAY) : invitedAt
+    const reviews = [
+      { review: demo.reviews?.byTraveler, author: 'traveler', recipient: 'localGuide' },
+      { review: demo.reviews?.byLocalGuide, author: 'localGuide', recipient: 'traveler' }
+    ] as const
+    for (const { review, author, recipient } of reviews) {
+      if (!review) continue
+      await prisma.review.create({
+        data: {
+          meetupId: demo.id,
+          authorId: userIds[demo[author]],
+          recipientId: userIds[demo[recipient]],
+          recipientRole: recipient === 'traveler' ? 'TRAVELER' : 'LOCAL_GUIDE',
+          rating: review.rating,
+          comment: review.comment ?? null,
+          createdAt: reviewedAt
+        }
+      })
+    }
   }
 }
 

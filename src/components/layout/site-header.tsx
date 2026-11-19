@@ -18,9 +18,6 @@ export async function SiteHeader() {
           </Button>
           {session ? (
             <>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/users">Users</Link>
-              </Button>
               <span className="hidden text-sm text-muted-foreground sm:inline">
                 {session.user.name}
               </span>
