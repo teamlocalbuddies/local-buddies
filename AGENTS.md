@@ -94,6 +94,7 @@ src/lib/time-zones.ts       # meetup times in the city's time zone (see Meetup l
 src/lib/meetup-emails.ts    # the emails of the meetup process
 src/lib/reviews.ts          # review rules (canWriteReview) and queries (ratings, reviews received)
 src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where to send a user)
+src/lib/constants/cookies.ts # every cookie name + shared options (logout deletes them all)
 src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
 src/emails/                 # React Email templates, one file per email

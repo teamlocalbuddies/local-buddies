@@ -1,9 +1,44 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { getSession } from '@/lib/session'
 
-export async function SiteHeader() {
+export async function SiteHeader({
+  variant = 'default'
+}: { variant?: 'default' | 'landing' } = {}) {
+  if (variant === 'landing') {
+    return (
+      <header className="border-b bg-card">
+        <a
+          href="#landing-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3 focus:text-primary"
+        >
+          Skip to content
+        </a>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
+          <Link
+            href="/"
+            aria-label="Koshy home"
+            className="flex items-center gap-2 rounded-lg text-xl font-bold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Image src="/images/landing/koshy-logo.svg" width={32} height={32} alt="" />
+            Koshy
+          </Link>
+          <nav aria-label="Account">
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto rounded-lg border-[1.5px] border-primary bg-card px-3.5 py-2 text-sm font-semibold text-primary hover:bg-primary-subtle"
+            >
+              <Link href="/login">Log in</Link>
+            </Button>
+          </nav>
+        </div>
+      </header>
+    )
+  }
+
   const session = await getSession()
 
   return (
