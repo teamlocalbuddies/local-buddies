@@ -1,4 +1,7 @@
-// Design_Koshy_v2: T-06 / L-04. Interests are UI-only until persistence is implemented.
+// Interests users pick for their profile (T-06 / L-04, C-08a). Saved as codes in
+// UserProfile.interestCodes, e.g. ["hiking", "cafes"]. Show them with getInterestLabel().
+// Adding one here is enough (it's a constant, not a table); never rename or remove a code that
+// users may have saved.
 export const INTERESTS = [
   { value: 'hiking', label: 'Hiking' },
   { value: 'history', label: 'History' },
@@ -19,6 +22,21 @@ export const INTERESTS = [
 ] as const
 
 export const INTEREST_CODES = INTERESTS.map((interest) => interest.value)
+
+export type InterestCode = (typeof INTERESTS)[number]['value']
+
+// Profiles need at least this many interests (profileSchema).
+export const MIN_INTERESTS = 3
+
+/** "street-food" → "Street food". Unknown codes are shown as they are. */
+export function getInterestLabel(code: string) {
+  return INTERESTS.find((interest) => interest.value === code)?.label ?? code
+}
+
+/** Labels for a list of codes, in the order of INTERESTS (the same order on every screen). */
+export function getInterestLabels(codes: string[]) {
+  return INTERESTS.filter(({ value }) => codes.includes(value)).map(({ label }) => label)
+}
 
 export const CHARACTERS = [
   { value: 'dog', label: 'Dog' },

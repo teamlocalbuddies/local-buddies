@@ -26,6 +26,7 @@ export async function MyProfile({ userId, localGuideStatus, onboarding = false }
         nationalityCode: true,
         nativeLanguageCodes: true,
         learningLanguageCodes: true,
+        interestCodes: true,
         bio: true,
         locationId: true
       }
@@ -62,6 +63,7 @@ export async function MyProfile({ userId, localGuideStatus, onboarding = false }
           nationalityCode: profile?.nationalityCode ?? '',
           nativeLanguageCodes: profile?.nativeLanguageCodes ?? [],
           learningLanguageCodes: profile?.learningLanguageCodes ?? [],
+          interestCodes: profile?.interestCodes ?? [],
           bio: profile?.bio ?? '',
           locationId: profile?.locationId ?? '',
           dateOfBirth: ''

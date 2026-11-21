@@ -7,6 +7,7 @@ import { DatePicker } from '@/components/form/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { INTERESTS, MIN_INTERESTS } from '@/lib/constants/profile-options'
 import { BIO_MAX_LENGTH, DISPLAY_NAME_MAX_LENGTH } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
 
@@ -126,19 +127,27 @@ export function ProfileForm({
         </div>
       ) : null}
 
-      <LanguageCheckboxes
+      <CheckboxList
         name="nativeLanguageCodes"
         legend="Native languages"
-        languages={languages}
+        options={languages}
         selected={values.nativeLanguageCodes}
         errors={errors?.nativeLanguageCodes}
       />
-      <LanguageCheckboxes
+      <CheckboxList
         name="learningLanguageCodes"
         legend="Languages I'm learning"
-        languages={languages}
+        options={languages}
         selected={values.learningLanguageCodes}
         errors={errors?.learningLanguageCodes}
+      />
+
+      <CheckboxList
+        name="interestCodes"
+        legend={`Interests (at least ${MIN_INTERESTS})`}
+        options={INTERESTS.map(({ value, label }) => ({ code: value, name: label }))}
+        selected={values.interestCodes}
+        errors={errors?.interestCodes}
       />
 
       {state.saved ? (
@@ -153,35 +162,29 @@ export function ProfileForm({
   )
 }
 
-type LanguageCheckboxesProps = {
-  name: 'nativeLanguageCodes' | 'learningLanguageCodes'
+type CheckboxListProps = {
+  name: 'nativeLanguageCodes' | 'learningLanguageCodes' | 'interestCodes'
   legend: string
-  languages: Option[]
+  options: Option[]
   selected: string[]
   errors?: string[]
 }
 
-// Every language as a checkbox, in a scrollable box. Checked boxes are sent as a list.
-function LanguageCheckboxes({
-  name,
-  legend,
-  languages,
-  selected,
-  errors
-}: LanguageCheckboxesProps) {
+// Every option as a checkbox, in a scrollable box. Checked boxes are sent as a list.
+function CheckboxList({ name, legend, options, selected, errors }: CheckboxListProps) {
   return (
     <fieldset className="grid gap-1.5">
       <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
       <div className="grid max-h-48 grid-cols-2 gap-x-3 gap-y-1 overflow-y-auto rounded-md border p-3">
-        {languages.map((language) => (
-          <label key={language.code} className="flex items-center gap-2 text-sm">
+        {options.map((option) => (
+          <label key={option.code} className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               name={name}
-              value={language.code}
-              defaultChecked={selected.includes(language.code)}
+              value={option.code}
+              defaultChecked={selected.includes(option.code)}
             />
-            {language.name}
+            {option.name}
           </label>
         ))}
       </div>

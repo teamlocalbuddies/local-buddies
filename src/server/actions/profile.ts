@@ -16,6 +16,7 @@ export type ProfileFormState = {
     nationalityCode: string
     nativeLanguageCodes: string[]
     learningLanguageCodes: string[]
+    interestCodes: string[]
     bio: string
     locationId: string
     dateOfBirth: string

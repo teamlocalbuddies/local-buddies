@@ -144,6 +144,9 @@ model UserProfile {
   // A language can't be in both lists (checked with Zod in Server Actions).
   nativeLanguageCodes   String[]
   learningLanguageCodes String[]
+  // What the user likes, e.g. ["hiking", "cafes"]: codes from INTERESTS in
+  // src/lib/constants/profile-options.ts. At least 3 (checked with Zod in Server Actions).
+  interestCodes         String[]  @default([])
   // Where the user is based. Required for local guides (travelers discover guides by location),
   // optional for travelers, whose home may not be a supported location. Checked in Server Actions.
   locationId            String?

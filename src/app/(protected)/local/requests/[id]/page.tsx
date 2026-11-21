@@ -3,13 +3,14 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { BadgeCheck, CalendarDays, Languages, MessageCircle, Star } from 'lucide-react'
 
-import { LanguageChips } from '@/components/discover/profile-chips'
+import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { InfoRow } from '@/components/meetups/info-row'
 import { DesignImage } from '@/components/onboarding/design-image'
 import { DeclineRequestSheet } from '@/components/requests/decline-request-sheet'
 import { Button } from '@/components/ui/button'
 import { getLanguageName } from '@/lib/constants/languages'
+import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatRating, formatTravelerOrigin } from '@/lib/format'
@@ -76,6 +77,12 @@ export default async function RequestDetailPage({
             nativeLanguages={(traveler.profile?.nativeLanguageCodes ?? []).map(getLanguageName)}
             learningLanguages={(traveler.profile?.learningLanguageCodes ?? []).map(getLanguageName)}
           />
+          {traveler.profile?.interestCodes.length ? (
+            <>
+              <h2 className="text-sm font-semibold text-muted-foreground">Interests</h2>
+              <InterestChips interests={getInterestLabels(traveler.profile.interestCodes)} />
+            </>
+          ) : null}
         </section>
 
         <section className="grid gap-3 rounded-2xl border bg-card p-4 text-sm">

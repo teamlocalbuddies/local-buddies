@@ -10,6 +10,7 @@ import { FlowScreen } from '@/components/layout/flow-screen'
 import { DesignImage } from '@/components/onboarding/design-image'
 import { ReviewCard } from '@/components/reviews/review-card'
 import { getLanguageName } from '@/lib/constants/languages'
+import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatRating } from '@/lib/format'
@@ -48,6 +49,7 @@ export default async function LocalProfilePage({
             displayName: true,
             bio: true,
             nativeLanguageCodes: true,
+            interestCodes: true,
             learningLanguageCodes: true,
             location: { select: { name: true, timeZone: true } }
           }
@@ -116,7 +118,7 @@ export default async function LocalProfilePage({
             learningLanguages={(profile?.learningLanguageCodes ?? []).map(getLanguageName)}
           />
           <h2 className="text-sm font-semibold text-muted-foreground">Interests</h2>
-          <InterestChips interests={PLACEHOLDER_GUIDE.interests} />
+          <InterestChips interests={getInterestLabels(profile?.interestCodes ?? [])} />
           {profile?.bio ? (
             <>
               <h2 className="text-sm font-semibold text-muted-foreground">About</h2>

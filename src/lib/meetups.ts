@@ -22,6 +22,7 @@ const personSelect = {
       nationalityCode: true,
       nativeLanguageCodes: true,
       learningLanguageCodes: true,
+      interestCodes: true,
       bio: true
     }
   }

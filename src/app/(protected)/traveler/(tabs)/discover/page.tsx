@@ -5,6 +5,7 @@ import { LocationPicker } from '@/components/discover/location-picker'
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
+import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDiscoverLocation } from '@/lib/discover'
 import { getDisplayName } from '@/lib/display-name'
@@ -57,6 +58,7 @@ export default async function DiscoverPage() {
         select: {
           displayName: true,
           nativeLanguageCodes: true,
+          interestCodes: true,
           learningLanguageCodes: true
         }
       }
@@ -142,7 +144,7 @@ export default async function DiscoverPage() {
                     learningLanguages={(guide.profile?.learningLanguageCodes ?? []).map(
                       getLanguageName
                     )}
-                    interests={PLACEHOLDER_GUIDE.interests}
+                    interests={getInterestLabels(guide.profile?.interestCodes ?? [])}
                   />
                 </li>
               ))}

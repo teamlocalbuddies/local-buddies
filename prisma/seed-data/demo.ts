@@ -1,5 +1,6 @@
 import type { CountryCode } from '../../src/lib/constants/countries'
 import type { LanguageCode } from '../../src/lib/constants/languages'
+import type { InterestCode } from '../../src/lib/constants/profile-options'
 import type { LocalGuideStatus, MeetupStatus } from '../../src/generated/prisma/client'
 
 // Fake users and meetups so the team can click through the app locally.
@@ -21,6 +22,8 @@ export type DemoUser = {
     dateOfBirth: string
     nativeLanguageCodes: LanguageCode[]
     learningLanguageCodes: LanguageCode[]
+    // At least 3, like real profiles (MIN_INTERESTS).
+    interestCodes: InterestCode[]
     // Name of a location from locations.ts. Required for local guides.
     locationName?: string
   }
@@ -38,6 +41,7 @@ export const DEMO_USERS = {
       dateOfBirth: '1995-04-12',
       nativeLanguageCodes: ['en', 'fr'],
       learningLanguageCodes: ['ja'],
+      interestCodes: ['hiking', 'cafes', 'food', 'nature'],
       locationName: 'Vancouver'
     }
   },
@@ -51,6 +55,7 @@ export const DEMO_USERS = {
       dateOfBirth: '1992-09-30',
       nativeLanguageCodes: ['fr', 'en'],
       learningLanguageCodes: ['pt', 'es'],
+      interestCodes: ['food', 'music', 'gaming', 'history'],
       locationName: 'Toronto'
     }
   },
@@ -64,6 +69,7 @@ export const DEMO_USERS = {
       dateOfBirth: '1998-01-21',
       nativeLanguageCodes: ['en', 'hi'],
       learningLanguageCodes: ['ko'],
+      interestCodes: ['cafes', 'street-food', 'anime', 'photography'],
       locationName: 'Vancouver'
     }
   },
@@ -78,6 +84,7 @@ export const DEMO_USERS = {
       dateOfBirth: '1999-07-19',
       nativeLanguageCodes: ['en'],
       learningLanguageCodes: ['es'],
+      interestCodes: ['cafes', 'history', 'music'],
       locationName: 'Vancouver'
     }
   },
@@ -93,6 +100,7 @@ export const DEMO_USERS = {
       dateOfBirth: '1997-12-02',
       nativeLanguageCodes: ['en', 'zh'],
       learningLanguageCodes: ['fr'],
+      interestCodes: ['art', 'shopping', 'vintage'],
       locationName: 'Toronto'
     }
   },
@@ -106,7 +114,8 @@ export const DEMO_USERS = {
       bio: 'Studying English in Canada for six months. I play guitar and take too many photos.',
       dateOfBirth: '2000-06-05',
       nativeLanguageCodes: ['ja'],
-      learningLanguageCodes: ['en']
+      learningLanguageCodes: ['en'],
+      interestCodes: ['music', 'photography', 'food', 'anime']
     }
   },
   bruno: {
@@ -118,7 +127,8 @@ export const DEMO_USERS = {
       bio: 'Backpacking through Canada. Football, photography and trying every local beer.',
       dateOfBirth: '1996-11-17',
       nativeLanguageCodes: ['pt'],
-      learningLanguageCodes: ['en', 'fr']
+      learningLanguageCodes: ['en', 'fr'],
+      interestCodes: ['sports', 'photography', 'nightlife', 'food']
     }
   },
   sofia: {
@@ -130,7 +140,8 @@ export const DEMO_USERS = {
       bio: 'Architect on a working holiday. Ask me about tacos and modern buildings.',
       dateOfBirth: '1994-03-08',
       nativeLanguageCodes: ['es'],
-      learningLanguageCodes: ['en']
+      learningLanguageCodes: ['en'],
+      interestCodes: ['art', 'history', 'street-food', 'shopping']
     }
   }
 } satisfies Record<string, DemoUser>

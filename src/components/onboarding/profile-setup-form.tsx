@@ -16,10 +16,10 @@ import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/form/date-picker'
 import { Label } from '@/components/ui/label'
 import type { Mode } from '@/lib/constants/modes'
-import { AREAS_BY_CITY, INTERESTS } from '@/lib/constants/profile-options'
+import { AREAS_BY_CITY, INTERESTS, MIN_INTERESTS } from '@/lib/constants/profile-options'
 import type { LocationOption, ProfileDraft, ProfileOptions } from '@/lib/types/onboarding'
 import { birthDateSchema } from '@/lib/validations/onboarding'
-import { BIO_MAX_LENGTH, profileSchema } from '@/lib/validations/profile'
+import { BIO_MAX_LENGTH, interestCodesSchema, profileSchema } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
 
 import { cn } from '@/lib/utils'
@@ -81,6 +81,8 @@ export function ProfileSetupForm({
     const errors: ProfileFormState['fieldErrors'] = parsed.success
       ? {}
       : z.flattenError(parsed.error).fieldErrors
+    // Interests have their own step (checked there), after this one.
+    delete errors.interestCodes
     if (!birthDateSchema.safeParse(draft.dateOfBirth).success)
       errors.dateOfBirth = ['Enter your date of birth in the past.']
     return Object.keys(errors).length ? errors : undefined
@@ -104,10 +106,9 @@ export function ProfileSetupForm({
       return {}
     }
     if (step === 'interests') {
-      // Interests are optional for now: they aren't saved anywhere yet (UI only). To require at
-      // least 3 again, import interestsSchema from '@/lib/validations/onboarding' and uncomment:
-      // const parsed = interestsSchema.safeParse(draft)
-      // if (!parsed.success) return { interestError: 'Choose at least 3 interests.' }
+      // At least MIN_INTERESTS (the server checks it again when the profile is saved).
+      const parsed = interestCodesSchema.safeParse(draft.interestCodes)
+      if (!parsed.success) return { interestError: parsed.error.issues[0].message }
       setStep(local ? 'summary' : 'avatar')
       return {}
     }
@@ -118,8 +119,13 @@ export function ProfileSetupForm({
       data.set(key, draft[key])
     draft.nativeLanguageCodes.forEach((code) => data.append('nativeLanguageCodes', code))
     draft.learningLanguageCodes.forEach((code) => data.append('learningLanguageCodes', code))
+    draft.interestCodes.forEach((code) => data.append('interestCodes', code))
     if (local) data.set('locationId', draft.locationId)
     const next = await action(previous, data)
+    if (next.fieldErrors?.interestCodes) {
+      setStep('interests')
+      return { ...next, interestError: next.fieldErrors.interestCodes[0] }
+    }
     if (next.fieldErrors) setStep(next.fieldErrors.locationId && local ? 'area' : 'details')
     return next
   }, {})
@@ -350,8 +356,8 @@ export function ProfileSetupForm({
                     {local ? 'What do you love to share?' : 'What are you into?'}
                   </h1>
                   <p className="text-base text-secondary-text">
-                    Pick a few. They show on your profile so {local ? 'travelers' : 'locals'} can
-                    see what you have in common.
+                    Pick at least {MIN_INTERESTS}. They show on your profile so{' '}
+                    {local ? 'travelers' : 'locals'} can see what you have in common.
                   </p>
                   <ChoiceChips
                     label="Interests"

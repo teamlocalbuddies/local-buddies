@@ -240,7 +240,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
-| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, location |
+| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, interest codes, location |
 | `Meetup`                    | Request from a traveler to a local guide in a `Location` (city), to practice one language: available days, open time proposal, agreed time + meeting point |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
@@ -306,9 +306,18 @@ yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`), where they se
 that sets `localGuideStatus: 'APPROVED'` for the user, so the team can skip the admin review
 while developing. Remove it when it's no longer needed.
 
-**UI-only onboarding data:** interests, areas, profile photo and avatar character are kept only in
-the onboarding form's state. They are **not saved** (no columns or actions yet) and interests are
-optional. Add schema fields and Server Actions before showing them anywhere else.
+**Interests** are a constant, not a table: `INTERESTS` in `src/lib/constants/profile-options.ts`
+(code + label, e.g. `{ value: 'street-food', label: 'Street food' }`). Profiles store the codes in
+`UserProfile.interestCodes`. Every profile needs **at least 3** (`MIN_INTERESTS`, checked by
+`interestCodesSchema` in `profileSchema`, so every profile form must send `interestCodes`, one
+value per selected interest, like the language lists). Show them with `getInterestLabels(codes)`
+(same order everywhere). They show on the onboarding interests step, My profile, Discover cards,
+the guide's profile (`/traveler/discover/[userId]`) and the request detail (`/local/requests/[id]`).
+To add an interest, add it to `INTERESTS`; never rename or remove a code users may have saved.
+
+**UI-only onboarding data:** areas, profile photo and avatar character are kept only in the
+onboarding form's state. They are **not saved** (no columns or actions yet). Add schema fields and
+Server Actions before showing them anywhere else.
 
 **Meetup lifecycle** (`MeetupStatus`):
 

@@ -2,9 +2,17 @@ import { z } from 'zod'
 
 import { COUNTRY_CODES } from '@/lib/constants/countries'
 import { LANGUAGE_CODES } from '@/lib/constants/languages'
+import { INTEREST_CODES, MIN_INTERESTS } from '@/lib/constants/profile-options'
 
 export const DISPLAY_NAME_MAX_LENGTH = 50
 export const BIO_MAX_LENGTH = 500
+
+// Codes from INTERESTS, at least MIN_INTERESTS; duplicates are dropped. Also used on its own by
+// the onboarding form's interests step.
+export const interestCodesSchema = z
+  .array(z.enum(INTEREST_CODES, 'Choose interests from the list'))
+  .transform((codes) => [...new Set(codes)])
+  .refine((codes) => codes.length >= MIN_INTERESTS, `Choose at least ${MIN_INTERESTS} interests`)
 
 // "My profile" form (/traveler/profile and /local/profile).
 export const profileSchema = z
@@ -19,6 +27,7 @@ export const profileSchema = z
       .array(z.enum(LANGUAGE_CODES))
       .min(1, 'Choose at least one native language'),
     learningLanguageCodes: z.array(z.enum(LANGUAGE_CODES)),
+    interestCodes: interestCodesSchema,
     // Optional. An empty box is saved as null.
     bio: z
       .string()

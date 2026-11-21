@@ -30,6 +30,7 @@ export async function saveProfileFromForm({
     nationalityCode: String(formData.get('nationalityCode') ?? ''),
     nativeLanguageCodes: formData.getAll('nativeLanguageCodes').map(String),
     learningLanguageCodes: formData.getAll('learningLanguageCodes').map(String),
+    interestCodes: formData.getAll('interestCodes').map(String),
     bio: String(formData.get('bio') ?? ''),
     locationId: String(formData.get('locationId') ?? ''),
     dateOfBirth: String(formData.get('dateOfBirth') ?? '')
