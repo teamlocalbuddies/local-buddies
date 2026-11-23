@@ -165,8 +165,8 @@ src/app/                pages (App Router); (folders) in parentheses don't appea
   (public)/             pages anyone can see: / and /about
   (auth)/               /login, /signup, /verify-email, /forgot-password, /reset-password
   (protected)/          pages that need a logged-in user:
-                        /onboarding, /traveler, /local, /profile, /badges, /avatar, /users
-  admin/                /admin/login (public) and admin/(dashboard)/ (sidebar screens)
+                        /onboarding, /traveler, /local, /profile, /badges, /avatar
+  admin/                admin/(dashboard)/: sidebar screens, admins only (home: /admin/users)
   api/auth/[...all]/    Better Auth endpoints
   api/me/               example of a protected API route
 src/components/ui/      shadcn components (add more: npx shadcn@latest add <name>)

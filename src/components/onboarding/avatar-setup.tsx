@@ -77,7 +77,7 @@ export function AvatarSetup({
         <StepProgress step={3} />
         {step === 'intro' ? (
           <div className="flex flex-col items-center gap-3">
-            <DesignImage name="koshy" size={120} />
+            <DesignImage name="mascot" size={120} />
             <Card className="rounded-2xl border border-border p-4 text-center ring-0">
               <h1 className="text-base font-normal">
                 Pick a travel buddy! Your avatar shows up on your profile, in Discover and in chats.

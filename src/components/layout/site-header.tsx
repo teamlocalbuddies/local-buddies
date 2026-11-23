@@ -19,11 +19,11 @@ export async function SiteHeader({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
           <Link
             href="/"
-            aria-label="Koshy home"
+            aria-label="Local Buddies home"
             className="flex items-center gap-2 rounded-lg text-xl font-bold text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <Image src="/images/landing/koshy-logo.svg" width={32} height={32} alt="" />
-            Koshy
+            <Image src="/images/landing/logo.svg" width={32} height={32} alt="" />
+            Local Buddies
           </Link>
           <nav aria-label="Account">
             <Button

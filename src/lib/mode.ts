@@ -32,7 +32,7 @@ export async function hasProfile(userId: string): Promise<boolean> {
 
 /**
  * Where to send a logged-in user (after login, or when they open an auth page):
- * - admins → /admin
+ * - admins → /admin/users
  * - no profile yet → /onboarding/mode (first time only: pick a mode, then fill in the profile)
  * - profile + mode cookie → that mode's home
  * - profile but no cookie (new device, cookie expired) → /traveler/discover
@@ -46,7 +46,8 @@ export async function getHomePath(userId: string): Promise<string> {
       select: { role: true, profile: { select: { id: true } } }
     })
   ])
-  if (user?.role === 'ADMIN') return '/admin'
+  // Admins land on the Users page (the admin home, with the summary cards).
+  if (user?.role === 'ADMIN') return '/admin/users'
   if (!user?.profile) return '/onboarding/mode'
   return MODE_HOME_PATHS[mode ?? 'traveler']
 }

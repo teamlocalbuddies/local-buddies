@@ -4,7 +4,7 @@ import { LandingPage } from '@/components/landing/landing-page'
 import { SiteHeader } from '@/components/layout/site-header'
 
 export const metadata: Metadata = {
-  title: 'Koshy · Meet locals who share your interests',
+  title: 'Local Buddies · Meet locals who share your interests',
   description:
     'Find verified locals at your destination, swap languages and discover places only locals know.'
 }

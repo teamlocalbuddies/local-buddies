@@ -1,15 +1,18 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useRef, useState } from 'react'
 
+import { AdminConfirmDialog } from '@/components/admin/admin-confirm-dialog'
 import { FieldError } from '@/components/admin/field-error'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ID_REJECTION_REASONS } from '@/lib/constants/id-review'
 import { REJECTION_REASON_MAX_LENGTH, type RejectLocalGuideInput } from '@/lib/validations/admin'
 import type { AdminFormState } from '@/server/actions/admin'
 
 type RejectLocalGuideFormProps = {
+  name: string
   // rejectLocalGuideAction with the user id already bound.
   action: (
     prev: AdminFormState<RejectLocalGuideInput>,
@@ -17,22 +20,117 @@ type RejectLocalGuideFormProps = {
   ) => Promise<AdminFormState<RejectLocalGuideInput>>
 }
 
-export function RejectLocalGuideForm({ action }: RejectLocalGuideFormProps) {
-  const [state, formAction, pending] = useActionState(action, {})
+export function RejectLocalGuideForm({ action, name }: RejectLocalGuideFormProps) {
+  const [open, setOpen] = useState(false)
+  const [choice, setChoice] = useState('')
+  const [otherReason, setOtherReason] = useState('')
+  const [validationError, setValidationError] = useState<string>()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const reason = choice === 'other' ? otherReason.trim() : choice
+  const [state, formAction, pending] = useActionState<
+    AdminFormState<RejectLocalGuideInput>,
+    FormData
+  >(async (previous, formData) => {
+    try {
+      const result = await action(previous, formData)
+      if (result.saved) setOpen(false)
+      return result
+    } catch {
+      return { error: 'The application could not be rejected. Please try again.' }
+    }
+  }, {})
+  const errors = validationError ? [validationError] : state.fieldErrors?.reason
 
   return (
-    <form action={formAction} className="grid gap-2" noValidate>
-      <Label htmlFor="reason">Reject with a reason (the user will see it)</Label>
-      <Textarea id="reason" name="reason" rows={3} maxLength={REJECTION_REASON_MAX_LENGTH} />
-      <FieldError errors={state.fieldErrors?.reason} />
-      <Button
-        type="submit"
+    <>
+      {/* Stacked: it sits in the right ("Reject") half of the Decision section. */}
+      <div className="grid gap-3">
+        <div className="grid gap-2">
+          <Label htmlFor="rejection-reason" className="text-sm font-semibold">
+            Reason (the user will see it)
+          </Label>
+          <select
+            id="rejection-reason"
+            value={choice}
+            onChange={(event) => {
+              setChoice(event.target.value)
+              setValidationError(undefined)
+            }}
+            aria-invalid={errors?.length ? true : undefined}
+            aria-describedby={errors?.length ? 'rejection-reason-error' : undefined}
+            className="h-12 w-full rounded-xl border border-input bg-card px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={pending}
+          >
+            <option value="">Choose a reason</option>
+            {ID_REJECTION_REASONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+            <option value="other">Other reason</option>
+          </select>
+        </div>
+        {choice === 'other' ? (
+          <div className="grid gap-2">
+            <Label htmlFor="other-rejection-reason">Tell the user why</Label>
+            <Textarea
+              id="other-rejection-reason"
+              value={otherReason}
+              onChange={(event) => {
+                setOtherReason(event.target.value)
+                setValidationError(undefined)
+              }}
+              maxLength={REJECTION_REASON_MAX_LENGTH}
+              rows={3}
+              aria-describedby={errors?.length ? 'rejection-reason-error' : undefined}
+              aria-invalid={errors?.length ? true : undefined}
+              className="rounded-xl"
+            />
+          </div>
+        ) : null}
+        {errors?.length ? (
+          <div id="rejection-reason-error">
+            <FieldError errors={errors} />
+          </div>
+        ) : null}
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="destructive"
+          className="h-11 w-full rounded-xl text-base font-bold"
+          disabled={pending}
+          onClick={() => {
+            if (!reason) {
+              setValidationError('Choose a reason or enter your own.')
+              return
+            }
+            setValidationError(undefined)
+            setOpen(true)
+          }}
+        >
+          Reject
+        </Button>
+      </div>
+      <AdminConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Reject ${name}'s ID?`}
+        description={
+          <>
+            Reason: {reason}
+            <br />
+            {name} will get an email with the reason and can submit their details again.
+          </>
+        }
+        confirmLabel="Reject"
         variant="destructive"
-        className="justify-self-start"
-        isLoading={pending}
+        action={formAction}
+        pending={pending}
+        error={state.error ?? state.fieldErrors?.reason?.[0]}
+        triggerRef={triggerRef}
       >
-        Reject
-      </Button>
-    </form>
+        <input type="hidden" name="reason" value={reason} />
+      </AdminConfirmDialog>
+    </>
   )
 }

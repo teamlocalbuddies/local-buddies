@@ -1,81 +1,178 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
+import { z } from 'zod'
 
-import type { LocalGuideStatus } from '@/generated/prisma/client'
+import { AdminStatusBadge } from '@/components/admin/admin-status-badge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table'
+import { getCountryName } from '@/lib/constants/countries'
+import { getUserMode, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'ID reviews · Local Buddies' }
 
-const SECTIONS: { status: LocalGuideStatus; title: string; emptyText: string }[] = [
-  { status: 'PENDING', title: 'Waiting for review', emptyText: 'Nobody is waiting.' },
-  { status: 'APPROVED', title: 'Approved', emptyText: 'No approved local guides yet.' },
-  { status: 'REJECTED', title: 'Rejected', emptyText: 'No rejected applications.' }
-]
+const reviewStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']).catch('PENDING')
+const REVIEW_TABS = [
+  { status: 'PENDING', label: 'Pending', emptyText: 'No IDs waiting for review.' },
+  { status: 'APPROVED', label: 'Approved', emptyText: 'No approved applications yet.' },
+  { status: 'REJECTED', label: 'Rejected', emptyText: 'No rejected applications.' }
+] as const
 
-// A-01 ID review queue
-// Local guide applications by status. There's no ID document check yet: admins approve or reject
-// on each application's page (/admin/id-reviews/[id]).
-export default async function IdReviewsPage() {
+export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/id-reviews'>) {
   await requireAdmin()
-
-  const users = await prisma.user.findMany({
-    where: { localGuideStatus: { in: ['PENDING', 'APPROVED', 'REJECTED'] } },
-    // Oldest applications first, so they get reviewed first.
-    orderBy: { updatedAt: 'asc' },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      localGuideStatus: true,
-      localGuideReviewedAt: true,
-      localGuideRejectionReason: true,
-      profile: { select: { displayName: true, location: { select: { name: true } } } }
-    }
-  })
+  const status = reviewStatusSchema.parse((await searchParams).status)
+  const [users, totals] = await Promise.all([
+    prisma.user.findMany({
+      where: { localGuideStatus: status },
+      // Preserve the backend's oldest-first review order.
+      orderBy: { updatedAt: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        localGuideStatus: true,
+        profile: { select: { displayName: true } },
+        idVerification: {
+          select: { nationalityCode: true, idType: true, submittedAt: true }
+        }
+      }
+    }),
+    prisma.user.groupBy({ by: ['localGuideStatus'], _count: { _all: true } })
+  ])
+  const selectedTab = REVIEW_TABS.find((tab) => tab.status === status) ?? REVIEW_TABS[0]
 
   return (
     <>
-      <h1 className="text-2xl font-bold">ID reviews</h1>
-      {SECTIONS.map((section) => {
-        const sectionUsers = users.filter((user) => user.localGuideStatus === section.status)
-        return (
-          <section key={section.status} className="grid gap-3">
-            <h2 className="text-xl font-bold">
-              {section.title} ({sectionUsers.length})
-            </h2>
-            {sectionUsers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{section.emptyText}</p>
-            ) : (
-              <ul className="grid gap-2">
-                {sectionUsers.map((user) => (
-                  <li key={user.id}>
+      <header className="grid gap-1">
+        <h1 className="text-2xl font-bold">ID reviews</h1>
+        <p className="text-sm font-normal text-secondary-text">
+          Check each application and approve or reject it.
+        </p>
+      </header>
+
+      <nav aria-label="ID review status" className="flex w-fit gap-1 rounded-xl bg-muted p-1">
+        {REVIEW_TABS.map((tab) => {
+          const count =
+            totals.find((group) => group.localGuideStatus === tab.status)?._count._all ?? 0
+          return (
+            <Link
+              key={tab.status}
+              href={`/admin/id-reviews?status=${tab.status}`}
+              aria-current={status === tab.status ? 'page' : undefined}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-sm font-semibold text-secondary-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                status === tab.status && 'bg-card text-foreground shadow-sm'
+              )}
+            >
+              {tab.label} {count}
+            </Link>
+          )
+        })}
+      </nav>
+
+      <div className="overflow-hidden rounded-2xl border bg-card">
+        <Table>
+          <caption className="sr-only">{selectedTab.label} local guide applications</caption>
+          <TableHeader className="bg-background">
+            <TableRow className="hover:bg-transparent">
+              {['Name', 'Mode', 'Nationality', 'ID type', 'Submitted', 'Status'].map((label) => (
+                <TableHead
+                  key={label}
+                  className="px-5 py-3 text-xs font-medium text-muted-foreground"
+                >
+                  {label}
+                </TableHead>
+              ))}
+              <TableHead className="px-5">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.length ? (
+              users.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="px-5 py-3.5">
                     <Link
                       href={`/admin/id-reviews/${user.id}`}
-                      className="grid gap-1 rounded-xl border bg-card p-4 hover:bg-muted"
+                      className="flex w-fit items-center gap-2.5 rounded-sm text-base font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="text-lg font-semibold">{getDisplayName(user)}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {user.email} · {user.profile?.location?.name ?? 'No location'}
-                      </span>
-                      {user.localGuideReviewedAt ? (
-                        <span className="text-xs font-medium text-muted-foreground">
-                          Reviewed {formatDateTime(user.localGuideReviewedAt)}
-                        </span>
-                      ) : null}
-                      {user.localGuideRejectionReason ? (
-                        <span className="text-sm">Reason: {user.localGuideRejectionReason}</span>
-                      ) : null}
+                      <Image
+                        src="/images/admin/avatar-placeholder.svg"
+                        alt=""
+                        width={32}
+                        height={32}
+                      />
+                      {getDisplayName(user)}
                     </Link>
-                  </li>
-                ))}
-              </ul>
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5">
+                    <span className="inline-flex rounded-full border px-2 py-0.5 text-xs font-medium">
+                      {USER_MODE_LABELS[getUserMode(user.localGuideStatus)]}
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5 text-sm font-normal">
+                    {user.idVerification
+                      ? getCountryName(user.idVerification.nationalityCode)
+                      : '—'}
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5 text-sm font-normal">
+                    {user.idVerification?.idType ?? '—'}
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5 text-sm font-normal text-secondary-text">
+                    {user.idVerification ? (
+                      <time dateTime={user.idVerification.submittedAt.toISOString()}>
+                        {formatDateTime(user.idVerification.submittedAt)}
+                      </time>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5">
+                    <AdminStatusBadge status={user.localGuideStatus} />
+                  </TableCell>
+                  <TableCell className="px-5 py-3.5 text-right">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="h-9.5 rounded-[10px] text-sm font-semibold"
+                    >
+                      <Link
+                        href={`/admin/id-reviews/${user.id}`}
+                        aria-label={`Review ${getDisplayName(user)}'s application`}
+                      >
+                        Review
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={7} className="h-48 px-5 text-center">
+                  <p className="text-base font-semibold">{selectedTab.emptyText}</p>
+                  <p className="mt-1 text-sm font-normal text-secondary-text">
+                    {status === 'PENDING'
+                      ? 'New applications will appear here.'
+                      : 'Choose another status to see other applications.'}
+                  </p>
+                </TableCell>
+              </TableRow>
             )}
-          </section>
-        )
-      })}
+          </TableBody>
+        </Table>
+      </div>
     </>
   )
 }

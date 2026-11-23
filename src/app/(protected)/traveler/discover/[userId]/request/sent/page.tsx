@@ -45,7 +45,7 @@ export default async function RequestSentPage({
     <div className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center gap-3.5 px-4 pt-12 pb-4 text-center">
         <div className="flex size-44 items-center justify-center rounded-full bg-cta-subtle">
-          <DesignImage name="koshy" size={130} />
+          <DesignImage name="mascot" size={130} />
         </div>
         <h1 className="text-3xl font-extrabold">Request sent!</h1>
         <p className="text-base text-secondary-text">

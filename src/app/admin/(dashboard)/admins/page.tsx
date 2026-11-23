@@ -1,8 +1,18 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { MakeAdminForm } from '@/components/admin/make-admin-form'
-import { Button } from '@/components/ui/button'
+import { AdminActionButton } from '@/components/admin/admin-action-button'
+import { Card } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
@@ -22,34 +32,72 @@ export default async function AdminAdminsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Admins</h1>
-      <section className="rounded-xl border bg-card p-4">
+      <header className="grid gap-1">
+        <h1 className="text-2xl font-bold">Admins</h1>
+        <p className="text-sm font-normal text-secondary-text">
+          Manage who can review applications and access the admin tools.
+        </p>
+      </header>
+      <Card className="grid gap-4 rounded-2xl border p-6 ring-0">
+        <div className="grid gap-1">
+          <h2 className="text-lg font-semibold">Grant admin access</h2>
+          <p className="text-sm font-normal text-secondary-text">
+            Enter the email of an existing account to make them an admin.
+          </p>
+        </div>
         <MakeAdminForm />
-      </section>
-      <ul className="grid gap-2">
-        {admins.map((admin) => (
-          <li
-            key={admin.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-4"
-          >
-            <span className="grid">
-              <Link href={`/admin/users/${admin.id}`} className="font-semibold hover:underline">
-                {getDisplayName(admin)}
-              </Link>
-              <span className="text-sm text-muted-foreground">{admin.email}</span>
-            </span>
-            {admin.id === session.user.id ? (
-              <span className="text-sm text-muted-foreground">You</span>
-            ) : (
-              <form action={setUserRoleAction.bind(null, admin.id, 'USER')}>
-                <Button type="submit" variant="outline" size="sm">
-                  Remove admin access
-                </Button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
+      </Card>
+      <div className="overflow-hidden rounded-2xl border bg-card">
+        <Table>
+          <caption className="sr-only">{admins.length} administrators</caption>
+          <TableHeader className="bg-background [&_th]:px-5 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead className="text-right">Access</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="[&_td]:px-5 [&_td]:py-4">
+            {admins.map((admin) => (
+              <TableRow key={admin.id}>
+                <TableCell>
+                  <Link
+                    href={`/admin/users/${admin.id}`}
+                    className="flex w-fit items-center gap-2.5 rounded-sm text-base font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Image
+                      src="/images/admin/avatar-placeholder.svg"
+                      alt=""
+                      width={32}
+                      height={32}
+                    />
+                    {getDisplayName(admin)}
+                  </Link>
+                </TableCell>
+                <TableCell className="text-sm font-normal text-secondary-text">
+                  {admin.email}
+                </TableCell>
+                <TableCell className="text-right">
+                  {admin.id === session.user.id ? (
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                      You
+                    </span>
+                  ) : (
+                    <AdminActionButton
+                      action={setUserRoleAction.bind(null, admin.id, 'USER')}
+                      label="Remove admin access"
+                      title={`Remove admin access for ${getDisplayName(admin)}?`}
+                      description={`${getDisplayName(admin)} will no longer be able to access the admin tools.`}
+                      variant="destructive"
+                      className="h-10 rounded-xl px-4 text-sm font-semibold"
+                    />
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </>
   )
 }

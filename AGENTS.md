@@ -73,9 +73,9 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
     onboarding/                   # first-time setup: mode, avatar, ID, profile (no tab bar)
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, badges, avatar  # screens shared by both modes
-  admin/login                   # admin log in (public; admins land on /admin after any login)
-  admin/(dashboard)/            # admin screens, admins only (requireAdmin()): dashboard,
-                                # id-reviews(/[id]), users(/[id]), admins
+  admin/(dashboard)/            # admin screens, admins only (requireAdmin()): users(/[id])
+                                # (the admin home, with summary cards), id-reviews(/[id]),
+                                # admins. /admin redirects to /admin/users.
   (public)/not-authorized       # where requireAdmin() sends non-admins
   (public)/account-suspended    # where requireSession() sends SUSPENDED users
   api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
@@ -193,7 +193,7 @@ Every page lives in exactly one route group. Copy the closest existing example.
 `await requireLocalGuide()` instead of `requireSession()`. It sends users who aren't approved
 (`localGuideStatus` isn't `APPROVED`) to `/onboarding/verify-id`.
 
-**Admin pages and actions** (everything under `/admin` except `/admin/login`): use
+**Admin pages and actions** (everything under `/admin`): use
 `await requireAdmin()`, in the layout **and** in every page and every admin Server Action. It
 sends non-admins to `/not-authorized`. Admin actions live in `src/server/actions/admin.ts`.
 
@@ -293,7 +293,7 @@ stored on the user — `/local` pages check it with `requireLocalGuide()`.
 After login (and when a logged-in user opens an auth page), `getHomePath(userId)` decides where
 to go. Use it instead of hardcoding a path:
 
-- **admins** → `/admin`
+- **admins** → `/admin/users` (the admin home; admins log in on the normal `/login` page)
 - **no profile yet** → `/onboarding/mode` (first time only)
 - **profile + mode cookie** → that mode's home (`/traveler/discover` or `/local/requests`)
 - **profile, no mode cookie** (new device, cookie expired) → `/traveler/discover`

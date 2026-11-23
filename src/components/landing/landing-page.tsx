@@ -39,10 +39,10 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-10 sm:flex-row-reverse sm:justify-between sm:gap-12 sm:px-8 sm:py-16">
           <div className="flex size-37.5 shrink-0 items-center justify-center rounded-full bg-primary-hover">
             <Image
-              src="/images/landing/koshy-hero.svg"
+              src="/images/landing/hero.svg"
               width={120}
               height={120}
-              alt="Koshy mascot"
+              alt="Local Buddies mascot"
               preload
             />
           </div>
@@ -70,7 +70,7 @@ export function LandingPage() {
       <div className="mx-auto w-full max-w-6xl sm:px-4">
         <section aria-labelledby="landing-modes" className="grid gap-3 px-4 pt-8 pb-2 sm:pt-12">
           <h2 id="landing-modes" className="text-xl font-bold">
-            Two ways to use Koshy
+            Two ways to use Local Buddies
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {MODES.map(({ title, description, icon: Icon }) => (
@@ -180,7 +180,7 @@ export function LandingPage() {
           </Link>
         </nav>
         <p className="text-center text-muted-foreground">
-          © {new Date().getFullYear()} Local Buddy | Koshy
+          © {new Date().getFullYear()} Local Buddies
         </p>
       </footer>
     </>

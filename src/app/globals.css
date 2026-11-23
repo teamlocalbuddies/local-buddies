@@ -14,7 +14,7 @@
   --primary-subtle: var(--color-sky-50);
   --primary-foreground: var(--color-white);
 
-  /* CTA (honey · Koshy) */
+  /* CTA (honey) */
   --cta: var(--color-amber-400);
   --cta-pressed: var(--color-amber-500);
   --cta-foreground: var(--color-amber-950);

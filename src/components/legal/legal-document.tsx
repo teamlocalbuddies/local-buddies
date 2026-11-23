@@ -31,7 +31,7 @@ export function LegalDocument({
           className="flex w-fit items-center gap-1.5 rounded text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to Koshy
+          Back to Local Buddies
         </Link>
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="text-base text-secondary-text">{introduction}</p>
@@ -46,10 +46,10 @@ export function LegalDocument({
           Class project draft
         </p>
         <p className="text-sm">
-          Local Buddies (Koshy) is a student project. These draft pages describe the current app;
-          they are not a statement that a public service is ready to launch. The team still needs to
-          confirm the responsible operator, a public contact and data retention arrangements. Use
-          fictional personal and identity details during class testing.
+          Local Buddies is a student project. These draft pages describe the current app; they are
+          not a statement that a public service is ready to launch. The team still needs to confirm
+          the responsible operator, a public contact and data retention arrangements. Use fictional
+          personal and identity details during class testing.
         </p>
       </Card>
 

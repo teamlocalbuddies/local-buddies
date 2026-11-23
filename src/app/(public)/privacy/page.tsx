@@ -14,10 +14,10 @@ const sections: LegalSection[] = [
     title: 'Who this draft is for',
     content: (
       <p>
-        This draft describes the current Local Buddies (Koshy) class project. It covers account
-        creation, profiles, local guide applications, meetup planning and messages. The team has not
-        yet designated a public operator or privacy contact. Those details and the final data
-        handling arrangements must be confirmed before a public launch.
+        This draft describes the current Local Buddies class project. It covers account creation,
+        profiles, local guide applications, meetup planning and messages. The team has not yet
+        designated a public operator or privacy contact. Those details and the final data handling
+        arrangements must be confirmed before a public launch.
       </p>
     )
   },
@@ -193,7 +193,7 @@ export default function PrivacyPage() {
   return (
     <LegalDocument
       title="Privacy Policy"
-      introduction="What the current Local Buddies (Koshy) project handles, why it is used and who can access it."
+      introduction="What the current Local Buddies project handles, why it is used and who can access it."
       sections={sections}
       relatedHref="/terms"
       relatedLabel="Read the Terms of Service"

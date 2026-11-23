@@ -14,10 +14,10 @@ const sections: LegalSection[] = [
     title: 'About the service',
     content: (
       <p>
-        Local Buddies, also called Koshy, connects travelers and local residents for cultural
-        experiences and language practice. You can discover locals, send a meetup request, chat
-        about the plan and agree on a time and meeting point. This is a class project, not a travel
-        agency, emergency service or professional tour booking service.
+        Local Buddies connects travelers and local residents for cultural experiences and language
+        practice. You can discover locals, send a meetup request, chat about the plan and agree on a
+        time and meeting point. This is a class project, not a travel agency, emergency service or
+        professional tour booking service.
       </p>
     )
   },
@@ -171,7 +171,7 @@ export default function TermsPage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      introduction="A plain-language draft for using Local Buddies (Koshy) to meet people, exchange cultures and practice languages."
+      introduction="A plain-language draft for using Local Buddies to meet people, exchange cultures and practice languages."
       sections={sections}
       relatedHref="/privacy"
       relatedLabel="Read the Privacy Policy"
