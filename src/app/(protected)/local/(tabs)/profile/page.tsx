@@ -1,19 +1,14 @@
 import type { Metadata } from 'next'
 
-import { MyProfile } from '@/components/profile/my-profile'
-import { ProfileReviewsCard } from '@/components/reviews/profile-reviews-card'
+import { ProfileOverview } from '@/components/profile/profile-overview'
 import { requireLocalGuide } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My profile · Local Buddies' }
 
-// L-17 My profile, L-17c Edit home area
-export default async function LocalMyProfilePage() {
+// L-17 My profile, L-17d Saved
+export default async function LocalMyProfilePage({ searchParams }: PageProps<'/local/profile'>) {
   const session = await requireLocalGuide()
+  const { saved } = await searchParams
 
-  return (
-    <>
-      <ProfileReviewsCard userId={session.user.id} mode="local" />
-      <MyProfile userId={session.user.id} localGuideStatus={session.user.localGuideStatus} />
-    </>
-  )
+  return <ProfileOverview userId={session.user.id} mode="local" saved={saved === '1'} />
 }

@@ -286,7 +286,7 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 **Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
 now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
-`chooseModeAction` on `/onboarding/mode` (and by `switchModeAction`, the top bar's "Switch to …" button, which goes to the other mode's home) and deleted on logout. Read it on the server with
+`chooseModeAction` on `/onboarding/mode` (and by `switchModeAction`, the top bar's "Switch to …" button, which goes to the other mode's home, and by `switchModeOnProfileAction`, the Traveler | Local toggle on My profile, which goes to the other mode's profile) and deleted on logout. Read it on the server with
 `getMode()` from `@/lib/mode`. Don't confuse it with `localGuideStatus`, which is a permission
 stored on the user — `/local` pages check it with `requireLocalGuide()`.
 
@@ -426,7 +426,8 @@ No emails yet for chat messages, expired requests or reminders (those need a sch
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
 local guides and for users setting up local mode** (travelers find guides by location), and not
 shown to travelers. The database allows `null`, so the profile Server Actions enforce it with
-`needsLocation()` from `@/lib/mode`.
+`needsLocation()` from `@/lib/mode`. Local guides change it on `/local/profile/area`
+(`saveHomeAreaAction`); Edit profile (`/profile/edit`) sends the current one unchanged.
 
 **Countries and languages** are **not database tables**. They are constants in
 `src/lib/constants/countries.ts` and `languages.ts` (ISO codes like `"BR"` and `"pt"`). The
@@ -437,7 +438,7 @@ can't reject an unknown code — validate every code in Zod with `z.enum(COUNTRY
 and use `COUNTRIES` / `LANGUAGES` for select options.
 **Only build these names in Server Components** and pass them to Client Components as props:
 `Intl.DisplayNames` can return different names in Node and the browser (e.g. "Falkland Islands"),
-which causes hydration errors. See `src/components/profile/my-profile.tsx`.
+which causes hydration errors. See `src/app/(protected)/profile/edit/page.tsx`.
 
 **Profile languages:** `UserProfile.nativeLanguageCodes` are languages the user speaks natively,
 `learningLanguageCodes` are languages they are learning (no levels). A language can't be in both

@@ -84,6 +84,14 @@ export async function getReviewsReceived(userId: string) {
 
 export type ReviewItem = Awaited<ReturnType<typeof getReviewsReceived>>[number]
 
+export async function getLatestReviewWithComment(userId: string) {
+  return prisma.review.findFirst({
+    where: { recipientId: userId, comment: { not: null } },
+    orderBy: { createdAt: 'desc' },
+    select: reviewSelect
+  })
+}
+
 /** The reviews of one meetup, split into the one the user wrote and the one they received. */
 export async function getMeetupReviews(meetupId: string, userId: string) {
   const reviews = await prisma.review.findMany({

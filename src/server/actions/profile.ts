@@ -3,10 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
-import { getHomePath, needsLocation } from '@/lib/mode'
+import { z } from 'zod'
+
+import { getHomePath, getMode, needsLocation } from '@/lib/mode'
+import { prisma } from '@/lib/prisma'
 import { saveProfileFromForm } from '@/lib/profile'
-import { requireSession } from '@/lib/session'
-import type { ProfileInput } from '@/lib/validations/profile'
+import { requireLocalGuide, requireSession } from '@/lib/session'
+import { homeAreaSchema, type HomeAreaInput, type ProfileInput } from '@/lib/validations/profile'
 
 export type ProfileFormState = {
   fieldErrors?: Partial<Record<keyof ProfileInput, string[]>>
@@ -21,10 +24,9 @@ export type ProfileFormState = {
     locationId: string
     dateOfBirth: string
   }
-  saved?: boolean
 }
 
-/** "My profile" pages: creates or updates the logged-in user's profile and stays on the page. */
+/** C-08 Edit profile: updates the logged-in user's profile, then goes back to My profile. */
 export async function saveProfileAction(
   _prev: ProfileFormState,
   formData: FormData
@@ -32,9 +34,40 @@ export async function saveProfileAction(
   const error = await saveProfile(formData)
   if (error) return error
 
-  revalidatePath('/traveler/profile')
+  const profilePath = (await getMode()) === 'local' ? '/local/profile' : '/traveler/profile'
+  revalidatePath(profilePath)
+  redirect(`${profilePath}?saved=1`)
+}
+
+export type HomeAreaFormState = {
+  fieldErrors?: Partial<Record<keyof HomeAreaInput, string[]>>
+}
+
+/** L-17c Edit home area: changes where the local guide is based. */
+export async function saveHomeAreaAction(
+  _prev: HomeAreaFormState,
+  formData: FormData
+): Promise<HomeAreaFormState> {
+  const session = await requireLocalGuide()
+
+  const parsed = homeAreaSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors }
+  }
+
+  const location = await prisma.location.findUnique({
+    where: { id: parsed.data.locationId },
+    select: { id: true }
+  })
+  if (!location) return { fieldErrors: { locationId: ['Choose your city'] } }
+
+  await prisma.userProfile.update({
+    where: { userId: session.user.id },
+    data: { locationId: location.id }
+  })
+
   revalidatePath('/local/profile')
-  return { saved: true }
+  redirect('/local/profile?saved=1')
 }
 
 /**

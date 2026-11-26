@@ -1,21 +1,16 @@
 import type { Metadata } from 'next'
 
-import { LogoutButton } from '@/components/auth/logout-button'
-import { MyProfile } from '@/components/profile/my-profile'
-import { ProfileReviewsCard } from '@/components/reviews/profile-reviews-card'
+import { ProfileOverview } from '@/components/profile/profile-overview'
 import { requireSession } from '@/lib/session'
 
 export const metadata: Metadata = { title: 'My profile · Local Buddies' }
 
-// T-24 My profile
-export default async function TravelerMyProfilePage() {
+// T-24 My profile, T-24c Saved
+export default async function TravelerMyProfilePage({
+  searchParams
+}: PageProps<'/traveler/profile'>) {
   const session = await requireSession()
+  const { saved } = await searchParams
 
-  return (
-    <>
-      <ProfileReviewsCard userId={session.user.id} mode="traveler" />
-      <MyProfile userId={session.user.id} localGuideStatus={session.user.localGuideStatus} />
-      <LogoutButton />
-    </>
-  )
+  return <ProfileOverview userId={session.user.id} mode="traveler" saved={saved === '1'} />
 }

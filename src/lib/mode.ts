@@ -12,6 +12,11 @@ export const MODE_HOME_PATHS: Record<Mode, string> = {
   local: '/local/requests'
 }
 
+export const MODE_PROFILE_PATHS: Record<Mode, string> = {
+  traveler: '/traveler/profile',
+  local: '/local/profile'
+}
+
 export const MODE_ONBOARDING_PATHS: Record<Mode, string> = {
   traveler: '/onboarding/traveler-profile',
   local: '/onboarding/local-profile'

@@ -6,7 +6,13 @@ import { z } from 'zod'
 
 import { COOKIE_NAMES, COOKIE_OPTIONS } from '@/lib/constants/cookies'
 import { MODES, type Mode } from '@/lib/constants/modes'
-import { getHomePath, hasProfile, MODE_HOME_PATHS, MODE_ONBOARDING_PATHS } from '@/lib/mode'
+import {
+  getHomePath,
+  hasProfile,
+  MODE_HOME_PATHS,
+  MODE_ONBOARDING_PATHS,
+  MODE_PROFILE_PATHS
+} from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
 import { chooseModeSchema, type ChooseModeInput } from '@/lib/validations/mode'
@@ -47,6 +53,15 @@ export async function switchModeAction(mode: Mode) {
   const cookieStore = await cookies()
   cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
   redirect(MODE_HOME_PATHS[mode])
+}
+
+export async function switchModeOnProfileAction(mode: Mode) {
+  await requireSession()
+  if (!MODES.includes(mode)) return
+
+  const cookieStore = await cookies()
+  cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
+  redirect(MODE_PROFILE_PATHS[mode])
 }
 
 /**
