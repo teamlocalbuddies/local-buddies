@@ -243,7 +243,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
 | `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, interest codes, location |
-| `Meetup`                    | Request from a traveler to a local guide in a `Location` (city), to practice one language: available days, open time proposal, agreed time + meeting point |
+| `Meetup`                    | Request from a traveler to a local guide in a `Location` (city): trip dates, open proposal, then the agreed time, meeting point and practice language |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
 | `IdVerification`            | 1:1 with `User`: the ID details sent to become a local guide (legal name, birth date, nationality, ID type + number). Private |
@@ -330,16 +330,19 @@ PENDING ──accept──► IN_TALKS ──time agreed──► SCHEDULED ─�
 REFUSED             CANCELED                   CANCELED   (the traveler can also cancel PENDING)
 ```
 
-1. **Request** (`PENDING`): from `/traveler/discover/[userId]` the traveler sends the language to
-   practice, the days they're available (`availableFrom`/`availableUntil`, no time) and a first
-   message (`requestMeetupAction`). Only the **local guide** accepts or declines it.
+1. **Request** (`PENDING`): from `/traveler/discover/[userId]` the traveler sends the dates of
+   their trip (`availableFrom`/`availableUntil`: when they're in town, **not** the meetup date) and
+   a first message (`requestMeetupAction`). No time, place or language yet. Only the **local
+   guide** accepts or declines it.
 2. **In talks** (`IN_TALKS`): they chat to agree on a time and place.
-3. **Proposal**: either person proposes a date, time and `meetingPoint` ("Agreed on place and
-   time?", `proposeMeetupTimeAction`). It's stored in the `proposed...` fields: **one open
-   proposal at a time**, a new one replaces it, and it stops being valid once its time has
-   passed (`hasOpenProposal()`). Only the **other** person can accept it.
+3. **Proposal**: either person proposes a date, time, `meetingPoint` and the **language to
+   practice** ("Set meetup time" in the chat, `proposeMeetupTimeAction`). The language must be
+   one that one of them speaks natively (`meetupLanguageCodes()`). It's stored in the
+   `proposed...` fields: **one open proposal at a time**, a new one replaces it, and it stops
+   being valid once its time has passed (`hasOpenProposal()`). Only the **other** person can
+   accept it.
 4. **Scheduled** (`SCHEDULED`): accepting (`acceptMeetupTimeAction`) copies the proposal into
-   `scheduledFor` + `meetingPoint`. Either person can still propose a new time; the meetup keeps
+   `scheduledFor` + `meetingPoint` + `practiceLanguageCode` (null until then). Either person can still propose a new time; the meetup keeps
    the old one until the new one is accepted.
 5. **"We met!"**: after `scheduledFor`, each person confirms the meetup happened on their own
    (`travelerCompletedAt`, `localGuideCompletedAt`). When both are set, the meetup becomes
@@ -447,7 +450,8 @@ which causes hydration errors. See `src/app/(protected)/profile/edit/page.tsx`.
 lists — check it in the Zod schema. Use Prisma's list filters to match people, e.g. guides who
 speak a language I'm learning natively:
 `where: { nativeLanguageCodes: { hasSome: myLearningLanguageCodes } }` (or `has: 'pt'` for one).
-`Meetup.practiceLanguageCode` is separate: the one language practiced at that meetup.
+`Meetup.practiceLanguageCode` is separate: the one language practiced at that meetup, agreed
+with the time (null until the meetup is scheduled).
 
 **Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
 Each has an IANA `timeZone`. `/traveler/discover` filters guides by country, then location.

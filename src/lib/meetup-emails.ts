@@ -37,6 +37,7 @@ async function getMeetupForEmail(meetupId: string) {
       meetingPoint: true,
       proposedFor: true,
       proposedMeetingPoint: true,
+      proposedLanguageCode: true,
       location: { select: { name: true, timeZone: true } },
       traveler: { select: personSelect },
       localGuide: { select: personSelect },
@@ -66,7 +67,6 @@ export async function sendMeetupRequestedEmail(meetupId: string) {
     react: MeetupRequested({
       name: getDisplayName(meetup.localGuide),
       travelerName,
-      language: getLanguageName(meetup.practiceLanguageCode),
       availability: formatDateRange(meetup.availableFrom, meetup.availableUntil),
       message: meetup.messages[0]?.body ?? '',
       url: appUrl(`/local/requests/${meetup.id}`)
@@ -122,6 +122,7 @@ export async function sendMeetupTimeProposedEmail(meetupId: string, proposerRole
       proposerName,
       when: formatMeetupTime(meetup.proposedFor, meetup.location),
       meetingPoint: meetup.proposedMeetingPoint,
+      language: meetup.proposedLanguageCode ? getLanguageName(meetup.proposedLanguageCode) : '—',
       url: appUrl(meetupPath(otherRole, meetup.id))
     })
   })
@@ -145,7 +146,7 @@ export async function sendMeetupScheduledEmails(meetupId: string) {
         when,
         meetingPoint: meetup.meetingPoint,
         city: meetup.location.name,
-        language: getLanguageName(meetup.practiceLanguageCode),
+        language: meetup.practiceLanguageCode ? getLanguageName(meetup.practiceLanguageCode) : '—',
         url: appUrl(meetupPath(role, meetup.id))
       })
     })

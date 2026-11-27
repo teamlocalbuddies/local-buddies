@@ -6,7 +6,6 @@ import { MeetupDetails } from '@/emails/_components/meetup-details'
 type MeetupRequestedProps = {
   name: string
   travelerName: string
-  language: string
   availability: string
   message: string
   url: string
@@ -17,7 +16,6 @@ type MeetupRequestedProps = {
 export default function MeetupRequested({
   name,
   travelerName,
-  language,
   availability,
   message,
   url
@@ -32,14 +30,10 @@ export default function MeetupRequested({
     >
       <Text className="m-0 text-base leading-6">Hi {name},</Text>
       <Text className="m-0 mb-2 text-base leading-6">
-        {travelerName} sent you a meetup request. Accept it to start chatting and agree on a time.
+        {travelerName} sent you a meetup request. Accept it to chat and agree on a day, time, place
+        and language.
       </Text>
-      <MeetupDetails
-        rows={[
-          { label: 'Practicing', value: language },
-          { label: 'Available', value: availability }
-        ]}
-      />
+      <MeetupDetails rows={[{ label: 'In town', value: availability }]} />
       <Text className="m-0 mt-2 text-base leading-6 italic">&ldquo;{message}&rdquo;</Text>
     </EmailLayout>
   )
@@ -49,7 +43,6 @@ export default function MeetupRequested({
 MeetupRequested.PreviewProps = {
   name: 'Emma',
   travelerName: 'Yuki',
-  language: 'English',
   availability: 'Nov 14, 2026 – Nov 20, 2026',
   message: "Hi Emma! I'd love to practice English over a coffee in Gastown.",
   url: 'http://localhost:3000/local/requests/example'

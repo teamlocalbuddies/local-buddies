@@ -17,21 +17,11 @@ type RequestMeetupFormProps = {
   // requestMeetupAction with the local guide's id already bound (done in the Server Component).
   action: (prev: MeetupRequestFormState, formData: FormData) => Promise<MeetupRequestFormState>
   guideName: string
-  // Languages the traveler can practice: the local guide's native languages. Names are built on
-  // the server (Intl.DisplayNames can differ between Node and the browser → hydration errors).
-  languages: { code: string; name: string }[]
-  defaultLanguageCode?: string
   // Today in the guide's city ("YYYY-MM-DD"), the earliest day the date pickers allow.
   today: string
 }
 
-export function RequestMeetupForm({
-  action,
-  guideName,
-  languages,
-  defaultLanguageCode,
-  today
-}: RequestMeetupFormProps) {
+export function RequestMeetupForm({ action, guideName, today }: RequestMeetupFormProps) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [state, formAction, pending] = useActionState(
     async (prev: MeetupRequestFormState, formData: FormData) => {
@@ -53,57 +43,53 @@ export function RequestMeetupForm({
         noValidate
       >
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5">
-          <div className="grid gap-1.5">
-            <Label htmlFor="practiceLanguageCode" className="font-semibold">
-              Language
-            </Label>
-            <select
-              id="practiceLanguageCode"
-              name="practiceLanguageCode"
-              defaultValue={state.values?.practiceLanguageCode ?? defaultLanguageCode}
-              className="h-11 rounded-xl border border-border-strong bg-card px-3.5 text-base"
-            >
-              {languages.map((language) => (
-                <option key={language.code} value={language.code}>
-                  {language.name}
-                </option>
-              ))}
-            </select>
-            <FieldError errors={state.fieldErrors?.practiceLanguageCode} />
+          {/* What a request is: the exact date, time, place and language come later, in the chat. */}
+          <div className="grid gap-1">
+            <h2 className="text-lg font-semibold">Ask {guideName} to meet</h2>
+            <p className="text-sm text-secondary-text">
+              Tell {guideName} when you&apos;ll be in town and say hi. If they accept, you&apos;ll
+              chat to pick the day, time, place and language for your meetup.
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="grid gap-1.5">
-              <Label htmlFor="availableFrom" className="font-semibold">
-                From
-              </Label>
-              <DatePicker
-                id="availableFrom"
-                name="availableFrom"
-                min={today}
-                defaultValue={state.values?.availableFrom}
-                placeholder="Pick a day"
-                displayFormat="MMM d"
-                aria-invalid={Boolean(state.fieldErrors?.availableFrom)}
-              />
-              <FieldError errors={state.fieldErrors?.availableFrom} />
+          <fieldset className="grid gap-1.5">
+            <legend className="mb-1.5 text-sm font-semibold">Your trip dates</legend>
+            <p className="text-xs font-medium text-muted-foreground">
+              Not the meetup date yet: you&apos;ll agree on it with {guideName}, within these days.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid gap-1.5">
+                <Label htmlFor="availableFrom" className="font-semibold">
+                  Arriving
+                </Label>
+                <DatePicker
+                  id="availableFrom"
+                  name="availableFrom"
+                  min={today}
+                  defaultValue={state.values?.availableFrom}
+                  placeholder="Pick a day"
+                  displayFormat="MMM d"
+                  aria-invalid={Boolean(state.fieldErrors?.availableFrom)}
+                />
+                <FieldError errors={state.fieldErrors?.availableFrom} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="availableUntil" className="font-semibold">
+                  Leaving
+                </Label>
+                <DatePicker
+                  id="availableUntil"
+                  name="availableUntil"
+                  min={today}
+                  defaultValue={state.values?.availableUntil}
+                  placeholder="Pick a day"
+                  displayFormat="MMM d"
+                  aria-invalid={Boolean(state.fieldErrors?.availableUntil)}
+                />
+                <FieldError errors={state.fieldErrors?.availableUntil} />
+              </div>
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="availableUntil" className="font-semibold">
-                Until
-              </Label>
-              <DatePicker
-                id="availableUntil"
-                name="availableUntil"
-                min={today}
-                defaultValue={state.values?.availableUntil}
-                placeholder="Pick a day"
-                displayFormat="MMM d"
-                aria-invalid={Boolean(state.fieldErrors?.availableUntil)}
-              />
-              <FieldError errors={state.fieldErrors?.availableUntil} />
-            </div>
-          </div>
+          </fieldset>
 
           <div className="grid gap-1.5">
             <div className="flex items-center gap-2">

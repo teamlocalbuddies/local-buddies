@@ -24,6 +24,10 @@ type ProposeTimeSheetProps = {
   cityName: string
   today: string
   defaultMeetingPoint?: string
+  // Languages one of the two speaks natively (meetupLanguageCodes). Names are built on the server.
+  languages: { code: string; name: string }[]
+  // The meetup's current language, if it has one.
+  defaultLanguageCode?: string
   children: React.ReactNode
 }
 
@@ -33,6 +37,8 @@ export function ProposeTimeSheet({
   cityName,
   today,
   defaultMeetingPoint,
+  languages,
+  defaultLanguageCode,
   children
 }: ProposeTimeSheetProps) {
   const [open, setOpen] = useState(false)
@@ -58,8 +64,8 @@ export function ProposeTimeSheet({
           <SheetHeader className="gap-3.5 p-0">
             <SheetTitle className="text-xl font-bold">Set meetup time</SheetTitle>
             <SheetDescription className="text-sm text-secondary-text">
-              Save the date, time and place you agreed on in chat. {otherName} will confirm it.
-              Times are in {cityName} time.
+              Save the date, time, place and language you agreed on in chat. {otherName} will
+              confirm it. Times are in {cityName} time.
             </SheetDescription>
           </SheetHeader>
           <form key={JSON.stringify(state)} action={formAction} className="grid gap-3.5" noValidate>
@@ -99,6 +105,30 @@ export function ProposeTimeSheet({
                 aria-invalid={Boolean(state.fieldErrors?.meetingPoint)}
               />
               <FieldError errors={state.fieldErrors?.meetingPoint} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="languageCode">Language to practice</Label>
+              <select
+                id="languageCode"
+                name="languageCode"
+                // One option: nothing to choose. Otherwise the meetup's current language, if any.
+                defaultValue={
+                  values?.languageCode ??
+                  (languages.length === 1 ? languages[0].code : (defaultLanguageCode ?? ''))
+                }
+                aria-invalid={Boolean(state.fieldErrors?.languageCode)}
+                className="h-12 rounded-xl border border-border-strong bg-card px-3.5 text-base"
+              >
+                <option value="" disabled>
+                  Choose a language
+                </option>
+                {languages.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.name}
+                  </option>
+                ))}
+              </select>
+              <FieldError errors={state.fieldErrors?.languageCode} />
             </div>
             {state.error ? (
               <p role="alert" className="text-sm text-destructive">

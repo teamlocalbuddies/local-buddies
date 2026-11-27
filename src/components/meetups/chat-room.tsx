@@ -1,12 +1,19 @@
 import { Fragment } from 'react'
-import { CalendarDays, Clock, MapPin, XCircle } from 'lucide-react'
+import { CalendarDays, Clock, Languages, MapPin, XCircle } from 'lucide-react'
 
 import { ChatComposer, DisabledComposer, ScrollToBottom } from '@/components/meetups/chat-composer'
 import { Chip, MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { ProposeTimeButton, ProposeTimeSheet } from '@/components/meetups/propose-time-sheet'
 import { Button } from '@/components/ui/button'
 import { formatChatDay, formatMeetupTime } from '@/lib/format'
-import { canChat, canProposeTime, hasOpenProposal, type MeetupDetail } from '@/lib/meetups'
+import { getLanguageName } from '@/lib/constants/languages'
+import {
+  canChat,
+  canProposeTime,
+  hasOpenProposal,
+  meetupLanguageCodes,
+  type MeetupDetail
+} from '@/lib/meetups'
 import { todayIn } from '@/lib/time-zones'
 import { cn } from '@/lib/utils'
 import {
@@ -119,6 +126,8 @@ export function ChatRoom({ meetup, viewerId, otherName, header }: ChatRoomProps)
       cityName={meetup.location.name}
       today={todayIn(timeZone)}
       defaultMeetingPoint={meetup.meetingPoint ?? undefined}
+      languages={meetupLanguageCodes(meetup).map((code) => ({ code, name: getLanguageName(code) }))}
+      defaultLanguageCode={meetup.practiceLanguageCode ?? undefined}
     >
       {room}
     </ProposeTimeSheet>
@@ -223,6 +232,7 @@ function PlanCard({
   title,
   when,
   meetingPoint,
+  languageCode,
   align,
   tone,
   children
@@ -230,6 +240,8 @@ function PlanCard({
   title: string
   when: string
   meetingPoint: string | null
+  // Language code to practice (null on older proposals that had none).
+  languageCode: string | null
   align: 'start' | 'end' | 'center'
   tone: 'primary' | 'success' | 'muted'
   children: React.ReactNode
@@ -257,6 +269,12 @@ function PlanCard({
           {meetingPoint}
         </p>
       ) : null}
+      {languageCode ? (
+        <p className="flex items-start gap-1.5 text-sm text-secondary-text">
+          <Languages aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Practicing {getLanguageName(languageCode)}
+        </p>
+      ) : null}
       {children}
     </section>
   )
@@ -270,6 +288,7 @@ function ScheduledCard({ meetup }: { meetup: MeetupDetail }) {
         title="Meetup plan"
         when={formatMeetupTime(meetup.scheduledFor, meetup.location)}
         meetingPoint={meetup.meetingPoint}
+        languageCode={meetup.practiceLanguageCode}
         align="center"
         tone="success"
       >
@@ -319,6 +338,7 @@ function ProposalCard({
         title={isReschedule ? 'New meetup time' : 'Meetup plan'}
         when={formatMeetupTime(meetup.proposedFor, meetup.location)}
         meetingPoint={meetup.proposedMeetingPoint}
+        languageCode={meetup.proposedLanguageCode}
         align={isMine ? 'end' : 'start'}
         tone={isOpen ? 'primary' : 'muted'}
       >

@@ -154,6 +154,8 @@ type DemoMeetup = {
   traveler: DemoUserKey
   localGuide: DemoUserKey
   locationName: string
+  // The language they practice. Seeded only once it's agreed: on scheduled/completed meetups, and
+  // on the open proposal (see seed.ts).
   practiceLanguageCode: LanguageCode
   status: MeetupStatus
   // Dates are relative to "today" in the meetup's city, so the demo always has upcoming and past

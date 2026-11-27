@@ -12,7 +12,13 @@ import {
   sendMeetupScheduledEmails,
   sendMeetupTimeProposedEmail
 } from '@/lib/meetup-emails'
-import { canCancel, isExpiredRequest, meetupPath, type MeetupRole } from '@/lib/meetups'
+import {
+  canCancel,
+  isExpiredRequest,
+  meetupLanguageCodes,
+  meetupPath,
+  type MeetupRole
+} from '@/lib/meetups'
 import { prisma } from '@/lib/prisma'
 import { requireLocalGuide, requireSession } from '@/lib/session'
 import { fromDateString, todayIn, zonedDateTimeToDate } from '@/lib/time-zones'
@@ -58,7 +64,11 @@ async function findMyMeetup(meetupId: string, userId: string, statuses: MeetupSt
       proposedById: true,
       proposedFor: true,
       proposedMeetingPoint: true,
+      proposedLanguageCode: true,
+      practiceLanguageCode: true,
       scheduledFor: true,
+      traveler: { select: { profile: { select: { nativeLanguageCodes: true } } } },
+      localGuide: { select: { profile: { select: { nativeLanguageCodes: true } } } },
       location: { select: { timeZone: true } }
     }
   })
@@ -126,7 +136,6 @@ export async function requestMeetupAction(
   const travelerId = session.user.id
 
   const values = {
-    practiceLanguageCode: String(formData.get('practiceLanguageCode') ?? ''),
     availableFrom: String(formData.get('availableFrom') ?? ''),
     availableUntil: String(formData.get('availableUntil') ?? ''),
     body: String(formData.get('body') ?? '')
@@ -135,7 +144,7 @@ export async function requestMeetupAction(
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
   }
-  const { practiceLanguageCode, availableFrom, availableUntil, body } = parsed.data
+  const { availableFrom, availableUntil, body } = parsed.data
 
   // Rules the database doesn't check (see "Meetup lifecycle" in AGENTS.md).
   if (localGuideId === travelerId) {
@@ -145,19 +154,13 @@ export async function requestMeetupAction(
     where: { id: localGuideId, localGuideStatus: 'APPROVED', status: 'ACTIVE' },
     select: {
       profile: {
-        select: { nativeLanguageCodes: true, location: { select: { id: true, timeZone: true } } }
+        select: { location: { select: { id: true, timeZone: true } } }
       }
     }
   })
   const location = localGuide?.profile?.location
   if (!localGuide?.profile || !location) {
     return { error: "This local guide can't receive requests right now.", values }
-  }
-  if (!localGuide.profile.nativeLanguageCodes.includes(practiceLanguageCode)) {
-    return {
-      fieldErrors: { practiceLanguageCode: ['Choose a language this local guide speaks'] },
-      values
-    }
   }
   // "Today" in the guide's city, so the check is the same wherever the traveler is.
   if (availableFrom < todayIn(location.timeZone)) {
@@ -183,7 +186,6 @@ export async function requestMeetupAction(
       travelerId,
       localGuideId,
       locationId: location.id,
-      practiceLanguageCode,
       availableFrom: fromDateString(availableFrom),
       availableUntil: fromDateString(availableUntil),
       messages: { create: { senderId: travelerId, body } }
@@ -256,6 +258,7 @@ export async function proposeMeetupTimeAction(
   const userId = session.user.id
 
   const values = {
+    languageCode: String(formData.get('languageCode') ?? ''),
     date: String(formData.get('date') ?? ''),
     time: String(formData.get('time') ?? ''),
     meetingPoint: String(formData.get('meetingPoint') ?? '')
@@ -277,12 +280,20 @@ export async function proposeMeetupTimeAction(
   if (proposedFor <= new Date()) {
     return { fieldErrors: { date: ['Pick a time in the future'] }, values }
   }
+  // Practice a language one of the two speaks natively (same options as the form).
+  if (!meetupLanguageCodes(meetup).includes(parsed.data.languageCode)) {
+    return {
+      fieldErrors: { languageCode: ['Choose a language one of you speaks natively'] },
+      values
+    }
+  }
 
   await prisma.meetup.update({
     where: { id: meetupId },
     data: {
       proposedFor,
       proposedMeetingPoint: parsed.data.meetingPoint,
+      proposedLanguageCode: parsed.data.languageCode,
       proposedById: userId,
       proposedAt: new Date()
     }
@@ -323,9 +334,12 @@ export async function acceptMeetupTimeAction(meetupId: string) {
       status: 'SCHEDULED',
       scheduledFor: meetup.proposedFor,
       meetingPoint: meetup.proposedMeetingPoint,
+      // Proposals made before languages were part of them have none: keep the current one.
+      practiceLanguageCode: meetup.proposedLanguageCode ?? meetup.practiceLanguageCode,
       scheduledAt: new Date(),
       proposedFor: null,
       proposedMeetingPoint: null,
+      proposedLanguageCode: null,
       proposedById: null,
       proposedAt: null,
       // A new time: "We met!" confirmations from an earlier time don't count.
@@ -357,6 +371,7 @@ export async function cancelMeetupAction(meetupId: string) {
       canceledById: userId,
       proposedFor: null,
       proposedMeetingPoint: null,
+      proposedLanguageCode: null,
       proposedById: null,
       proposedAt: null
     }
@@ -410,6 +425,7 @@ export async function markMeetupAsMetAction(meetupId: string) {
         status: 'COMPLETED',
         proposedFor: null,
         proposedMeetingPoint: null,
+        proposedLanguageCode: null,
         proposedById: null,
         proposedAt: null
       }
@@ -437,6 +453,7 @@ export async function withdrawMeetupTimeAction(meetupId: string) {
     data: {
       proposedFor: null,
       proposedMeetingPoint: null,
+      proposedLanguageCode: null,
       proposedById: null,
       proposedAt: null
     }

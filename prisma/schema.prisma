@@ -212,8 +212,10 @@ model Meetup {
   localGuide            User            @relation("MeetupLocalGuide", fields: [localGuideId], references: [id], onDelete: Cascade)
   locationId            String
   location              Location        @relation(fields: [locationId], references: [id])
-  // The language the traveler wants to practice at this meetup. Code from LANGUAGE_CODES, e.g. "en".
-  practiceLanguageCode  String
+  // The language practiced at the meetup, a code from LANGUAGE_CODES, e.g. "en". Agreed together
+  // with the time and place: it's set when a proposal is accepted (null until then). It must be a
+  // native language of one of the two people (checked in proposeMeetupTimeAction).
+  practiceLanguageCode  String?
   // The days the traveler is available, sent with the request (dates in the meetup's city).
   availableFrom         DateTime        @db.Date
   availableUntil        DateTime        @db.Date
@@ -221,6 +223,7 @@ model Meetup {
   // the other person can accept it.
   proposedFor           DateTime?
   proposedMeetingPoint  String?
+  proposedLanguageCode  String?
   proposedById          String?
   proposedBy            User?           @relation("MeetupProposer", fields: [proposedById], references: [id], onDelete: SetNull)
   proposedAt            DateTime?

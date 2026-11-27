@@ -31,7 +31,7 @@ export default async function LocalProfilePage({
   const session = await requireSession()
   const { userId } = await params
 
-  const [localGuide, myProfile, meetupCount, reviewStats, reviews] = await Promise.all([
+  const [localGuide, meetupCount, reviewStats, reviews] = await Promise.all([
     prisma.user.findFirst({
       // Only approved, active local guides can be found and contacted.
       where: {
@@ -56,10 +56,6 @@ export default async function LocalProfilePage({
         }
       }
     }),
-    prisma.userProfile.findUnique({
-      where: { userId: session.user.id },
-      select: { learningLanguageCodes: true }
-    }),
     // Meetups this person completed, as a local guide or as a traveler. Only the number is shown.
     prisma.meetup.count({
       where: {
@@ -75,11 +71,7 @@ export default async function LocalProfilePage({
 
   const name = getDisplayName(localGuide)
   const profile = localGuide.profile
-  // Practice one of the guide's native languages; preselect one the traveler is learning.
   const languageCodes = profile?.nativeLanguageCodes ?? []
-  const defaultLanguageCode =
-    languageCodes.find((code) => myProfile?.learningLanguageCodes.includes(code)) ??
-    languageCodes[0]
 
   return (
     <FlowScreen title={name} titleClassName="text-lg font-semibold" backHref="/traveler/discover">
@@ -160,8 +152,6 @@ export default async function LocalProfilePage({
         <RequestMeetupForm
           action={requestMeetupAction.bind(null, localGuide.id)}
           guideName={name}
-          languages={languageCodes.map((code) => ({ code, name: getLanguageName(code) }))}
-          defaultLanguageCode={defaultLanguageCode}
           today={todayIn(profile.location.timeZone)}
         />
       ) : (

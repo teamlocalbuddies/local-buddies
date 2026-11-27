@@ -22,27 +22,29 @@ export const meetupMessageSchema = z.object({
 
 export type MeetupMessageInput = z.infer<typeof meetupMessageSchema>
 
-// A traveler's meetup request to a local guide (/traveler/discover/[userId]).
-// Dates are "YYYY-MM-DD" from the DatePicker, in the meetup's city. "Not in the past" is
-// checked in requestMeetupAction, which knows the city's time zone.
+// A traveler's meetup request to a local guide (/traveler/discover/[userId]): the dates of their
+// trip and a first message. The meetup's date, time, place and language are agreed later in the
+// chat (meetupProposalSchema). Dates are "YYYY-MM-DD" from the DatePicker, in the meetup's city.
+// "Not in the past" is checked in requestMeetupAction, which knows the city's time zone.
 export const meetupRequestSchema = z
   .object({
-    practiceLanguageCode: z.enum(LANGUAGE_CODES, 'Choose a language'),
-    availableFrom: z.iso.date('Pick the first day you are available'),
-    availableUntil: z.iso.date('Pick the last day you are available'),
+    availableFrom: z.iso.date('Pick the first day of your trip'),
+    availableUntil: z.iso.date('Pick the last day of your trip'),
     body: messageBodySchema(REQUEST_MESSAGE_MAX_LENGTH)
   })
   // ISO dates can be compared as text.
   .refine((request) => request.availableFrom <= request.availableUntil, {
     path: ['availableUntil'],
-    message: 'The last day must be on or after the first day'
+    message: 'The last day must be on or after the first day of your trip'
   })
 
 export type MeetupRequestInput = z.infer<typeof meetupRequestSchema>
 
-// "Agreed on place and time?" form on the meetup pages. Date and time are in the meetup's city;
-// "in the future" is checked in proposeMeetupTimeAction, which knows the city's time zone.
+// "Set meetup time" form in the chat: date, time, place and the language to practice, agreed
+// together. Date and time are in the meetup's city; "in the future" and "a native language of one
+// of the two people" are checked in proposeMeetupTimeAction.
 export const meetupProposalSchema = z.object({
+  languageCode: z.enum(LANGUAGE_CODES, 'Choose the language to practice'),
   date: z.iso.date('Pick a date'),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Pick a time'),
   meetingPoint: z

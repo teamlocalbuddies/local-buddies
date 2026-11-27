@@ -8,6 +8,7 @@ type MeetupTimeProposedProps = {
   proposerName: string
   when: string
   meetingPoint: string
+  language: string
   url: string
 }
 
@@ -18,6 +19,7 @@ export default function MeetupTimeProposed({
   proposerName,
   when,
   meetingPoint,
+  language,
   url
 }: MeetupTimeProposedProps) {
   return (
@@ -32,7 +34,8 @@ export default function MeetupTimeProposed({
       <MeetupDetails
         rows={[
           { label: 'When', value: when },
-          { label: 'Meeting point', value: meetingPoint }
+          { label: 'Meeting point', value: meetingPoint },
+          { label: 'Practicing', value: language }
         ]}
       />
     </EmailLayout>
@@ -45,5 +48,6 @@ MeetupTimeProposed.PreviewProps = {
   proposerName: 'Emma',
   when: 'Sat, Nov 14, 2026, 3:00 PM (Vancouver time)',
   meetingPoint: 'Café Medina, 780 Richards St',
+  language: 'English',
   url: 'http://localhost:3000/traveler/meetups/example'
 } satisfies MeetupTimeProposedProps

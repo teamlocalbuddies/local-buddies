@@ -197,7 +197,10 @@ async function seedDemoData() {
       travelerId: userIds[demo.traveler],
       localGuideId: userIds[demo.localGuide],
       locationId: location.id,
-      practiceLanguageCode: demo.practiceLanguageCode,
+      // The language is agreed with the time: only scheduled meetups have one, and an open
+      // proposal carries the one it suggests.
+      practiceLanguageCode: demo.scheduled ? demo.practiceLanguageCode : null,
+      proposedLanguageCode: demo.proposal ? demo.practiceLanguageCode : null,
       availableFrom: fromDateString(dayIn(demo.availableInDays[0])),
       availableUntil: fromDateString(dayIn(demo.availableInDays[1])),
       scheduledFor,

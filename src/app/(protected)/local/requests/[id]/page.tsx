@@ -88,11 +88,14 @@ export default async function RequestDetailPage({
         <section className="grid gap-3 rounded-2xl border bg-card p-4 text-sm">
           <h2 className="font-semibold text-muted-foreground">Request</h2>
           <InfoRow icon={CalendarDays}>
-            Available {formatDateRange(meetup.availableFrom, meetup.availableUntil)}
+            In town {formatDateRange(meetup.availableFrom, meetup.availableUntil)}
           </InfoRow>
-          <InfoRow icon={Languages}>
-            Wants to practice {getLanguageName(meetup.practiceLanguageCode)}
-          </InfoRow>
+          {/* Only older requests have a language: it's now agreed later, with the time. */}
+          {meetup.practiceLanguageCode ? (
+            <InfoRow icon={Languages}>
+              Wants to practice {getLanguageName(meetup.practiceLanguageCode)}
+            </InfoRow>
+          ) : null}
           {firstMessage ? (
             <InfoRow icon={MessageCircle} muted>
               “{firstMessage}”

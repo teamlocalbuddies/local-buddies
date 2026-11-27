@@ -158,3 +158,21 @@ export function canMarkAsMet(meetup: { status: MeetupStatus; scheduledFor: Date 
 export function meetupPath(role: MeetupRole, meetupId: string) {
   return role === 'traveler' ? `/traveler/meetups/${meetupId}` : `/local/meetups/${meetupId}`
 }
+
+type PersonLanguages = { profile: { nativeLanguageCodes: string[] } | null }
+
+/**
+ * The languages a meetup can practice: every language one of the two people speaks natively, so
+ * there's always a native speaker. Used by the "Set meetup time" form and proposeMeetupTimeAction.
+ */
+export function meetupLanguageCodes(meetup: {
+  traveler: PersonLanguages
+  localGuide: PersonLanguages
+}) {
+  return [
+    ...new Set([
+      ...(meetup.localGuide.profile?.nativeLanguageCodes ?? []),
+      ...(meetup.traveler.profile?.nativeLanguageCodes ?? [])
+    ])
+  ]
+}
