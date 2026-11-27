@@ -15,10 +15,12 @@ const MAX_AREAS = 3
 type HomeAreaFormProps = {
   locations: { id: string; name: string }[]
   initialLocationId: string
+  // My profile for local guides, ID verification for users who are still applying.
+  backHref: string
 }
 
 // L-17c Edit home area. Areas are UI-only for now: only the city is saved.
-export function HomeAreaForm({ locations, initialLocationId }: HomeAreaFormProps) {
+export function HomeAreaForm({ locations, initialLocationId, backHref }: HomeAreaFormProps) {
   const [state, formAction, pending] = useActionState<HomeAreaFormState, FormData>(
     saveHomeAreaAction,
     {}
@@ -29,7 +31,7 @@ export function HomeAreaForm({ locations, initialLocationId }: HomeAreaFormProps
   const areaOptions = (AREAS_BY_CITY[cityName] ?? []).map((area) => ({ value: area, label: area }))
 
   return (
-    <FlowScreen title="Your area" titleClassName="text-lg font-semibold" backHref="/local/profile">
+    <FlowScreen title="Your area" titleClassName="text-lg font-semibold" backHref={backHref}>
       <form action={formAction} className="flex flex-1 flex-col" noValidate>
         <div className="mx-auto grid w-full max-w-md flex-1 content-start gap-4 px-4 py-4">
           <h1 className="text-2xl font-bold">Where can you show travelers around?</h1>

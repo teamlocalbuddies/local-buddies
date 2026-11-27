@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { getHomePath, getMode, needsLocation } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { saveProfileFromForm } from '@/lib/profile'
-import { requireLocalGuide, requireSession } from '@/lib/session'
+import { requireSession } from '@/lib/session'
 import { homeAreaSchema, type HomeAreaInput, type ProfileInput } from '@/lib/validations/profile'
 
 export type ProfileFormState = {
@@ -43,12 +43,15 @@ export type HomeAreaFormState = {
   fieldErrors?: Partial<Record<keyof HomeAreaInput, string[]>>
 }
 
-/** L-17c Edit home area: changes where the local guide is based. */
+/**
+ * L-17c Edit home area (/profile/area): changes where the user is based. Local guides go back to
+ * My profile; users who are still applying go back to /onboarding/verify-id to send their ID.
+ */
 export async function saveHomeAreaAction(
   _prev: HomeAreaFormState,
   formData: FormData
 ): Promise<HomeAreaFormState> {
-  const session = await requireLocalGuide()
+  const session = await requireSession()
 
   const parsed = homeAreaSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
@@ -61,11 +64,14 @@ export async function saveHomeAreaAction(
   })
   if (!location) return { fieldErrors: { locationId: ['Choose your city'] } }
 
-  await prisma.userProfile.update({
+  // updateMany: no error if the user has no profile yet (the page sends them to set one up).
+  const { count } = await prisma.userProfile.updateMany({
     where: { userId: session.user.id },
     data: { locationId: location.id }
   })
+  if (count === 0) redirect(await getHomePath(session.user.id))
 
+  if (session.user.localGuideStatus !== 'APPROVED') redirect('/onboarding/verify-id')
   revalidatePath('/local/profile')
   redirect('/local/profile?saved=1')
 }

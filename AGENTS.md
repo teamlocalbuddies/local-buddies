@@ -72,7 +72,9 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
   (protected)/                  # pages that require login (layout calls requireSession())
     onboarding/                   # first-time setup: mode, avatar, ID, profile (no tab bar)
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
-    profile/edit, badges, avatar  # screens shared by both modes
+    profile/edit, profile/area    # screens shared by both modes (area = the user's city; open
+                                  # to anyone, so travelers can add a city before applying)
+    badges, avatar
   admin/(dashboard)/            # admin screens, admins only (requireAdmin()): users(/[id])
                                 # (the admin home, with summary cards), id-reviews(/[id]),
                                 # admins. /admin redirects to /admin/users.
@@ -426,7 +428,7 @@ No emails yet for chat messages, expired requests or reminders (those need a sch
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
 local guides and for users setting up local mode** (travelers find guides by location), and not
 shown to travelers. The database allows `null`, so the profile Server Actions enforce it with
-`needsLocation()` from `@/lib/mode`. Local guides change it on `/local/profile/area`
+`needsLocation()` from `@/lib/mode`. Users change it on `/profile/area`
 (`saveHomeAreaAction`); Edit profile (`/profile/edit`) sends the current one unchanged.
 
 **Countries and languages** are **not database tables**. They are constants in

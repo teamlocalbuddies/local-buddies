@@ -88,7 +88,7 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
         <section className="grid gap-2 rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Your area</h2>
-            <Link href="/local/profile/area" className="text-sm font-semibold text-primary">
+            <Link href="/profile/area" className="text-sm font-semibold text-primary">
               Edit
             </Link>
           </div>

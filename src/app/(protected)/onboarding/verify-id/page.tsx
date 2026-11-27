@@ -11,10 +11,7 @@ import { getHomePath } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
 import { toDateString } from '@/lib/time-zones'
-import {
-  addLocationForLocalModeAction,
-  approveSelfAsLocalGuideAction
-} from '@/server/actions/onboarding'
+import { approveSelfAsLocalGuideAction } from '@/server/actions/onboarding'
 
 export const metadata: Metadata = { title: 'Verify ID · Local Buddies' }
 
@@ -56,19 +53,20 @@ export default async function VerifyIdPage() {
     if (!user.profile.locationId) {
       return (
         <FlowScreen title="Verify ID" backHref="/traveler/discover">
-          <form action={addLocationForLocalModeAction} className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col">
             <FlowBody heading="Add your city first">
               <p className="text-base">
-                Travelers find local guides by city. Add yours to your profile, then come back here
+                Travelers find local guides by city. Choose yours, then you&apos;ll come back here
                 to verify your ID.
               </p>
             </FlowBody>
             <FlowActions>
-              <Button type="submit" variant="cta" size="xl">
-                Add my city
+              {/* /profile/area sends users who aren't approved yet back here after saving. */}
+              <Button asChild variant="cta" size="xl">
+                <Link href="/profile/area">Add my city</Link>
               </Button>
             </FlowActions>
-          </form>
+          </div>
         </FlowScreen>
       )
     }
