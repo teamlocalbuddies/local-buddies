@@ -1,8 +1,6 @@
-import type { z } from 'zod'
 import type { CountryCode } from '@/lib/constants/countries'
 import type { LanguageCode } from '@/lib/constants/languages'
-import type { INTERESTS } from '@/lib/constants/profile-options'
-import type { profileSchema } from '@/lib/validations/profile'
+import type { InterestCode } from '@/lib/constants/profile-options'
 
 export type ProfileOptions = {
   countries: { code: CountryCode; name: string }[]
@@ -15,15 +13,18 @@ export type LocationOption = {
   countryCode: CountryCode
 }
 
-// Keep dates as input strings; Gui's profileSchema converts them before saving.
-export type ProfileDraft = Omit<
-  z.input<typeof profileSchema>,
-  'nationalityCode' | 'dateOfBirth' | 'locationId'
-> & {
-  nationalityCode: string
+// The inputs of ProfileFields (onboarding Details and Edit profile).
+export type ProfileFieldValues = {
+  displayName: string
   dateOfBirth: string
+  nationalityCode: string
+  nativeLanguageCodes: LanguageCode[]
+  learningLanguageCodes: LanguageCode[]
+  bio: string
+}
+
+// Keep dates as input strings; profileSchema converts them before saving.
+export type ProfileDraft = ProfileFieldValues & {
   locationId: string
-  photo?: File
-  areaCodes: string[]
-  interestCodes: (typeof INTERESTS)[number]['value'][]
+  interestCodes: InterestCode[]
 }

@@ -1,11 +1,14 @@
 import { BadgeCheck } from 'lucide-react'
 
-import { DesignImage } from '@/components/onboarding/design-image'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
+import type { AvatarCode } from '@/lib/constants/avatars'
 import { cn } from '@/lib/utils'
 
 type PersonSummaryProps = {
   name: string
-  character: string
+  // UserProfile.photoUrl; the character is shown when it's null.
+  photoUrl: string | null
+  character: AvatarCode
   subtitle: string
   aside?: React.ReactNode
   size?: 'md' | 'sm'
@@ -14,6 +17,7 @@ type PersonSummaryProps = {
 
 export function PersonSummary({
   name,
+  photoUrl,
   character,
   subtitle,
   aside,
@@ -24,7 +28,7 @@ export function PersonSummary({
     <div
       className={cn('flex min-w-0 items-center', size === 'md' ? 'gap-3' : 'gap-2.5', className)}
     >
-      <DesignImage name={character} size={size === 'md' ? 48 : 32} />
+      <ProfilePhoto photoUrl={photoUrl} character={character} size={size === 'md' ? 48 : 32} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-lg font-semibold">{name}</span>

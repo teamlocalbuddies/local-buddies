@@ -38,23 +38,7 @@ export function getInterestLabels(codes: string[]) {
   return INTERESTS.filter(({ value }) => codes.includes(value)).map(({ label }) => label)
 }
 
-export const CHARACTERS = [
-  { value: 'dog', label: 'Dog' },
-  { value: 'crocodile', label: 'Crocodile' },
-  { value: 'cat', label: 'Cat' },
-  { value: 'fox', label: 'Fox' },
-  { value: 'panda', label: 'Panda' },
-  { value: 'rabbit', label: 'Rabbit' }
-] as const
-
-export const CHARACTER_CODES = CHARACTERS.map((character) => character.value)
-
-export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png'] as const
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-
-// Area chips are local UI selections, not Location records or profile fields.
-export const AREAS_BY_CITY: Record<string, readonly string[]> = {
-  Tokyo: ['Shibuya', 'Shinjuku', 'Asakusa', 'Akihabara', 'Harajuku', 'Ginza', 'Ueno', 'Roppongi'],
-  Vancouver: ['Downtown', 'Gastown', 'Kitsilano', 'Mount Pleasant', 'Yaletown', 'West End'],
-  Toronto: ['Downtown', 'Kensington Market', 'The Annex', 'Yorkville', 'Leslieville']
-}
+// Profile photos (onboarding "Choose your avatar" and /profile/edit-avatar). 2 MB keeps Vercel Blob storage
+// small (free plan) and stays under the Server Action limit in next.config.ts (3 MB).
+export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024

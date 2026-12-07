@@ -12,7 +12,7 @@ import { ReviewPromptDialog } from '@/components/meetups/review-prompt-dialog'
 import { MeetupReviews } from '@/components/reviews/meetup-reviews'
 import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
 import { canCancel, canChat, canMarkAsMet, getMeetupDetail, type MeetupDetail } from '@/lib/meetups'
@@ -55,7 +55,8 @@ export default async function LocalMeetupDetailPage({ params }: PageProps<'/loca
         <section className="rounded-2xl border bg-card p-4">
           <PersonSummary
             name={travelerName}
-            character={getPlaceholderCharacter(meetup.traveler.id)}
+            photoUrl={meetup.traveler.profile?.photoUrl ?? null}
+            character={getAvatarCode(meetup.traveler.id, meetup.traveler.profile?.avatarCode)}
             subtitle={formatTravelerOrigin(meetup.traveler)}
             aside={<MeetupStatusChip meetup={meetup} />}
           />

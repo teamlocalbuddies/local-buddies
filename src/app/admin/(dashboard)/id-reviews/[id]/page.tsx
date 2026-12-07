@@ -216,7 +216,7 @@ export default async function IdReviewDetailPage({ params }: PageProps<'/admin/i
         </div>
       </Card>
 
-      <UserProfileDetails profile={user.profile} />
+      <UserProfileDetails userId={user.id} profile={user.profile} />
       <Link
         href={`/admin/users/${user.id}`}
         className="w-fit text-sm font-semibold text-primary underline underline-offset-4"

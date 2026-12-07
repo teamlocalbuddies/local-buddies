@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ProfileSetupForm } from '@/components/onboarding/profile-setup-form'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { COUNTRIES } from '@/lib/constants/countries'
 import { LANGUAGES } from '@/lib/constants/languages'
 import { getMode, MODE_ONBOARDING_PATHS } from '@/lib/mode'
@@ -9,7 +10,7 @@ import { completeProfileSetupAction } from '@/server/actions/profile'
 
 export const metadata: Metadata = { title: 'Traveler profile · Local Buddies' }
 
-// T-05 Basic profile, T-06 Interests
+// T-05 Basic profile, T-06 Interests, Choose your avatar, Preview
 export default async function TravelerProfileSetupPage() {
   const session = await requireSession()
   const mode = await getMode()
@@ -20,6 +21,7 @@ export default async function TravelerProfileSetupPage() {
     <ProfileSetupForm
       mode="traveler"
       displayName={session.user.name}
+      defaultAvatarCode={getAvatarCode(session.user.id)}
       action={completeProfileSetupAction}
       options={{ countries: COUNTRIES, languages: LANGUAGES }}
     />

@@ -1,14 +1,7 @@
-import { CHARACTERS } from '@/lib/constants/profile-options'
-
 export type BadgeTier = 'gold' | 'silver' | 'bronze' | 'locked'
 
 export const PLACEHOLDER_GUIDE = {
   badges: ['gold', 'silver', 'bronze'] as BadgeTier[],
   profileBadges: ['gold', 'silver', 'bronze', 'bronze', 'locked'] as BadgeTier[],
   isVerified: true
-}
-
-export function getPlaceholderCharacter(userId: string) {
-  const sum = [...userId].reduce((total, char) => total + char.charCodeAt(0), 0)
-  return CHARACTERS[sum % CHARACTERS.length].value
 }

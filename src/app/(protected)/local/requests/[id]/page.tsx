@@ -6,12 +6,12 @@ import { BadgeCheck, CalendarDays, Languages, MessageCircle, Star } from 'lucide
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { InfoRow } from '@/components/meetups/info-row'
-import { DesignImage } from '@/components/onboarding/design-image'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { DeclineRequestSheet } from '@/components/requests/decline-request-sheet'
 import { Button } from '@/components/ui/button'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatRating, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupDetail, isExpiredRequest } from '@/lib/meetups'
@@ -54,7 +54,11 @@ export default async function RequestDetailPage({
     >
       <div className="mx-auto grid w-full max-w-2xl flex-1 content-start gap-3 px-4 pt-4 pb-6">
         <section className="flex flex-col items-center gap-1.5 rounded-2xl border bg-card p-5 text-center">
-          <DesignImage name={getPlaceholderCharacter(traveler.id)} size={80} />
+          <ProfilePhoto
+            photoUrl={traveler.profile?.photoUrl ?? null}
+            character={getAvatarCode(traveler.id, traveler.profile?.avatarCode)}
+            size={80}
+          />
           <h1 className="flex items-center gap-2 text-2xl font-bold">
             {travelerName}
             <BadgeCheck aria-label="Verified" className="size-5 fill-trust-verified text-card" />

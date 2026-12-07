@@ -147,6 +147,13 @@ model UserProfile {
   // What the user likes, e.g. ["hiking", "cafes"]: codes from INTERESTS in
   // src/lib/constants/profile-options.ts. At least 3 (checked with Zod in Server Actions).
   interestCodes         String[]  @default([])
+  // A profile has either a photo or a character, never both (the Server Actions set the other one
+  // to null). Both null = the default character (getAvatarCode()).
+  // Public URL of the profile photo in Vercel Blob (null = no photo). Set by saveAvatarAction and
+  // completeProfileSetupAction, which also delete the previous file.
+  photoUrl              String?
+  // Character the user picked, from AVATAR_CODES in src/lib/constants/avatars.ts, e.g. "fox".
+  avatarCode            String?
   // Where the user is based. Required for local guides (travelers discover guides by location),
   // optional for travelers, whose home may not be a supported location. Checked in Server Actions.
   locationId            String?

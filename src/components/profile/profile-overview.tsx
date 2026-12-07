@@ -4,14 +4,15 @@ import { BadgeCheck, ChevronRight, LogOut, MapPin, Pencil } from 'lucide-react'
 import { BadgeIcon } from '@/components/discover/badge-icon'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
-import { DesignImage } from '@/components/onboarding/design-image'
 import { ModeToggle } from '@/components/profile/mode-toggle'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { SavedToast } from '@/components/profile/saved-toast'
 import { RatingSummary } from '@/components/reviews/rating-summary'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import type { Mode } from '@/lib/constants/modes'
-import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
+import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
@@ -39,6 +40,8 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
             nativeLanguageCodes: true,
             learningLanguageCodes: true,
             interestCodes: true,
+            photoUrl: true,
+            avatarCode: true,
             location: { select: { name: true } }
           }
         }
@@ -60,13 +63,12 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
       {saved ? <SavedToast message="Profile saved" /> : null}
 
       <section className="flex items-center gap-3.5 rounded-2xl border bg-card p-4">
-        <div className="flex flex-col items-center gap-1.5">
-          <DesignImage name={getPlaceholderCharacter(userId)} size={72} />
-          <Link href="/avatar" className="flex items-center gap-1 text-xs font-medium text-primary">
-            <Pencil aria-hidden className="size-3" />
-            Edit avatar
-          </Link>
-        </div>
+        {/* The photo is changed from Edit profile → Edit avatar (/profile/edit-avatar). */}
+        <ProfilePhoto
+          photoUrl={profile?.photoUrl ?? null}
+          character={getAvatarCode(userId, profile?.avatarCode)}
+          size={72}
+        />
         <div className="grid min-w-0 gap-1">
           <p className="truncate text-xl font-bold">{getDisplayName(user)}</p>
           <p className="text-xs font-medium text-secondary-text">

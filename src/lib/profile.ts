@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
+import type { AvatarFields } from '@/lib/profile-photo'
 import { profileSchema } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
 
@@ -12,6 +13,8 @@ type SaveProfileOptions = {
   // 'required': (future) local guides must choose a location. 'ignored': travelers can't set one,
   // so any locationId sent by the browser is dropped.
   location: 'required' | 'ignored'
+  // Onboarding saves the avatar together with the profile.
+  avatar?: AvatarFields
 }
 
 /**
@@ -22,7 +25,8 @@ type SaveProfileOptions = {
 export async function saveProfileFromForm({
   userId,
   formData,
-  location
+  location,
+  avatar
 }: SaveProfileOptions): Promise<ProfileFormState | null> {
   // Object.fromEntries() keeps only one value per name, so read the checkbox lists with getAll().
   const values = {
@@ -49,7 +53,8 @@ export async function saveProfileFromForm({
     return { fieldErrors: { dateOfBirth: ['Enter a date of birth in the past'] }, values }
   }
 
-  let profile: typeof fields & { locationId?: string; dateOfBirth?: Date } = fields
+  let profile: typeof fields & Partial<AvatarFields> & { locationId?: string; dateOfBirth?: Date } =
+    { ...fields, ...avatar }
   // The date of birth is only sent when the form shows it (new profile).
   if (dateOfBirth) profile = { ...profile, dateOfBirth }
 

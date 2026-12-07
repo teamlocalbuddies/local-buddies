@@ -236,3 +236,25 @@ changes).
 - After merging, delete the branch and switch back to `main` (`git switch main && git pull`).
   If the PR added a migration, everyone runs `npx prisma migrate dev` after pulling (and
   `npm run db:seed` if it changed the seed data).
+
+## Deploy (CI/CD)
+
+We can't connect this school repo to Vercel, so GitHub Actions copies `main` to our own repo
+([teamlocalbuddies/local-buddies](https://github.com/teamlocalbuddies/local-buddies)), and Vercel
+deploys from there.
+
+```
+Merge a PR into main
+  → CI (.github/workflows/ci.yml): npm run check
+  → CD (.github/workflows/cd.yml): copies the files to teamlocalbuddies/local-buddies main
+  → Vercel deploys
+```
+
+- CI only runs after a merge into `main` (not on PRs, to save Actions minutes), so run
+  `npm run check` yourself before pushing.
+- If CI fails, the code stays on `main` but nothing is deployed. Fix it with a normal `fix/...` PR.
+- Never push to `teamlocalbuddies/local-buddies` by hand: the next sync overwrites it.
+- To deploy again without a new merge: Actions → CD → **Run workflow**.
+- CD uses the `DEPLOY_REPO_TOKEN` secret (a fine-grained token from the `teamlocalbuddies`
+  account with **Contents: Read and write** on that repo only). When it expires, create a new
+  one and update the secret.

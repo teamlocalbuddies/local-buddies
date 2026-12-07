@@ -67,10 +67,12 @@ export async function switchModeOnProfileAction(mode: Mode) {
 /**
  * TEMPORARY: lets a user approve themselves as a local guide from /onboarding/verify-id, so the team
  * can skip the admin approval while we develop. Remove it when we no longer need that shortcut.
- * Anyone logged in can use it, so it is NOT real protection.
+ * Development only (`npm run dev`): in production builds it does nothing, so nobody can approve
+ * themselves on the real site, even by calling this action directly.
  */
 export async function approveSelfAsLocalGuideAction() {
   const session = await requireSession()
+  if (process.env.NODE_ENV !== 'development') redirect('/onboarding/verify-id')
 
   await prisma.user.update({
     where: { id: session.user.id },

@@ -5,7 +5,7 @@ import { MeetupCard } from '@/components/meetups/meetup-card'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupTabs } from '@/components/meetups/meetup-tabs'
 import { ReviewChips } from '@/components/reviews/review-chips'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupList, type MeetupListItem } from '@/lib/meetups'
@@ -80,7 +80,8 @@ export default async function LocalMeetupsPage({ searchParams }: PageProps<'/loc
                 <MeetupCard
                   href={`/local/meetups/${meetup.id}`}
                   name={travelerName}
-                  character={getPlaceholderCharacter(meetup.traveler.id)}
+                  photoUrl={meetup.traveler.profile?.photoUrl ?? null}
+                  character={getAvatarCode(meetup.traveler.id, meetup.traveler.profile?.avatarCode)}
                   city={formatTravelerOrigin(meetup.traveler)}
                   when={
                     meetup.scheduledFor

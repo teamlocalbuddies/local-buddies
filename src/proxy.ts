@@ -18,7 +18,6 @@ export const config = {
     '/local/:path*',
     '/profile/:path*',
     '/badges/:path*',
-    '/avatar/:path*',
     '/admin',
     '/admin/id-reviews/:path*',
     '/admin/users/:path*',

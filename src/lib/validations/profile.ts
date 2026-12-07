@@ -50,7 +50,7 @@ export const profileSchema = z
 
 export type ProfileInput = z.infer<typeof profileSchema>
 
-// L-17c Edit home area. The areas are UI-only for now, so only the city is sent.
+// L-17c Edit home area.
 export const homeAreaSchema = z.object({
   locationId: z.string().min(1, 'Choose your city')
 })

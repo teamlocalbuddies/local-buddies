@@ -143,7 +143,8 @@ async function seedDemoData() {
       ...profile,
       displayName: demoUser.name.split(' ')[0],
       dateOfBirth: new Date(dateOfBirth),
-      locationId: locationName ? await findLocationId(locationName) : null
+      locationId: locationName ? await findLocationId(locationName) : null,
+      photoUrl: null
     }
     await prisma.userProfile.upsert({
       where: { userId: user.id },

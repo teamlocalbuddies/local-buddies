@@ -5,7 +5,7 @@ import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { Chip } from '@/components/meetups/meetup-status-chip'
 import { MeetupCard } from '@/components/meetups/meetup-card'
 import { Button } from '@/components/ui/button'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupList, isExpiredRequest } from '@/lib/meetups'
@@ -41,7 +41,11 @@ export default async function RequestsPage() {
                 <MeetupCard
                   href={`/local/requests/${request.id}`}
                   name={getDisplayName(request.traveler)}
-                  character={getPlaceholderCharacter(request.traveler.id)}
+                  photoUrl={request.traveler.profile?.photoUrl ?? null}
+                  character={getAvatarCode(
+                    request.traveler.id,
+                    request.traveler.profile?.avatarCode
+                  )}
                   city={formatTravelerOrigin(request.traveler)}
                   when={formatDateRange(request.availableFrom, request.availableUntil)}
                   chip={<Chip tone="warning">New</Chip>}

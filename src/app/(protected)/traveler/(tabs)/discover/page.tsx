@@ -6,7 +6,8 @@ import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
-import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
+import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDiscoverLocation } from '@/lib/discover'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
@@ -57,6 +58,8 @@ export default async function DiscoverPage() {
       profile: {
         select: {
           displayName: true,
+          photoUrl: true,
+          avatarCode: true,
           nativeLanguageCodes: true,
           interestCodes: true,
           learningLanguageCodes: true
@@ -133,7 +136,8 @@ export default async function DiscoverPage() {
                   <LocalGuideCard
                     href={`/traveler/discover/${guide.id}`}
                     name={getDisplayName(guide)}
-                    character={getPlaceholderCharacter(guide.id)}
+                    photoUrl={guide.profile?.photoUrl ?? null}
+                    character={getAvatarCode(guide.id, guide.profile?.avatarCode)}
                     isVerified={PLACEHOLDER_GUIDE.isVerified}
                     rating={reviewStats.get(guide.id)?.average ?? null}
                     reviewCount={reviewStats.get(guide.id)?.count ?? 0}

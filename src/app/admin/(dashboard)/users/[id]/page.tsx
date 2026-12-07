@@ -6,9 +6,11 @@ import { notFound } from 'next/navigation'
 import { AdminStatusBadge } from '@/components/admin/admin-status-badge'
 import { AdminActionButton } from '@/components/admin/admin-action-button'
 import { UserStatusForm } from '@/components/admin/user-status-form'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { getUserForAdmin } from '@/lib/admin-users'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getUserMode, ROLE_LABELS, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
@@ -57,7 +59,15 @@ export default async function AdminUserPage({ params }: PageProps<'/admin/users/
         <div className="grid min-w-0 gap-6">
           <Card aria-label="User profile" className="grid gap-4 rounded-2xl border p-6 ring-0">
             <div className="flex items-center gap-4">
-              <Image src="/images/admin/profile-placeholder.svg" alt="" width={64} height={64} />
+              {user.profile ? (
+                <ProfilePhoto
+                  photoUrl={user.profile.photoUrl}
+                  character={getAvatarCode(user.id, user.profile.avatarCode)}
+                  size={64}
+                />
+              ) : (
+                <Image src="/images/admin/profile-placeholder.svg" alt="" width={64} height={64} />
+              )}
               <div className="min-w-0 space-y-1.5">
                 <h2 className="text-xl font-bold wrap-break-word">{name}</h2>
                 <div className="flex flex-wrap items-center gap-1.5">

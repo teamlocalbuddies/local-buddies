@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { EditProfileForm } from '@/components/profile/edit-profile-form'
 import { COUNTRIES } from '@/lib/constants/countries'
 import { LANGUAGE_CODES, LANGUAGES, type LanguageCode } from '@/lib/constants/languages'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { INTEREST_CODES, type InterestCode } from '@/lib/constants/profile-options'
 import { getHomePath, getMode, needsLocation } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
@@ -29,6 +29,8 @@ export default async function EditProfilePage() {
         learningLanguageCodes: true,
         bio: true,
         interestCodes: true,
+        photoUrl: true,
+        avatarCode: true,
         locationId: true
       }
     }),
@@ -41,8 +43,10 @@ export default async function EditProfilePage() {
     <EditProfileForm
       options={{ countries: COUNTRIES, languages: LANGUAGES }}
       backHref={mode === 'local' ? '/local/profile' : '/traveler/profile'}
-      character={getPlaceholderCharacter(session.user.id)}
+      character={getAvatarCode(session.user.id, profile.avatarCode)}
+      photoUrl={profile.photoUrl}
       locationId={showLocation ? profile.locationId : null}
+      local={mode === 'local'}
       initialValues={{
         displayName: profile.displayName,
         nationalityCode: profile.nationalityCode,

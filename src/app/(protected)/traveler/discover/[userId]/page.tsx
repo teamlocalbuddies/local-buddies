@@ -7,11 +7,12 @@ import { BadgeIcon } from '@/components/discover/badge-icon'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { RequestMeetupForm } from '@/components/discover/request-meetup-form'
 import { FlowScreen } from '@/components/layout/flow-screen'
-import { DesignImage } from '@/components/onboarding/design-image'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { ReviewCard } from '@/components/reviews/review-card'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
-import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
+import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatRating } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
@@ -47,6 +48,8 @@ export default async function LocalProfilePage({
         profile: {
           select: {
             displayName: true,
+            photoUrl: true,
+            avatarCode: true,
             bio: true,
             nativeLanguageCodes: true,
             interestCodes: true,
@@ -77,7 +80,11 @@ export default async function LocalProfilePage({
     <FlowScreen title={name} titleClassName="text-lg font-semibold" backHref="/traveler/discover">
       <div className="mx-auto grid w-full max-w-2xl flex-1 content-start gap-3 px-4 pt-4 pb-6">
         <section className="flex flex-col items-center gap-2 rounded-2xl border bg-card p-5 text-center">
-          <DesignImage name={getPlaceholderCharacter(localGuide.id)} size={96} />
+          <ProfilePhoto
+            photoUrl={profile?.photoUrl ?? null}
+            character={getAvatarCode(localGuide.id, localGuide.profile?.avatarCode)}
+            size={96}
+          />
           <h1 className="flex items-center gap-2 text-2xl font-bold">
             {name}
             {PLACEHOLDER_GUIDE.isVerified ? (

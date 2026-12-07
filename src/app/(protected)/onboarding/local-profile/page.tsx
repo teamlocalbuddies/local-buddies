@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { ProfileSetupForm } from '@/components/onboarding/profile-setup-form'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { COUNTRIES, COUNTRY_CODES } from '@/lib/constants/countries'
 import { LANGUAGES } from '@/lib/constants/languages'
 import { getMode, MODE_ONBOARDING_PATHS } from '@/lib/mode'
@@ -11,7 +12,7 @@ import { completeProfileSetupAction } from '@/server/actions/profile'
 
 export const metadata: Metadata = { title: 'Local profile · Local Buddies' }
 
-// L-02 Local profile, L-03 Home area, L-04 Interests, L-05 Almost live
+// L-02 Local profile, L-03 Home area, L-04 Interests, Choose your avatar, Preview
 export default async function LocalProfileSetupPage() {
   const session = await requireSession()
   const mode = await getMode()
@@ -30,6 +31,7 @@ export default async function LocalProfileSetupPage() {
     <ProfileSetupForm
       mode="local"
       displayName={session.user.name}
+      defaultAvatarCode={getAvatarCode(session.user.id)}
       action={completeProfileSetupAction}
       locations={options}
       options={{ countries: COUNTRIES, languages: LANGUAGES }}

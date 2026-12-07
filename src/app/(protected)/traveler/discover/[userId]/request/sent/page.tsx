@@ -4,8 +4,10 @@ import { redirect } from 'next/navigation'
 import { BadgeCheck } from 'lucide-react'
 
 import { DesignImage } from '@/components/onboarding/design-image'
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { Button } from '@/components/ui/button'
-import { getPlaceholderCharacter, PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
+import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
@@ -33,7 +35,11 @@ export default async function RequestSentPage({
       invitedAt: true,
       location: { select: { name: true } },
       localGuide: {
-        select: { id: true, name: true, profile: { select: { displayName: true } } }
+        select: {
+          id: true,
+          name: true,
+          profile: { select: { displayName: true, photoUrl: true, avatarCode: true } }
+        }
       }
     }
   })
@@ -55,7 +61,11 @@ export default async function RequestSentPage({
           Pending
         </span>
         <div className="flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left">
-          <DesignImage name={getPlaceholderCharacter(meetup.localGuide.id)} size={44} />
+          <ProfilePhoto
+            photoUrl={meetup.localGuide.profile?.photoUrl ?? null}
+            character={getAvatarCode(meetup.localGuide.id, meetup.localGuide.profile?.avatarCode)}
+            size={44}
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="flex items-center gap-1.5 text-lg font-semibold">
               {name}

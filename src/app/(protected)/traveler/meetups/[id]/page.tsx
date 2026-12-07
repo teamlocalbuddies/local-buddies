@@ -13,7 +13,7 @@ import { ReviewPromptDialog } from '@/components/meetups/review-prompt-dialog'
 import { MeetupReviews } from '@/components/reviews/meetup-reviews'
 import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import {
@@ -66,7 +66,8 @@ export default async function TravelerMeetupDetailPage({
         <section className="rounded-2xl border bg-card p-4">
           <PersonSummary
             name={guideName}
-            character={getPlaceholderCharacter(meetup.localGuide.id)}
+            photoUrl={meetup.localGuide.profile?.photoUrl ?? null}
+            character={getAvatarCode(meetup.localGuide.id, meetup.localGuide.profile?.avatarCode)}
             subtitle={meetup.location.name}
             aside={<MeetupStatusChip meetup={meetup} />}
           />

@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react'
 
 import { ChatRoom } from '@/components/meetups/chat-room'
 import { PersonSummary } from '@/components/meetups/person-summary'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatTravelerOrigin } from '@/lib/format'
 import { getMeetupDetail } from '@/lib/meetups'
@@ -43,7 +43,8 @@ export default async function LocalMeetupChatPage({
           <PersonSummary
             size="sm"
             name={travelerName}
-            character={getPlaceholderCharacter(meetup.traveler.id)}
+            photoUrl={meetup.traveler.profile?.photoUrl ?? null}
+            character={getAvatarCode(meetup.traveler.id, meetup.traveler.profile?.avatarCode)}
             subtitle={formatTravelerOrigin(meetup.traveler)}
           />
         </header>

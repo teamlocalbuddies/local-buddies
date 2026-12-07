@@ -1,3 +1,4 @@
+import type { AvatarCode } from '../../src/lib/constants/avatars'
 import type { CountryCode } from '../../src/lib/constants/countries'
 import type { LanguageCode } from '../../src/lib/constants/languages'
 import type { InterestCode } from '../../src/lib/constants/profile-options'
@@ -18,6 +19,8 @@ export type DemoUser = {
   localGuideRejectionReason?: string
   profile: {
     nationalityCode: CountryCode
+    // The character shown instead of a photo (AVATAR_CODES).
+    avatarCode: AvatarCode
     bio: string
     dateOfBirth: string
     nativeLanguageCodes: LanguageCode[]
@@ -37,6 +40,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
+      avatarCode: 'dog',
       bio: 'Born and raised in Vancouver. I love hiking, coffee shops and showing visitors the best ramen in town.',
       dateOfBirth: '1995-04-12',
       nativeLanguageCodes: ['en', 'fr'],
@@ -51,6 +55,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
+      avatarCode: 'crocodile',
       bio: 'Montréal-born, Toronto-based. Board games, street food and long walks by the lake.',
       dateOfBirth: '1992-09-30',
       nativeLanguageCodes: ['fr', 'en'],
@@ -65,6 +70,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'CA',
+      avatarCode: 'cat',
       bio: 'Software developer who loves K-dramas and the seawall at sunset.',
       dateOfBirth: '1998-01-21',
       nativeLanguageCodes: ['en', 'hi'],
@@ -80,6 +86,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'PENDING',
     profile: {
       nationalityCode: 'CA',
+      avatarCode: 'fox',
       bio: 'Barista and amateur historian. I know every coffee shop in Mount Pleasant.',
       dateOfBirth: '1999-07-19',
       nativeLanguageCodes: ['en'],
@@ -96,6 +103,7 @@ export const DEMO_USERS = {
       'The name on your ID is incomplete. Send it again with your full legal name.',
     profile: {
       nationalityCode: 'CA',
+      avatarCode: 'panda',
       bio: '',
       dateOfBirth: '1997-12-02',
       nativeLanguageCodes: ['en', 'zh'],
@@ -111,6 +119,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'JP',
+      avatarCode: 'rabbit',
       bio: 'Studying English in Canada for six months. I play guitar and take too many photos.',
       dateOfBirth: '2000-06-05',
       nativeLanguageCodes: ['ja'],
@@ -124,6 +133,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'BR',
+      avatarCode: 'crocodile',
       bio: 'Backpacking through Canada. Football, photography and trying every local beer.',
       dateOfBirth: '1996-11-17',
       nativeLanguageCodes: ['pt'],
@@ -137,6 +147,7 @@ export const DEMO_USERS = {
     localGuideStatus: 'NONE',
     profile: {
       nationalityCode: 'MX',
+      avatarCode: 'cat',
       bio: 'Architect on a working holiday. Ask me about tacos and modern buildings.',
       dateOfBirth: '1994-03-08',
       nativeLanguageCodes: ['es'],

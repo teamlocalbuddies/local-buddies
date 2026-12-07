@@ -7,7 +7,7 @@ import { FlowActions } from '@/components/layout/flow-screen'
 import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { PersonSummary } from '@/components/meetups/person-summary'
 import { Button } from '@/components/ui/button'
-import { getPlaceholderCharacter } from '@/lib/constants/placeholder-guide'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange } from '@/lib/format'
 import { getMeetupDetail } from '@/lib/meetups'
@@ -44,7 +44,8 @@ export default async function RequestAcceptedPage({
         <section className="w-full rounded-2xl border bg-card p-4 text-left">
           <PersonSummary
             name={travelerName}
-            character={getPlaceholderCharacter(meetup.traveler.id)}
+            photoUrl={meetup.traveler.profile?.photoUrl ?? null}
+            character={getAvatarCode(meetup.traveler.id, meetup.traveler.profile?.avatarCode)}
             subtitle={formatDateRange(meetup.availableFrom, meetup.availableUntil)}
             aside={<MeetupStatusChip meetup={meetup} />}
           />

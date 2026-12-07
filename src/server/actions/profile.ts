@@ -8,11 +8,14 @@ import { z } from 'zod'
 import { getHomePath, getMode, needsLocation } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { saveProfileFromForm } from '@/lib/profile'
+import { deletePhoto, prepareAvatar, type AvatarFields } from '@/lib/profile-photo'
 import { requireSession } from '@/lib/session'
 import { homeAreaSchema, type HomeAreaInput, type ProfileInput } from '@/lib/validations/profile'
 
 export type ProfileFormState = {
   fieldErrors?: Partial<Record<keyof ProfileInput, string[]>>
+  // Onboarding only: the photo or character couldn't be saved.
+  avatarError?: string
   // What the user typed, so the form keeps it after an error (React resets forms after submit).
   values?: {
     displayName: string
@@ -77,24 +80,40 @@ export async function saveHomeAreaAction(
 }
 
 /**
- * Onboarding (/onboarding/traveler-profile, /onboarding/local-profile): creates the profile, then
+ * Onboarding (/onboarding/traveler-profile, /onboarding/local-profile), Preview's "Save": creates
+ * the profile with its avatar (a photo, uploaded to Vercel Blob only now, or a character), then
  * continues to the mode's home. Locals who aren't approved yet go on to ID verification from there.
  */
 export async function completeProfileSetupAction(
   _prev: ProfileFormState,
   formData: FormData
 ): Promise<ProfileFormState> {
-  const error = await saveProfile(formData)
-  if (error) return error
+  const session = await requireSession()
+
+  const existing = await prisma.userProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { photoUrl: true }
+  })
+  const avatar = await prepareAvatar(session.user.id, formData)
+  if ('error' in avatar) return { avatarError: avatar.error }
+
+  const error = await saveProfile(formData, avatar.fields)
+  if (error) {
+    if (avatar.fields.photoUrl) await deletePhoto(avatar.fields.photoUrl)
+    return error
+  }
+  if (existing?.photoUrl) await deletePhoto(existing.photoUrl)
 
   // Users setting up Local mode continue to /onboarding/verify-id from there (requireLocalGuide()):
   // sending their ID is what makes the local guide application PENDING.
-  const session = await requireSession()
   redirect(await getHomePath(session.user.id))
 }
 
 // Shared by both actions: saves the logged-in user's own profile.
-async function saveProfile(formData: FormData): Promise<ProfileFormState | null> {
+async function saveProfile(
+  formData: FormData,
+  avatar?: AvatarFields
+): Promise<ProfileFormState | null> {
   const session = await requireSession()
 
   // Location: required for (future) local guides and users setting up local mode (travelers find
@@ -102,6 +121,7 @@ async function saveProfile(formData: FormData): Promise<ProfileFormState | null>
   return saveProfileFromForm({
     userId: session.user.id,
     formData,
-    location: (await needsLocation(session.user.localGuideStatus)) ? 'required' : 'ignored'
+    location: (await needsLocation(session.user.localGuideStatus)) ? 'required' : 'ignored',
+    avatar
   })
 }

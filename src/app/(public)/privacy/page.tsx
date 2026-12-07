@@ -109,10 +109,10 @@ const sections: LegalSection[] = [
           clears the app’s mode and destination cookies.
         </p>
         <p>
-          Optional onboarding interests, areas, photo and avatar choices currently stay only in the
-          setup interface and are not saved to your profile. This draft must be updated if those
-          features begin retaining information. The application currently has no advertising or
-          analytics tracker integration.
+          Optional onboarding interests, photo and avatar choices currently stay only in the setup
+          interface and are not saved to your profile. This draft must be updated if those features
+          begin retaining information. The application currently has no advertising or analytics
+          tracker integration.
         </p>
       </>
     )

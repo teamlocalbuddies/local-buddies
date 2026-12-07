@@ -121,13 +121,17 @@ export default async function VerifyIdPage() {
           <Link href={homeHref}>Back to home</Link>
         </Button>
       </FlowActions>
-      {localGuideStatus === 'PENDING' ? <SelfApproveShortcut /> : null}
+      {/* Development only (`npm run dev`); the action checks it too. */}
+      {localGuideStatus === 'PENDING' && process.env.NODE_ENV === 'development' ? (
+        <SelfApproveShortcut />
+      ) : null}
     </FlowScreen>
   )
 }
 
 // TEMPORARY: lets the team skip the admin review while developing (see
-// approveSelfAsLocalGuideAction). Only shown while the ID is waiting for review.
+// approveSelfAsLocalGuideAction). Only shown while the ID is waiting for review, and only in
+// development (`npm run dev`).
 // Remove it together with that action.
 function SelfApproveShortcut() {
   return (

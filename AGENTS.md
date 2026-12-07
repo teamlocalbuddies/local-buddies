@@ -37,8 +37,13 @@ meet people from other cultures.
 - Database: **Neon**. The app uses the pooled URL (host contains `-pooler`). Migrations use the
   direct URL (same URL without `-pooler`) with `npx prisma migrate deploy` — **never run
   `migrate dev`, `migrate reset` or `db push` against Neon.**
-- Hosting: **Vercel** (planned). Set `DATABASE_URL`, `BETTER_AUTH_SECRET`,
-  `BETTER_AUTH_URL="https://localbuddies.online"` and the `SMTP_*`/`EMAIL_FROM` values there.
+- Hosting: **Vercel**, connected to `teamlocalbuddies/local-buddies` (not this school repo). Set
+  `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL="https://localbuddies.online"` and the
+  `SMTP_*`/`EMAIL_FROM` values there.
+- Deploys are automatic: a push to `main` runs CI (`.github/workflows/ci.yml`, `npm run check`),
+  and when it passes, CD (`cd.yml`) copies the files to `teamlocalbuddies/local-buddies` `main`.
+  CI doesn't run on PRs, so `npm run check` before pushing is the only check before merge. Never
+  push to the deploy repo directly. Details: "Deploy (CI/CD)" in `README.md`.
 - Never put production secrets (Neon URL, Resend API key) in code, commits or `.env.example`.
 
 ## Commands
@@ -70,11 +75,12 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
   (auth)/forgot-password        # request a password reset email
   (auth)/reset-password         # reset link lands here (?token=...) to choose a new password
   (protected)/                  # pages that require login (layout calls requireSession())
-    onboarding/                   # first-time setup: mode, avatar, ID, profile (no tab bar)
+    onboarding/                   # first-time setup: mode, profile (+ avatar, preview), ID (no tab bar)
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, profile/area    # screens shared by both modes (area = the user's city; open
                                   # to anyone, so travelers can add a city before applying)
-    badges, avatar
+    profile/edit-avatar           # upload a photo or pick a character (linked from Edit profile)
+    badges
   admin/(dashboard)/            # admin screens, admins only (requireAdmin()): users(/[id])
                                 # (the admin home, with summary cards), id-reviews(/[id]),
                                 # admins. /admin redirects to /admin/users.
@@ -242,7 +248,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
-| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, interest codes, location |
+| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, interest codes, location, photo URL or character code |
 | `Meetup`                    | Request from a traveler to a local guide in a `Location` (city): trip dates, open proposal, then the agreed time, meeting point and practice language |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
@@ -301,12 +307,16 @@ to go. Use it instead of hardcoding a path:
 - **profile, no mode cookie** (new device, cookie expired) → `/traveler/discover`
 
 So users see the mode screen only once. **Onboarding:** after picking a mode, users without a
-profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`, whose form saves with
-`completeProfileSetupAction` and then continues to `getHomePath()`. Locals who aren't approved
+profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`. The steps are
+Details → Interests → Choose your avatar → Preview (locals: Details → Area → Interests → …).
+Details uses `<ProfileFields>`, the same inputs as Edit profile. Nothing is saved until **Save** on
+Preview (**Edit** goes back to Details, keeping what was typed): `completeProfileSetupAction` saves
+the profile with its avatar (and uploads the photo only then), then continues to `getHomePath()`. Locals who aren't approved
 yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`), where they send their ID.
 **Temporary:** while the ID is `PENDING`, that page also has a "Self-approve" button (`approveSelfAsLocalGuideAction`)
 that sets `localGuideStatus: 'APPROVED'` for the user, so the team can skip the admin review
-while developing. Remove it when it's no longer needed.
+while developing. **Development only:** the button only shows with `npm run dev`, and the action
+does nothing in production builds (`NODE_ENV !== 'development'`). Remove it when it's no longer needed.
 
 **Interests** are a constant, not a table: `INTERESTS` in `src/lib/constants/profile-options.ts`
 (code + label, e.g. `{ value: 'street-food', label: 'Street food' }`). Profiles store the codes in
@@ -317,9 +327,24 @@ value per selected interest, like the language lists). Show them with `getIntere
 the guide's profile (`/traveler/discover/[userId]`) and the request detail (`/local/requests/[id]`).
 To add an interest, add it to `INTERESTS`; never rename or remove a code users may have saved.
 
-**UI-only onboarding data:** areas, profile photo and avatar character are kept only in the
-onboarding form's state. They are **not saved** (no columns or actions yet). Add schema fields and
-Server Actions before showing them anywhere else.
+**Profile photo or character:** a profile has **either** an uploaded photo (`UserProfile.photoUrl`)
+**or** one of the 6 characters (`UserProfile.avatarCode`, codes in `AVATAR_CODES` from
+`src/lib/constants/avatars.ts`, images in `public/avatars/<code>.png`), never both. Users choose on
+onboarding's "Choose your avatar" step and on `/profile/edit-avatar` (linked only from Edit profile),
+both with `<AvatarPicker>`. Saving (`saveAvatarAction` in `src/server/actions/profile-photo.ts`, or
+`completeProfileSetupAction`) always sets the other field to `null` in the same `update`, and
+deletes the old photo from Blob. When both are `null`, a default character is shown
+(`getAvatarCode(userId, avatarCode)`). Photos go to **Vercel Blob** (a public store,
+`@vercel/blob`, needs `BLOB_READ_WRITE_TOKEN`) and only their URL is saved. Rules: JPEG, PNG or
+WebP, up to 2 MB (`MAX_IMAGE_BYTES`, to save Blob storage on the free plan), and the server checks
+the file's first bytes, not just the type the browser sends (`prepareAvatar()` in
+`src/lib/profile-photo.ts`). Server Actions accept up to 3 MB (`serverActions.bodySizeLimit` in
+`next.config.ts`). Show it with `<ProfilePhoto photoUrl character>` where `character` is
+`getAvatarCode(user.id, profile.avatarCode)`. It shows wherever a person's avatar does: Discover
+cards, the guide's profile, request and meetup lists, details and chats (`<PersonSummary>` /
+`<MeetupCard>` / `<LocalGuideCard>` take `photoUrl` + `character`: select `profile.photoUrl` and
+`profile.avatarCode`), My profile, Edit profile and the admin user and ID review pages. Locally,
+uploads go to the same Blob store as production: use small test images.
 
 **Meetup lifecycle** (`MeetupStatus`):
 
@@ -371,6 +396,11 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
   traveler's first message is sent with the request (list screens show it as an excerpt). No
   other messages can be sent while the request is `PENDING` (`canChat()`), and the chat closes
   when a meetup is `REFUSED` or `CANCELED`. Travelers chat on `/traveler/meetups/[id]/chat`.
+- **Live chat (polling):** an open chat page reloads its server data every 4 seconds
+  (`<AutoRefresh>` from `src/components/layout/auto-refresh.tsx`, which calls `router.refresh()`), so
+  new messages, proposals and status changes show up without a manual refresh. It pauses while
+  the tab is hidden and keeps what the user is typing. No WebSockets: polling is simpler and
+  enough for a two-person chat.
 - **Traveler screens:** `/traveler/meetups` has two tabs. **Upcoming** shows `PENDING`, `IN_TALKS`
   and `SCHEDULED`. **Past** (`?tab=past`) shows `COMPLETED`, `REFUSED`, `CANCELED` and expired
   requests, each with "Meet again" (the guide's profile, to send a new request).
@@ -488,6 +518,8 @@ the seed resets the demo users' statuses and the demo meetups (status, dates, ch
 - Real values live in `.env` (git-ignored). Every new variable must also be added to
   `.env.example` with a comment explaining it. Never commit secrets.
 - Server-only secrets must not start with `NEXT_PUBLIC_`.
+- `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID`: Vercel Blob, for profile photos. Without them the app
+  works, but uploading a photo shows an error.
 
 ## Before you say a task is done
 

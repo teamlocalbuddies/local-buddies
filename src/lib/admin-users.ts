@@ -34,6 +34,8 @@ export async function getUserForAdmin(id: string) {
       profile: {
         select: {
           displayName: true,
+          photoUrl: true,
+          avatarCode: true,
           nationalityCode: true,
           nativeLanguageCodes: true,
           learningLanguageCodes: true,

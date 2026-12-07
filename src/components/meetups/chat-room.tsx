@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { CalendarDays, Clock, Languages, MapPin, XCircle } from 'lucide-react'
 
+import { AutoRefresh } from '@/components/layout/auto-refresh'
 import { ChatComposer, DisabledComposer, ScrollToBottom } from '@/components/meetups/chat-composer'
 import { Chip, MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { ProposeTimeButton, ProposeTimeSheet } from '@/components/meetups/propose-time-sheet'
@@ -22,6 +23,9 @@ import {
   sendMeetupMessageAction,
   withdrawMeetupTimeAction
 } from '@/server/actions/meetups'
+
+// How often an open chat checks for new messages, proposals and status changes (polling).
+const CHAT_REFRESH_MS = 4000
 
 type ChatRoomProps = {
   meetup: MeetupDetail
@@ -63,6 +67,10 @@ export function ChatRoom({ meetup, viewerId, otherName, header }: ChatRoomProps)
 
   const room = (
     <div className="flex flex-1 flex-col">
+      {/* Live updates while the meetup can still change (not after a refusal or cancellation). */}
+      {meetup.status !== 'REFUSED' && meetup.status !== 'CANCELED' ? (
+        <AutoRefresh intervalMs={CHAT_REFRESH_MS} />
+      ) : null}
       {header}
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-2.5 px-4 pt-3 pb-4">
         <Banner meetup={meetup} otherName={otherName} />

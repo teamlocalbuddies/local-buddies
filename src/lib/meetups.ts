@@ -19,6 +19,8 @@ const personSelect = {
   profile: {
     select: {
       displayName: true,
+      photoUrl: true,
+      avatarCode: true,
       nationalityCode: true,
       nativeLanguageCodes: true,
       learningLanguageCodes: true,
@@ -61,10 +63,18 @@ export async function getMeetupList({
         select: {
           id: true,
           name: true,
-          profile: { select: { displayName: true, nationalityCode: true } }
+          profile: {
+            select: { displayName: true, photoUrl: true, avatarCode: true, nationalityCode: true }
+          }
         }
       },
-      localGuide: { select: { id: true, name: true, profile: { select: { displayName: true } } } },
+      localGuide: {
+        select: {
+          id: true,
+          name: true,
+          profile: { select: { displayName: true, photoUrl: true, avatarCode: true } }
+        }
+      },
       // The first message is always the traveler's request message.
       messages: { orderBy: { createdAt: 'asc' }, take: 1, select: { body: true } }
     }

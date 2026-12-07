@@ -1,14 +1,29 @@
+import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { Card } from '@/components/ui/card'
+import { getAvatarCode } from '@/lib/constants/avatars'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import type { UserForAdmin } from '@/lib/admin-users'
 import { formatDate } from '@/lib/format'
 
 /** The user's profile, read-only (only the user can edit their own profile). */
-export function UserProfileDetails({ profile }: { profile: UserForAdmin['profile'] }) {
+export function UserProfileDetails({
+  userId,
+  profile
+}: {
+  userId: string
+  profile: UserForAdmin['profile']
+}) {
   return (
     <Card className="grid gap-4 rounded-2xl border p-6 ring-0">
       <h2 className="text-lg font-semibold">Profile</h2>
+      {profile ? (
+        <ProfilePhoto
+          photoUrl={profile.photoUrl}
+          character={getAvatarCode(userId, profile.avatarCode)}
+          size={96}
+        />
+      ) : null}
       {profile ? (
         <dl className="grid gap-4 sm:grid-cols-2">
           {[
