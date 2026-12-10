@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { Info, MapPin } from 'lucide-react'
+import { Globe, Info, MapPin } from 'lucide-react'
 import { z } from 'zod'
 
 import { LocalGuideCard } from '@/components/discover/local-guide-card'
@@ -76,6 +76,11 @@ export function ProfileSetupForm({
     kind: 'character',
     code: defaultAvatarCode
   })
+  const [locationCountry, setLocationCountry] = useState('')
+  const locationCountries = options.countries.filter(({ code }) =>
+    locations.some(({ countryCode }) => countryCode === code)
+  )
+  const countryLocations = locations.filter(({ countryCode }) => countryCode === locationCountry)
   const form = useRef<HTMLFormElement>(null)
   const stepIndex = steps.indexOf(step)
 
@@ -187,15 +192,31 @@ export function ProfileSetupForm({
             ) : step === 'area' ? (
               <>
                 <h1 className="text-2xl font-bold">Where can you show travelers around?</h1>
-                <p className="text-base text-secondary-text">Pick your city.</p>
+                <p className="text-base text-secondary-text">Pick your country, then your city.</p>
+                <SelectField
+                  name="locationCountry"
+                  label="Country"
+                  placeholder="Choose your country"
+                  leadingIcon={Globe}
+                  value={locationCountry}
+                  options={locationCountries.map(({ code, name }) => ({
+                    value: code,
+                    label: name
+                  }))}
+                  onChange={(event) => {
+                    setLocationCountry(event.target.value)
+                    update('locationId', '')
+                  }}
+                />
                 <SelectField
                   name="locationId"
                   label="City"
-                  placeholder="Choose your city"
+                  placeholder={locationCountry ? 'Choose your city' : 'Choose a country first'}
                   leadingIcon={MapPin}
                   required
+                  disabled={!locationCountry}
                   value={draft.locationId}
-                  options={locations.map(({ id, name }) => ({ value: id, label: name }))}
+                  options={countryLocations.map(({ id, name }) => ({ value: id, label: name }))}
                   onChange={(event) => update('locationId', event.target.value)}
                   hint="Choose from the list of supported cities."
                   error={state.fieldErrors?.locationId?.[0]}

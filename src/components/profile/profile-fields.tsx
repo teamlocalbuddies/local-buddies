@@ -4,9 +4,10 @@ import { UserRound } from 'lucide-react'
 
 import { DatePicker } from '@/components/form/date-picker'
 import { FormField } from '@/components/form/form-field'
-import { SelectField } from '@/components/form/select-field'
+import { ComboboxField } from '@/components/form/combobox-field'
 import { LanguagePicker } from '@/components/onboarding/language-picker'
 import { Label } from '@/components/ui/label'
+import { getLatestBirthDate } from '@/lib/age'
 import type { ProfileFieldValues, ProfileOptions } from '@/lib/types/onboarding'
 import { BIO_MAX_LENGTH, DISPLAY_NAME_MAX_LENGTH } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
@@ -52,11 +53,11 @@ export function ProfileFields({
             name="dateOfBirth"
             required
             captionLayout="dropdown"
+            max={getLatestBirthDate()}
             value={values.dateOfBirth}
             onChange={(value) => onChange('dateOfBirth', value)}
             aria-invalid={Boolean(errors?.dateOfBirth)}
             aria-describedby={errors?.dateOfBirth ? 'dateOfBirth-error' : undefined}
-            className="h-13 rounded-xl border-border-strong bg-card px-3.5 text-base sm:text-base"
           />
           {errors?.dateOfBirth ? (
             <p id="dateOfBirth-error" role="alert" className="text-sm text-destructive">
@@ -65,13 +66,14 @@ export function ProfileFields({
           ) : null}
         </div>
       ) : null}
-      <SelectField
+      <ComboboxField
         name="nationalityCode"
         label="Nationality"
         placeholder="Choose your nationality"
+        searchPlaceholder="Search countries…"
         options={options.countries.map(({ code, name }) => ({ value: code, label: name }))}
         value={values.nationalityCode}
-        onChange={(event) => onChange('nationalityCode', event.target.value)}
+        onValueChange={(value) => onChange('nationalityCode', value)}
         error={errors?.nationalityCode?.[0]}
       />
       <LanguagePicker

@@ -9,6 +9,7 @@ type FormFieldProps = React.ComponentProps<typeof Input> & {
   name: string
   icon?: LucideIcon
   errors?: string[]
+  trailing?: React.ReactNode
 }
 
 export function FormField({
@@ -16,6 +17,7 @@ export function FormField({
   name,
   icon: Icon,
   errors,
+  trailing,
   className,
   ...inputProps
 }: FormFieldProps) {
@@ -41,10 +43,14 @@ export function FormField({
           className={cn(
             'h-13 rounded-xl border-border-strong bg-card px-3.5 text-base md:text-base',
             Icon && 'pl-11',
+            trailing && 'pr-12',
             className
           )}
           {...inputProps}
         />
+        {trailing ? (
+          <div className="absolute top-1/2 right-1.5 -translate-y-1/2">{trailing}</div>
+        ) : null}
       </div>
       {errors?.length ? (
         <p id={errorId} className="text-sm text-destructive">

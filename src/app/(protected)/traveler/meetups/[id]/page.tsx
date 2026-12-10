@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CalendarDays, Check, MapPin, MessageCircle, Star } from 'lucide-react'
 
+import { ConfirmActionButton } from '@/components/meetups/confirm-action-button'
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { InfoRow } from '@/components/meetups/info-row'
 import { MeetAgainButton } from '@/components/meetups/meet-again-button'
@@ -194,11 +195,15 @@ function MeetupActions({
         ) : null}
       </div>
       {canCancel(meetup, 'traveler') ? (
-        <form action={cancelMeetupAction.bind(null, meetup.id)} className="grid">
-          <Button type="submit" variant="ghost" className="text-destructive">
-            {meetup.status === 'PENDING' ? 'Cancel request' : 'Cancel meetup'}
-          </Button>
-        </form>
+        <ConfirmActionButton
+          action={cancelMeetupAction.bind(null, meetup.id)}
+          title={meetup.status === 'PENDING' ? 'Cancel this request?' : 'Cancel this meetup?'}
+          description={`This can't be undone. ${guideName} will get an email.`}
+          confirmLabel={meetup.status === 'PENDING' ? 'Cancel request' : 'Cancel meetup'}
+          className="text-destructive"
+        >
+          {meetup.status === 'PENDING' ? 'Cancel request' : 'Cancel meetup'}
+        </ConfirmActionButton>
       ) : null}
     </>
   )

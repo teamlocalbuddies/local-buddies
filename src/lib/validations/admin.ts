@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const REJECTION_REASON_MAX_LENGTH = 500
 
-// Rejecting a local guide application. The reason is shown to the user on /onboarding/verify-id.
+// Rejecting a local guide application. The reason is shown to the user on /verify-id.
 export const rejectLocalGuideSchema = z.object({
   reason: z
     .string()

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Your area · Local Buddies' }
 
 // L-17c Edit home area: where the user is based (their city).
 // Not under /local on purpose: travelers who want to become local guides set their city here
-// before sending their ID (/onboarding/verify-id asks for it), and /local is for approved guides.
+// before sending their ID (/verify-id asks for it), and /local is for approved guides.
 export default async function HomeAreaPage() {
   const session = await requireSession()
   const [profile, locations] = await Promise.all([
@@ -28,7 +28,7 @@ export default async function HomeAreaPage() {
     <HomeAreaForm
       locations={locations}
       initialLocationId={profile.locationId ?? ''}
-      backHref={isLocalGuide ? '/local/profile' : '/onboarding/verify-id'}
+      backHref={isLocalGuide ? '/local/profile' : '/verify-id'}
     />
   )
 }

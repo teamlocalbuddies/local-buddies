@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { FlowActions, FlowBody, FlowScreen } from '@/components/layout/flow-screen'
 import { IdVerificationForm } from '@/components/onboarding/id-verification-form'
+import { VerifyIdSteps } from '@/components/onboarding/verify-id-steps'
 import { Button } from '@/components/ui/button'
 import { COUNTRIES } from '@/lib/constants/countries'
 import { canSendIdForm } from '@/lib/id-verification'
@@ -54,11 +55,11 @@ export default async function VerifyIdPage() {
       return (
         <FlowScreen title="Verify ID" backHref="/traveler/discover">
           <div className="flex flex-1 flex-col">
-            <FlowBody heading="Add your city first">
+            <FlowBody heading="Two steps to become a local guide">
               <p className="text-base">
-                Travelers find local guides by city. Choose yours, then you&apos;ll come back here
-                to verify your ID.
+                First add your city. After saving it, you&apos;ll come back here to verify your ID.
               </p>
+              <VerifyIdSteps current={1} />
             </FlowBody>
             <FlowActions>
               {/* /profile/area sends users who aren't approved yet back here after saving. */}

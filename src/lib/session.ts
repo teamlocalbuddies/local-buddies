@@ -33,12 +33,12 @@ export async function requireSession() {
 
 /**
  * Like requireSession(), but only for approved local guides (`localGuideStatus: 'APPROVED'`).
- * Everyone else is sent to /onboarding/verify-id. Use it in every /local page and every local
+ * Everyone else is sent to /verify-id. Use it in every /local page and every local
  * guide Server Action.
  */
 export async function requireLocalGuide() {
   const session = await requireSession()
-  if (session.user.localGuideStatus !== 'APPROVED') redirect('/onboarding/verify-id')
+  if (session.user.localGuideStatus !== 'APPROVED') redirect('/verify-id')
   return session
 }
 

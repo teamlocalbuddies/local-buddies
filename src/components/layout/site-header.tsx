@@ -2,12 +2,17 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { LogoutButton } from '@/components/auth/logout-button'
+import { getHomePath } from '@/lib/mode'
 import { getSession } from '@/lib/session'
 
 export async function SiteHeader({
   variant = 'default'
 }: { variant?: 'default' | 'landing' } = {}) {
+  const session = await getSession()
+
   if (variant === 'landing') {
+    const homePath = session ? await getHomePath(session.user.id) : null
+
     return (
       <header className="border-b bg-card">
         <a
@@ -31,15 +36,13 @@ export async function SiteHeader({
               variant="outline"
               className="h-auto rounded-lg border-[1.5px] border-primary bg-card px-3.5 py-2 text-sm font-semibold text-primary hover:bg-primary-subtle"
             >
-              <Link href="/login">Log in</Link>
+              {homePath ? <Link href={homePath}>Open app</Link> : <Link href="/login">Log in</Link>}
             </Button>
           </nav>
         </div>
       </header>
     )
   }
-
-  const session = await getSession()
 
   return (
     <header className="border-b">

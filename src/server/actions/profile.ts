@@ -48,7 +48,7 @@ export type HomeAreaFormState = {
 
 /**
  * L-17c Edit home area (/profile/area): changes where the user is based. Local guides go back to
- * My profile; users who are still applying go back to /onboarding/verify-id to send their ID.
+ * My profile; users who are still applying go back to /verify-id to send their ID.
  */
 export async function saveHomeAreaAction(
   _prev: HomeAreaFormState,
@@ -74,7 +74,7 @@ export async function saveHomeAreaAction(
   })
   if (count === 0) redirect(await getHomePath(session.user.id))
 
-  if (session.user.localGuideStatus !== 'APPROVED') redirect('/onboarding/verify-id')
+  if (session.user.localGuideStatus !== 'APPROVED') redirect('/verify-id')
   revalidatePath('/local/profile')
   redirect('/local/profile?saved=1')
 }
@@ -104,7 +104,7 @@ export async function completeProfileSetupAction(
   }
   if (existing?.photoUrl) await deletePhoto(existing.photoUrl)
 
-  // Users setting up Local mode continue to /onboarding/verify-id from there (requireLocalGuide()):
+  // Users setting up Local mode continue to /verify-id from there (requireLocalGuide()):
   // sending their ID is what makes the local guide application PENDING.
   redirect(await getHomePath(session.user.id))
 }

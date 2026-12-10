@@ -25,8 +25,8 @@ export default function AboutPage() {
       </p>
       <p className="text-base">
         Local Buddies aims to bridge this gap by providing a space where travelers can discover
-        local residents based on their destination, language preferences, and personal interests,
-        initiate conversations, and arrange in-person meetups.
+        local residents in their destination, see their languages and interests, initiate
+        conversations, and arrange in-person meetups.
       </p>
       <p className="text-base">
         The platform focuses on facilitating real-world interactions rather than functioning as a

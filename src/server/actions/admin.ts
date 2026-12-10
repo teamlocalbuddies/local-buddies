@@ -88,7 +88,7 @@ export async function rejectLocalGuideAction(
     react: LocalGuideRejected({
       name: user.name,
       reason: parsed.data.reason,
-      url: appUrl('/onboarding/verify-id')
+      url: appUrl('/verify-id')
     })
   })
   return { saved: true }

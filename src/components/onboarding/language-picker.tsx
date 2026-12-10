@@ -1,4 +1,4 @@
-import { SelectField } from '@/components/form/select-field'
+import { ComboboxField } from '@/components/form/combobox-field'
 import { Check, X } from 'lucide-react'
 import type { LanguageCode } from '@/lib/constants/languages'
 import type { ProfileOptions } from '@/lib/types/onboarding'
@@ -33,17 +33,19 @@ export function LanguagePicker({
     languages.find((language) => language.code === code)?.name || code
   return (
     <div className="grid gap-2">
-      <SelectField
+      <ComboboxField
         name={name}
         label={label}
         placeholder="Add a language"
+        searchPlaceholder="Search languages…"
+        submitValue={false}
         value={single ? selected[0] || '' : ''}
         error={error}
         options={languages
           .filter(({ code }) => (single || !selected.includes(code)) && !excluded.includes(code))
           .map(({ code, name }) => ({ value: code, label: name }))}
-        onChange={(event) => {
-          const language = languages.find(({ code }) => code === event.target.value)
+        onValueChange={(value) => {
+          const language = languages.find(({ code }) => code === value)
           if (language) onChange(single ? [language.code] : [...selected, language.code])
         }}
       />

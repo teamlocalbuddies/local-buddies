@@ -16,7 +16,7 @@ export type IdVerificationFormState = {
 }
 
 /**
- * /onboarding/verify-id: saves the user's ID details (replacing earlier ones when applying again)
+ * /verify-id: saves the user's ID details (replacing earlier ones when applying again)
  * and makes their local guide application PENDING. An admin then approves or rejects it on /admin/id-reviews/[id].
  */
 export async function submitIdVerificationAction(
@@ -27,15 +27,15 @@ export async function submitIdVerificationAction(
 
   // Users who never applied (NONE) or were rejected (REJECTED, applying again) can send the form.
   // Same rule as canSendIdForm() in src/lib/id-verification.ts.
-  if (!canSendIdForm(session.user.localGuideStatus)) redirect('/onboarding/verify-id')
+  if (!canSendIdForm(session.user.localGuideStatus)) redirect('/verify-id')
 
-  // Local guides need a city (travelers find them by location). /onboarding/verify-id asks for it
+  // Local guides need a city (travelers find them by location). /verify-id asks for it
   // before showing the form, so this only stops forms sent some other way.
   const profile = await prisma.userProfile.findUnique({
     where: { userId: session.user.id },
     select: { locationId: true }
   })
-  if (!profile?.locationId) redirect('/onboarding/verify-id')
+  if (!profile?.locationId) redirect('/verify-id')
 
   const values = {
     legalName: String(formData.get('legalName') ?? ''),
@@ -72,5 +72,5 @@ export async function submitIdVerificationAction(
   ])
 
   revalidatePath('/admin', 'layout')
-  redirect('/onboarding/verify-id')
+  redirect('/verify-id')
 }

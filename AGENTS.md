@@ -10,9 +10,9 @@ code over clever code, and explain non-obvious decisions in short comments or in
 ## What we're building
 
 **Local Buddies** connects **travelers** with **local residents** for cultural experiences and
-language exchange. Travelers discover locals by destination, languages and interests, start a
-conversation, and arrange an **in-person meetup**. Locals get to practice a second language and
-meet people from other cultures.
+language exchange. Travelers discover locals by destination (country and city), see their
+languages and interests, start a conversation, and arrange an **in-person meetup**. Locals get to
+practice a second language and meet people from other cultures.
 
 - It is **not a social network**: no content feeds, posts, followers or likes. Every feature
   should help two compatible people meet in real life.
@@ -69,21 +69,24 @@ prisma/seed.ts              # fills locations + creates the admin user
 prisma/seed-data/           # the lists the seed uses: locations, admin, demo users + meetups
 src/app/                    # routes (App Router). (folders) in parentheses are route groups:
                             # they organize files and share a layout but are NOT part of the URL
-  (public)/                     # pages anyone can see: / (page.tsx) and /about
+  (landing)/                    # the landing page: / (page.tsx)
+  (public)/                     # other pages anyone can see: /about, /terms, /privacy
   (auth)/login, (auth)/signup   # login/signup; logged-in users are sent to getHomePath() (see Modes)
   (auth)/verify-email           # "check your inbox" + resend link; verification link lands here
   (auth)/forgot-password        # request a password reset email
   (auth)/reset-password         # reset link lands here (?token=...) to choose a new password
   (protected)/                  # pages that require login (layout calls requireSession())
-    onboarding/                   # first-time setup: mode, profile (+ avatar, preview), ID (no tab bar)
+    onboarding/                   # first-time setup: mode, profile (+ avatar, preview) (no tab bar)
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, profile/area    # screens shared by both modes (area = the user's city; open
                                   # to anyone, so travelers can add a city before applying)
     profile/edit-avatar           # upload a photo or pick a character (linked from Edit profile)
+    verify-id                     # local guide application: send ID, review status (no tab bar)
     badges
   admin/(dashboard)/            # admin screens, admins only (requireAdmin()): users(/[id])
                                 # (the admin home, with summary cards), id-reviews(/[id]),
                                 # admins. /admin redirects to /admin/users.
+  not-found.tsx                 # our 404 page (unknown URLs and notFound())
   (public)/not-authorized       # where requireAdmin() sends non-admins
   (public)/account-suspended    # where requireSession() sends SUSPENDED users
   api/auth/[...all]/route.ts    # Better Auth HTTP handler — do not touch
@@ -199,7 +202,7 @@ Every page lives in exactly one route group. Copy the closest existing example.
 
 **Local guide pages and actions** (everything under `/local`, accept/decline…): use
 `await requireLocalGuide()` instead of `requireSession()`. It sends users who aren't approved
-(`localGuideStatus` isn't `APPROVED`) to `/onboarding/verify-id`.
+(`localGuideStatus` isn't `APPROVED`) to `/verify-id`.
 
 **Admin pages and actions** (everything under `/admin`): use
 `await requireAdmin()`, in the layout **and** in every page and every admin Server Action. It
@@ -265,18 +268,18 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 | `status`           | `ACTIVE`, `SUSPENDED`                     | `SUSPENDED` can't use the app (`requireSession()` blocks it)    |
 | `localGuideStatus` | `NONE`, `PENDING`, `APPROVED`, `REJECTED` | Every user is a traveler; only `APPROVED` can use Local mode    |
 
-- **Local guide application:** on `/onboarding/verify-id`, a `NONE` user sends their ID details
+- **Local guide application:** on `/verify-id`, a `NONE` user sends their ID details
   (legal name, date of birth, nationality, ID type, ID number) with `submitIdVerificationAction`.
   They need a city on their profile first (the page asks for it: local guides are found by
   location). A `REJECTED` user sees the reason and the form again, prefilled, to apply again
   (`canSendIdForm()` in `src/lib/id-verification.ts`).
   They're saved in `IdVerification` and the status becomes `PENDING`. An admin sees them and
   approves or rejects on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
-  reason (`localGuideRejectionReason`, shown to the user on `/onboarding/verify-id`);
+  reason (`localGuideRejectionReason`, shown to the user on `/verify-id`);
   `localGuideReviewedAt` records when. Approving or rejecting also emails the user
   (`src/emails/local-guide-approved.tsx` / `local-guide-rejected.tsx`; a failed email is only
   logged, the status change still happens). Admins can also turn Local mode off (back to `NONE`, which
-  lets the user send the form again). `/onboarding/verify-id` shows the form (`NONE`), "Review in
+  lets the user send the form again). `/verify-id` shows the form (`NONE`), "Review in
   progress" (`PENDING`), "You are verified!" (`APPROVED`) or the rejection reason + the form
   (`REJECTED`).
 - **ID details are private:** only the user's own server code and admin pages read
@@ -294,7 +297,7 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 **Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
 now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
-`chooseModeAction` on `/onboarding/mode` (and by `switchModeAction`, the top bar's "Switch to …" button, which goes to the other mode's home, and by `switchModeOnProfileAction`, the Traveler | Local toggle on My profile, which goes to the other mode's profile) and deleted on logout. Read it on the server with
+`chooseModeAction` on `/onboarding/mode` (also by the top bar's "Switch to …" button, which goes to the other mode's home, and by `switchModeOnProfileAction`, the Traveler | Local toggle on My profile, which goes to the other mode's profile) and deleted on logout. Read it on the server with
 `getMode()` from `@/lib/mode`. Don't confuse it with `localGuideStatus`, which is a permission
 stored on the user — `/local` pages check it with `requireLocalGuide()`.
 
@@ -312,7 +315,7 @@ Details → Interests → Choose your avatar → Preview (locals: Details → Ar
 Details uses `<ProfileFields>`, the same inputs as Edit profile. Nothing is saved until **Save** on
 Preview (**Edit** goes back to Details, keeping what was typed): `completeProfileSetupAction` saves
 the profile with its avatar (and uploads the photo only then), then continues to `getHomePath()`. Locals who aren't approved
-yet end up at `/onboarding/verify-id` (via `requireLocalGuide()`), where they send their ID.
+yet end up at `/verify-id` (via `requireLocalGuide()`), where they send their ID.
 **Temporary:** while the ID is `PENDING`, that page also has a "Self-approve" button (`approveSelfAsLocalGuideAction`)
 that sets `localGuideStatus: 'APPROVED'` for the user, so the team can skip the admin review
 while developing. **Development only:** the button only shows with `npm run dev`, and the action
@@ -403,14 +406,13 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
   enough for a two-person chat.
 - **Traveler screens:** `/traveler/meetups` has two tabs. **Upcoming** shows `PENDING`, `IN_TALKS`
   and `SCHEDULED`. **Past** (`?tab=past`) shows `COMPLETED`, `REFUSED`, `CANCELED` and expired
-  requests, each with "Meet again" (the guide's profile, to send a new request).
+  requests. Their detail page has "Meet again" (the guide's profile, to send a new request).
   `/traveler/meetups/[id]` is the detail (no tab bar).
 - **Local screens:** `/local/requests` lists new requests (Accept / Decline). `/local/requests/[id]`
   is the detail; Decline opens a sheet with an optional quick note (`DECLINE_NOTES`, only sent in
   the email). Accepting goes to `/local/requests/[id]/accepted`. `/local/meetups` has the same
   **Upcoming** (`IN_TALKS`, `SCHEDULED`) / **Past** (`COMPLETED`, `REFUSED`, `CANCELED`) tabs;
-  `/local/meetups/[id]` is the detail and `/local/meetups/[id]/chat` the chat. Reviews
-  (`/local/requests/[id]/reviews`, `/local/meetups/[id]/review`) show "Now updating…" for now.
+  `/local/meetups/[id]` is the detail and `/local/meetups/[id]/chat` the chat.
 - **Withdraw:** whoever proposed a time can take it back before it's confirmed
   (`withdrawMeetupTimeAction`); a scheduled meetup keeps its current time.
 - Meetup Server Actions live in `src/server/actions/meetups.ts`; queries and rule helpers

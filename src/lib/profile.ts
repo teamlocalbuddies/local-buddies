@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 
+import { isOldEnough, MIN_AGE } from '@/lib/age'
 import { prisma } from '@/lib/prisma'
 import type { AvatarFields } from '@/lib/profile-photo'
 import { profileSchema } from '@/lib/validations/profile'
@@ -49,8 +50,8 @@ export async function saveProfileFromForm({
   }
   const { dateOfBirth, locationId, ...fields } = parsed.data
 
-  if (dateOfBirth && dateOfBirth >= new Date()) {
-    return { fieldErrors: { dateOfBirth: ['Enter a date of birth in the past'] }, values }
+  if (dateOfBirth && !isOldEnough(dateOfBirth.toISOString().slice(0, 10))) {
+    return { fieldErrors: { dateOfBirth: [`You must be ${MIN_AGE} or older`] }, values }
   }
 
   let profile: typeof fields & Partial<AvatarFields> & { locationId?: string; dateOfBirth?: Date } =

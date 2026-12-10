@@ -73,7 +73,7 @@ export function DatePicker({
         aria-invalid={aria['aria-invalid']}
         aria-describedby={aria['aria-describedby']}
         className={cn(
-          'flex h-11 w-full min-w-0 items-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive',
+          'flex h-13 w-full min-w-0 items-center gap-1.5 rounded-xl border border-border-strong bg-card px-3.5 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive',
           className
         )}
       >

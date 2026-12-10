@@ -5,7 +5,7 @@ import { LANGUAGE_CODES } from '@/lib/constants/languages'
 import { INTEREST_CODES, MIN_INTERESTS } from '@/lib/constants/profile-options'
 
 export const DISPLAY_NAME_MAX_LENGTH = 50
-export const BIO_MAX_LENGTH = 500
+export const BIO_MAX_LENGTH = 400
 
 // Codes from INTERESTS, at least MIN_INTERESTS; duplicates are dropped. Also used on its own by
 // the onboarding form's interests step.

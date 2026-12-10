@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from 'react'
 
-import { SelectField } from '@/components/form/select-field'
+import { FormField } from '@/components/form/form-field'
+import { ComboboxField } from '@/components/form/combobox-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/form/date-picker'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getLatestBirthDate } from '@/lib/age'
 import { ID_FIELD_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@/lib/validations/id-verification'
 import {
   submitIdVerificationAction,
@@ -30,7 +31,7 @@ type IdVerificationFormProps = {
   children?: React.ReactNode
 }
 
-// C-05a ID form. Very simple for now: the frontend team will style it.
+// C-05a ID form.
 export function IdVerificationForm({
   countries,
   defaults,
@@ -53,10 +54,10 @@ export function IdVerificationForm({
     >
       <FlowBody heading={heading} className="justify-start">
         {children}
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-secondary-text">
           Enter the details exactly as they appear on your ID. Only our team sees them.
         </p>
-        <TextField
+        <FormField
           name="legalName"
           label="Legal name"
           defaultValue={values.legalName}
@@ -65,7 +66,7 @@ export function IdVerificationForm({
           errors={state.fieldErrors?.legalName}
         />
         <div className="grid gap-1.5">
-          <Label htmlFor="dateOfBirth" className="text-sm font-semibold">
+          <Label htmlFor="dateOfBirth" className="leading-5 font-semibold">
             Date of birth
           </Label>
           <DatePicker
@@ -73,6 +74,7 @@ export function IdVerificationForm({
             name="dateOfBirth"
             defaultValue={values.dateOfBirth}
             captionLayout="dropdown"
+            max={getLatestBirthDate()}
             aria-invalid={Boolean(state.fieldErrors?.dateOfBirth)}
             aria-describedby={state.fieldErrors?.dateOfBirth ? 'dateOfBirth-error' : undefined}
           />
@@ -87,7 +89,7 @@ export function IdVerificationForm({
           defaultValue={values.nationalityCode}
           error={state.fieldErrors?.nationalityCode?.[0]}
         />
-        <TextField
+        <FormField
           name="idType"
           label="ID type"
           placeholder="e.g. Passport"
@@ -95,7 +97,7 @@ export function IdVerificationForm({
           maxLength={ID_FIELD_MAX_LENGTH}
           errors={state.fieldErrors?.idType}
         />
-        <TextField
+        <FormField
           name="idNumber"
           label="ID number"
           defaultValue={values.idNumber}
@@ -112,35 +114,6 @@ export function IdVerificationForm({
   )
 }
 
-type TextFieldProps = React.ComponentProps<typeof Input> & {
-  name: string
-  label: string
-  errors?: string[]
-}
-
-function TextField({ name, label, errors, ...props }: TextFieldProps) {
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={name} className="text-sm font-semibold">
-        {label}
-      </Label>
-      <Input
-        id={name}
-        name={name}
-        aria-invalid={Boolean(errors)}
-        aria-describedby={errors ? `${name}-error` : undefined}
-        {...props}
-      />
-      {errors ? (
-        <p id={`${name}-error`} role="alert" className="text-sm text-destructive">
-          {errors[0]}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-// SelectField greys out its text when it has no `value`, so we keep the choice in state.
 function NationalitySelect({
   countries,
   defaultValue,
@@ -153,13 +126,14 @@ function NationalitySelect({
   const [value, setValue] = useState(defaultValue)
 
   return (
-    <SelectField
+    <ComboboxField
       name="nationalityCode"
       label="Nationality"
       placeholder="Choose your nationality"
+      searchPlaceholder="Search countries…"
       options={countries.map(({ code, name }) => ({ value: code, label: name }))}
       value={value}
-      onChange={(event) => setValue(event.target.value)}
+      onValueChange={setValue}
       error={error}
     />
   )

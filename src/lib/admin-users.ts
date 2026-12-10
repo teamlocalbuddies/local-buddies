@@ -20,7 +20,7 @@ export async function getUserForAdmin(id: string) {
       localGuideStatus: true,
       localGuideRejectionReason: true,
       localGuideReviewedAt: true,
-      // The ID details sent on /onboarding/verify-id (null if the user never sent them).
+      // The ID details sent on /verify-id (null if the user never sent them).
       idVerification: {
         select: {
           legalName: true,

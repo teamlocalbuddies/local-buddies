@@ -2,10 +2,11 @@
 
 import { useActionState } from 'react'
 import Link from 'next/link'
-import { Lock, Mail, User } from 'lucide-react'
+import { Mail, User } from 'lucide-react'
 
 import { CheckboxField } from '@/components/form/checkbox-field'
 import { FormField } from '@/components/form/form-field'
+import { PasswordField } from '@/components/form/password-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { signUpAction, type AuthFormState } from '@/server/actions/auth'
@@ -37,11 +38,9 @@ export function SignUpForm() {
           errors={state.fieldErrors?.email}
           required
         />
-        <FormField
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
-          icon={Lock}
           placeholder="At least 8 characters"
           autoComplete="new-password"
           errors={state.fieldErrors?.password}

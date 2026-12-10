@@ -5,7 +5,7 @@ import { LegalDocument, type LegalSection } from '@/components/legal/legal-docum
 
 export const metadata: Metadata = {
   title: 'Terms of Service · Local Buddies',
-  description: 'Draft terms for using Local Buddies for cultural exchange and in-person meetups.'
+  description: 'Terms for using Local Buddies for cultural exchange and in-person meetups.'
 }
 
 const sections: LegalSection[] = [
@@ -16,7 +16,7 @@ const sections: LegalSection[] = [
       <p>
         Local Buddies connects travelers and local residents for cultural experiences and language
         practice. You can discover locals, send a meetup request, chat about the plan and agree on a
-        time and meeting point. This is a class project, not a travel agency, emergency service or
+        time and meeting point. Local Buddies is not a travel agency, emergency service or
         professional tour booking service.
       </p>
     )
@@ -78,6 +78,11 @@ const sections: LegalSection[] = [
           scheduled meetups and cancellations. Check the current plan in the app; an email may be
           delayed. Confirm “We met!” only when the meetup actually happened.
         </p>
+        <p>
+          After a meetup, each participant can leave one review of the other: a 1–5 star rating and
+          an optional comment. Reviews are shown to other members and can’t be edited or deleted, so
+          keep them honest and respectful.
+        </p>
       </>
     )
   },
@@ -113,7 +118,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           Only share information and content you have permission to use. You keep ownership of your
-          content and allow the project to store and display it as needed to provide the features
+          content and allow Local Buddies to store and display it as needed to provide the features
           you use, such as showing your profile or delivering a meetup message.
         </p>
         <p>
@@ -139,9 +144,9 @@ const sections: LegalSection[] = [
           outcome of a meetup.
         </p>
         <p>
-          These draft terms do not remove any rights or responsibilities that cannot be limited
-          under applicable law. They do not introduce mandatory arbitration or a specific court
-          jurisdiction; the operator and final legal terms remain to be confirmed before launch.
+          These terms do not remove any rights or responsibilities that cannot be limited under
+          applicable law. They do not introduce mandatory arbitration or a specific court
+          jurisdiction.
         </p>
       </>
     )
@@ -152,16 +157,11 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          Revised drafts will be published here with an updated date. Material changes to the
-          service or its data practices need review and appropriate notice before being applied;
-          this draft does not authorize unrelated new uses of your information.
+          Updated terms will be published here with an updated date. Material changes to the service
+          or its data practices need review and appropriate notice before being applied; these terms
+          do not authorize unrelated new uses of your information.
         </p>
-        <p>
-          A public support and privacy contact has not been designated yet. During class testing,
-          raise questions, account concerns or safety reports through the project team’s existing
-          course communication channel. The team must publish a working public contact before a
-          public launch.
-        </p>
+        <p>For questions, account concerns or safety reports, contact the Local Buddies team.</p>
       </>
     )
   }
@@ -171,7 +171,7 @@ export default function TermsPage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      introduction="A plain-language draft for using Local Buddies to meet people, exchange cultures and practice languages."
+      introduction="Plain-language terms for using Local Buddies to meet people, exchange cultures and practice languages."
       sections={sections}
       relatedHref="/privacy"
       relatedLabel="Read the Privacy Policy"

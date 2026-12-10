@@ -2,9 +2,10 @@
 
 import { useActionState } from 'react'
 import Link from 'next/link'
-import { Lock, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 
 import { FormField } from '@/components/form/form-field'
+import { PasswordField } from '@/components/form/password-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { loginAction, type AuthFormState } from '@/server/actions/auth'
@@ -35,11 +36,9 @@ export function LoginForm({ passwordReset }: LoginFormProps) {
           errors={state.fieldErrors?.email}
           required
         />
-        <FormField
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
-          icon={Lock}
           placeholder="Your password"
           autoComplete="current-password"
           errors={state.fieldErrors?.password}

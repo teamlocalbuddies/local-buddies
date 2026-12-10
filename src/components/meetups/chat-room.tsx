@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { CalendarDays, Clock, Languages, MapPin, XCircle } from 'lucide-react'
 
+import { ConfirmActionButton } from '@/components/meetups/confirm-action-button'
 import { AutoRefresh } from '@/components/layout/auto-refresh'
 import { ChatComposer, DisabledComposer, ScrollToBottom } from '@/components/meetups/chat-composer'
 import { Chip, MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
@@ -359,15 +360,16 @@ function ProposalCard({
             <Chip tone="warning" className="justify-self-start py-0.5">
               Waiting for {otherName} to confirm
             </Chip>
-            <form action={withdrawMeetupTimeAction.bind(null, meetup.id)} className="grid">
-              <Button
-                type="submit"
-                variant="outline"
-                className="h-10.5 rounded-xl border-2 border-primary font-semibold text-primary"
-              >
-                Withdraw
-              </Button>
-            </form>
+            <ConfirmActionButton
+              action={withdrawMeetupTimeAction.bind(null, meetup.id)}
+              title="Withdraw this proposal?"
+              description={`${otherName} won't be able to confirm this time anymore.`}
+              confirmLabel="Withdraw"
+              variant="outline"
+              className="h-10.5 rounded-xl border-2 border-primary font-semibold text-primary"
+            >
+              Withdraw
+            </ConfirmActionButton>
           </>
         ) : (
           <form action={acceptMeetupTimeAction.bind(null, meetup.id)} className="grid">

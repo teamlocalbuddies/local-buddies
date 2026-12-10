@@ -36,5 +36,5 @@ export default function LocalGuideRejected({ name, reason, url }: LocalGuideReje
 LocalGuideRejected.PreviewProps = {
   name: 'Alex',
   reason: "The name on your ID doesn't match your account. Contact us to fix it.",
-  url: 'http://localhost:3000/onboarding/verify-id'
+  url: 'http://localhost:3000/verify-id'
 } satisfies LocalGuideRejectedProps

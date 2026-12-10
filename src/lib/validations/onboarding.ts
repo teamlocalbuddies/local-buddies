@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
+import { isOldEnough, MIN_AGE } from '@/lib/age'
+
 export const birthDateSchema = z.iso
-  .date()
-  .refine(
-    (value) => new Date(`${value}T00:00:00Z`) < new Date(),
-    'Enter a date of birth in the past.'
-  )
+  .date('Enter your date of birth')
+  .refine(isOldEnough, `You must be ${MIN_AGE} or older`)

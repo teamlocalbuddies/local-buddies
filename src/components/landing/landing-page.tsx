@@ -19,7 +19,7 @@ const MODES = [
 ]
 
 const STEPS = [
-  { title: 'Pick a city', description: 'Tokyo, Vancouver, Mexico City…' },
+  { title: 'Pick a city', description: 'Vancouver, Toronto and more to come' },
   {
     title: 'Match by interests and language',
     description: 'See who shares what you love.'

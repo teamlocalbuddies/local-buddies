@@ -14,6 +14,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     '/onboarding/:path*',
+    '/verify-id',
     '/traveler/:path*',
     '/local/:path*',
     '/profile/:path*',
