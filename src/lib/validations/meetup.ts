@@ -67,3 +67,7 @@ export const DECLINE_NOTES = [
 export const declineMeetupSchema = z.object({
   note: z.enum(DECLINE_NOTES).optional()
 })
+
+export const acceptMeetupTimeSchema = z.object({
+  proposedAt: z.iso.datetime().transform((value) => new Date(value))
+})

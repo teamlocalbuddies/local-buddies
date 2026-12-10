@@ -3,6 +3,7 @@ import { CalendarDays, Clock, Languages, MapPin, XCircle } from 'lucide-react'
 
 import { ConfirmActionButton } from '@/components/meetups/confirm-action-button'
 import { AutoRefresh } from '@/components/layout/auto-refresh'
+import { ConfirmProposalForm } from '@/components/meetups/confirm-proposal-form'
 import { ChatComposer, DisabledComposer, ScrollToBottom } from '@/components/meetups/chat-composer'
 import { Chip, MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { ProposeTimeButton, ProposeTimeSheet } from '@/components/meetups/propose-time-sheet'
@@ -372,11 +373,10 @@ function ProposalCard({
             </ConfirmActionButton>
           </>
         ) : (
-          <form action={acceptMeetupTimeAction.bind(null, meetup.id)} className="grid">
-            <Button type="submit" variant="cta" className="h-10.5 rounded-xl font-semibold">
-              Confirm
-            </Button>
-          </form>
+          <ConfirmProposalForm
+            action={acceptMeetupTimeAction.bind(null, meetup.id)}
+            proposedAt={meetup.proposedAt?.toISOString() ?? ''}
+          />
         )}
       </PlanCard>
       <Caption>{caption}</Caption>

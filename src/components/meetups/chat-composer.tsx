@@ -11,6 +11,7 @@ import type { MessageFormState } from '@/server/actions/meetups'
 
 const INPUT_CLASS = 'h-12.5 flex-1 rounded-xl border-border-strong px-3.5'
 const SEND_CLASS = 'size-12 rounded-3xl'
+const SEND_FAILED = "Couldn't send. Check your connection and try again."
 
 type ChatComposerProps = {
   action: (prev: MessageFormState, formData: FormData) => Promise<MessageFormState>
@@ -18,7 +19,19 @@ type ChatComposerProps = {
 }
 
 export function ChatComposer({ action, leading }: ChatComposerProps) {
-  const [state, formAction, pending] = useActionState(action, {})
+  const [state, formAction, pending] = useActionState<MessageFormState, FormData>(
+    async (prev, formData) => {
+      try {
+        return await action(prev, formData)
+      } catch {
+        return {
+          error: SEND_FAILED,
+          values: { body: String(formData.get('body') ?? '') }
+        }
+      }
+    },
+    {}
+  )
   const error = state.fieldErrors?.body?.[0] ?? state.error
 
   return (

@@ -37,20 +37,28 @@ export type AdminFormState<Input> = {
   saved?: boolean
 }
 
+const ALREADY_REVIEWED_ERROR = 'This application was already reviewed. Refresh the page.'
+
 /** Approves a local guide application (or re-approves a rejected one) and emails the user. */
-export async function approveLocalGuideAction(userId: string) {
+export async function approveLocalGuideAction(userId: string): Promise<{ error?: string }> {
   await requireAdmin()
 
-  const user = await prisma.user.update({
-    where: { id: userId },
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, localGuideStatus: { in: ['NONE', 'PENDING', 'REJECTED'] } },
     data: {
       localGuideStatus: 'APPROVED',
       localGuideRejectionReason: null,
       localGuideReviewedAt: new Date()
-    },
-    select: { name: true, email: true }
+    }
   })
   revalidateUserPages(userId)
+  if (count === 0) return { error: ALREADY_REVIEWED_ERROR }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, email: true }
+  })
+  if (!user) return {}
 
   // User.name (not the display name): it's an account email, like the auth emails.
   await sendEmailSafely({
@@ -58,6 +66,7 @@ export async function approveLocalGuideAction(userId: string) {
     subject: 'You are verified on Local Buddies',
     react: LocalGuideApproved({ name: user.name, url: appUrl('/local/requests') })
   })
+  return {}
 }
 
 /** Rejects a local guide application with a reason the user will see (on the site and by email). */
@@ -71,16 +80,22 @@ export async function rejectLocalGuideAction(
   const parsed = rejectLocalGuideSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors }
 
-  const user = await prisma.user.update({
-    where: { id: userId },
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, localGuideStatus: 'PENDING' },
     data: {
       localGuideStatus: 'REJECTED',
       localGuideRejectionReason: parsed.data.reason,
       localGuideReviewedAt: new Date()
-    },
-    select: { name: true, email: true }
+    }
   })
   revalidateUserPages(userId)
+  if (count === 0) return { error: ALREADY_REVIEWED_ERROR }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, email: true }
+  })
+  if (!user) return { saved: true }
 
   await sendEmailSafely({
     to: user.email,
@@ -98,11 +113,11 @@ export async function rejectLocalGuideAction(
  * Turns off Local mode: the user goes back to traveler only (NONE). Their meetups stay as they
  * are; they just can't open /local anymore.
  */
-export async function removeLocalGuideAction(userId: string) {
+export async function removeLocalGuideAction(userId: string): Promise<{ error?: string }> {
   await requireAdmin()
 
-  await prisma.user.update({
-    where: { id: userId },
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, localGuideStatus: 'APPROVED' },
     data: {
       localGuideStatus: 'NONE',
       localGuideRejectionReason: null,
@@ -110,6 +125,8 @@ export async function removeLocalGuideAction(userId: string) {
     }
   })
   revalidateUserPages(userId)
+  if (count === 0) return { error: ALREADY_REVIEWED_ERROR }
+  return {}
 }
 
 /** Activates or suspends an account. Admins can't suspend themselves. */

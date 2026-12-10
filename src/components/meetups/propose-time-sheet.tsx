@@ -44,9 +44,21 @@ export function ProposeTimeSheet({
   const [open, setOpen] = useState(false)
   const [state, formAction, pending] = useActionState(
     async (prev: ProposalFormState, formData: FormData) => {
-      const result = await action(prev, formData)
-      if (result.saved) setOpen(false)
-      return result
+      try {
+        const result = await action(prev, formData)
+        if (result.saved) setOpen(false)
+        return result
+      } catch {
+        return {
+          error: "Couldn't send. Check your connection and try again.",
+          values: {
+            date: String(formData.get('date') ?? ''),
+            time: String(formData.get('time') ?? ''),
+            meetingPoint: String(formData.get('meetingPoint') ?? ''),
+            languageCode: String(formData.get('languageCode') ?? '')
+          }
+        }
+      }
     },
     {}
   )

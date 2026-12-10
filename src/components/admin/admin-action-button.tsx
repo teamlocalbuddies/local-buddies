@@ -6,7 +6,7 @@ import { AdminConfirmDialog } from '@/components/admin/admin-confirm-dialog'
 import { Button } from '@/components/ui/button'
 
 type AdminActionButtonProps = {
-  action: () => Promise<void>
+  action: () => Promise<{ error?: string } | void>
   label: string
   title: string
   description: string
@@ -26,7 +26,8 @@ export function AdminActionButton({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [state, formAction, pending] = useActionState<{ error?: string }, FormData>(async () => {
     try {
-      await action()
+      const result = await action()
+      if (result?.error) return { error: result.error }
       setOpen(false)
       return {}
     } catch {

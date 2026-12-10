@@ -23,6 +23,7 @@ import { prisma } from '@/lib/prisma'
 import { requireLocalGuide, requireSession } from '@/lib/session'
 import { fromDateString, todayIn, zonedDateTimeToDate } from '@/lib/time-zones'
 import {
+  acceptMeetupTimeSchema,
   declineMeetupSchema,
   meetupMessageSchema,
   meetupProposalSchema,
@@ -65,6 +66,7 @@ async function findMyMeetup(meetupId: string, userId: string, statuses: MeetupSt
       proposedFor: true,
       proposedMeetingPoint: true,
       proposedLanguageCode: true,
+      proposedAt: true,
       practiceLanguageCode: true,
       scheduledFor: true,
       traveler: { select: { profile: { select: { nativeLanguageCodes: true } } } },
@@ -308,27 +310,41 @@ export async function proposeMeetupTimeAction(
  * Accepts the other person's proposal: the meetup becomes SCHEDULED with that time and place.
  * Only the person who didn't propose it can accept it, and only before its time.
  */
-export async function acceptMeetupTimeAction(meetupId: string) {
+export type AcceptTimeState = { error?: string }
+
+export async function acceptMeetupTimeAction(
+  meetupId: string,
+  _prev: AcceptTimeState,
+  formData: FormData
+): Promise<AcceptTimeState> {
   const session = await requireSession()
   const userId = session.user.id
 
+  const parsed = acceptMeetupTimeSchema.safeParse({ proposedAt: formData.get('proposedAt') })
+  if (!parsed.success) return { error: "Couldn't confirm this time. Refresh the page." }
+
   const meetup = await findMyMeetup(meetupId, userId, ['IN_TALKS', 'SCHEDULED'])
+  if (!meetup) return {}
+  if (meetup.proposedAt?.getTime() !== parsed.data.proposedAt.getTime()) {
+    revalidateMeetupPages(meetupId)
+    return { error: 'The proposal changed. Check the new one before confirming.' }
+  }
   if (
-    !meetup ||
     !meetup.proposedFor ||
     !meetup.proposedMeetingPoint ||
     meetup.proposedById === userId ||
     meetup.proposedFor <= new Date()
   ) {
-    return
+    return {}
   }
 
-  // `proposedFor` again: if a new proposal arrived meanwhile, the user hasn't seen it yet.
+  // `proposedAt` from the form: only the proposal the user saw can be confirmed. If it was
+  // replaced (here or after the read above), nothing is updated.
   const { count } = await prisma.meetup.updateMany({
     where: {
       id: meetupId,
       status: { in: ['IN_TALKS', 'SCHEDULED'] },
-      proposedFor: meetup.proposedFor
+      proposedAt: parsed.data.proposedAt
     },
     data: {
       status: 'SCHEDULED',
@@ -348,8 +364,14 @@ export async function acceptMeetupTimeAction(meetupId: string) {
     }
   })
 
-  if (count > 0) await sendMeetupScheduledEmails(meetupId)
+  if (count === 0) {
+    revalidateMeetupPages(meetupId)
+    return { error: 'The proposal changed. Check the new one before confirming.' }
+  }
+
+  await sendMeetupScheduledEmails(meetupId)
   revalidateMeetupPages(meetupId)
+  return {}
 }
 
 /**

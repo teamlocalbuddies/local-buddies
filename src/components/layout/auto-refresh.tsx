@@ -16,6 +16,8 @@ type AutoRefreshProps = {
  * - Pauses while the tab is hidden (no requests in the background) and refreshes as soon as the
  *   tab is visible again.
  * - Skips a tick if the previous refresh hasn't finished yet.
+ * - Skips refreshing while offline (a failed refresh would replace the page with the error
+ *   screen) and refreshes as soon as the connection is back.
  *
  * Polling instead of WebSockets: Vercel functions can't keep a socket open. If we ever need
  * instant updates, a hosted service (Pusher, Ably) can tell the page *when* to refresh instead.
@@ -26,15 +28,17 @@ export function AutoRefresh({ intervalMs }: AutoRefreshProps) {
 
   useEffect(() => {
     function refresh() {
-      if (document.visibilityState !== 'visible' || refreshing) return
+      if (document.visibilityState !== 'visible' || !navigator.onLine || refreshing) return
       startTransition(() => router.refresh())
     }
 
     const timer = setInterval(refresh, intervalMs)
     document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
     }
   }, [intervalMs, refreshing, router])
 
