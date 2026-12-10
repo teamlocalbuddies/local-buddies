@@ -347,7 +347,8 @@ the file's first bytes, not just the type the browser sends (`prepareAvatar()` i
 cards, the guide's profile, request and meetup lists, details and chats (`<PersonSummary>` /
 `<MeetupCard>` / `<LocalGuideCard>` take `photoUrl` + `character`: select `profile.photoUrl` and
 `profile.avatarCode`), My profile, Edit profile and the admin user and ID review pages. Locally,
-uploads go to the same Blob store as production: use small test images.
+uploads go to the same Blob store as production, but under `development/` (the path starts with
+`VERCEL_ENV`: `production/`, `preview/` or `development/`): use small test images.
 
 **Meetup lifecycle** (`MeetupStatus`):
 

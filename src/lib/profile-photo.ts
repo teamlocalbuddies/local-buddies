@@ -9,6 +9,7 @@ import { avatarCodeSchema, profilePhotoSchema } from '@/lib/validations/profile-
 // UserProfile.photoUrl. Needs BLOB_READ_WRITE_TOKEN (see .env.example).
 
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const
+const BLOB_ENV = process.env.VERCEL_ENV ?? 'development'
 type ImageType = keyof typeof EXTENSIONS
 
 /** True when uploads are set up (the token is in the environment). */
@@ -34,7 +35,7 @@ export async function detectImageType(file: File): Promise<ImageType | null> {
 
 /** Uploads a user's photo and returns its public URL. The random suffix makes every URL new. */
 export async function uploadPhoto(userId: string, file: File, type: ImageType) {
-  const blob = await put(`profile-photos/${userId}.${EXTENSIONS[type]}`, file, {
+  const blob = await put(`${BLOB_ENV}/profile-photos/${userId}.${EXTENSIONS[type]}`, file, {
     access: 'public',
     contentType: type,
     addRandomSuffix: true
