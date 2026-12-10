@@ -33,31 +33,35 @@ export async function chooseModeAction(
   }
 
   const { mode } = parsed.data
+  const profileExists = await hasProfile(session.user.id)
+  if (mode === 'local' && profileExists && session.user.localGuideStatus !== 'APPROVED') {
+    redirect('/verify-id')
+  }
+
   const cookieStore = await cookies()
   cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
 
   // First time: fill in the profile for this mode. Otherwise go to the mode's home.
-  const profileExists = await hasProfile(session.user.id)
   redirect(profileExists ? MODE_HOME_PATHS[mode] : MODE_ONBOARDING_PATHS[mode])
 }
 
 /**
- * "Switch mode" in the top bar: remembers the other mode (so the next login lands there too) and
- * opens its home. Users who aren't approved local guides are sent on to /verify-id by
- * the /local pages (requireLocalGuide()).
+ * Mode choice (/onboarding/mode, the top bar's "Switch to …" button and the My profile toggle).
+ * The mode cookie only becomes `local` for approved local guides: other users who already have a
+ * profile are sent to /verify-id and stay travelers. Users without a profile still get
+ * the cookie, so onboarding shows the local profile steps.
  */
-export async function switchModeAction(mode: Mode) {
-  await requireSession()
-  if (!MODES.includes(mode)) return
-
-  const cookieStore = await cookies()
-  cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)
-  redirect(MODE_HOME_PATHS[mode])
-}
-
 export async function switchModeOnProfileAction(mode: Mode) {
-  await requireSession()
+  const session = await requireSession()
   if (!MODES.includes(mode)) return
+
+  if (
+    mode === 'local' &&
+    session.user.localGuideStatus !== 'APPROVED' &&
+    (await hasProfile(session.user.id))
+  ) {
+    redirect('/verify-id')
+  }
 
   const cookieStore = await cookies()
   cookieStore.set(COOKIE_NAMES.mode, mode, COOKIE_OPTIONS)

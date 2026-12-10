@@ -297,7 +297,7 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 **Modes:** the **mode** (`traveler` or `local`) is which side of the app the user is using right
 now. It is **not in the database**: it lives in the `mode` cookie (30 days, `httpOnly`), set by
-`chooseModeAction` on `/onboarding/mode` (also by the top bar's "Switch to …" button, which goes to the other mode's home, and by `switchModeOnProfileAction`, the Traveler | Local toggle on My profile, which goes to the other mode's profile) and deleted on logout. Read it on the server with
+`chooseModeAction` on `/onboarding/mode` (also used by the top bar's "Switch to …" button, which goes to the other mode's home, and by `switchModeOnProfileAction`, the Traveler | Local toggle on My profile, which goes to the other mode's profile) and deleted on logout. It only becomes `local` for `APPROVED` local guides: anyone else with a profile is sent to `/verify-id` and the cookie doesn't change. Read it on the server with
 `getMode()` from `@/lib/mode`. Don't confuse it with `localGuideStatus`, which is a permission
 stored on the user — `/local` pages check it with `requireLocalGuide()`.
 
