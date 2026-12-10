@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import type { CSSProperties, ElementType } from 'react'
+import Image from 'next/image'
 import { gsap } from 'gsap'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
@@ -632,7 +633,7 @@ export const MaskedHeading: React.FC<MaskedHeadingProps> = ({
   return (
     <Tag
       ref={rootRef}
-      className={`relative m-0 w-full p-0 [text-wrap:balance] antialiased ${className}`.trim()}
+      className={`relative m-0 w-full p-0 text-balance antialiased ${className}`.trim()}
       style={{
         textAlign: align,
         fontWeight: weight,
@@ -649,7 +650,7 @@ export const MaskedHeading: React.FC<MaskedHeadingProps> = ({
             ref={(el: HTMLSpanElement | null) => {
               wordRefs.current[i] = el
             }}
-            className="inline-block whitespace-pre [&:not(:last-child)]:after:content-['_']"
+            className="inline-block whitespace-pre not-last:after:content-['_']"
           >
             {word}
             <i
@@ -705,12 +706,16 @@ export const MaskedHeading: React.FC<MaskedHeadingProps> = ({
                 playsInline
               />
             ) : (
-              <img
-                className="block h-full w-full object-cover select-none"
-                src={src || undefined}
-                alt=""
-                draggable={false}
-              />
+              src && (
+                <Image
+                  className="object-cover select-none"
+                  src={src}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  draggable={false}
+                />
+              )
             )}
           </span>
           {tint ? (

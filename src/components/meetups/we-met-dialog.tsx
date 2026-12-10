@@ -6,6 +6,7 @@ import { UserCheck } from 'lucide-react'
 import { PromptDialog } from '@/components/layout/prompt-dialog'
 import { Button } from '@/components/ui/button'
 import { useShowOnce } from '@/hooks/use-show-once'
+import { STORAGE_KEYS } from '@/lib/constants/storage-keys'
 
 type WeMetDialogProps = {
   action: () => Promise<void>
@@ -16,7 +17,7 @@ type WeMetDialogProps = {
 
 // T-18b / L-13b: opens by itself once after the meetup time, and again from the "We met!" button.
 export function WeMetDialog({ action, meetupId, otherName, className }: WeMetDialogProps) {
-  const autoOpen = useShowOnce(`we-met-prompt-seen:${meetupId}`)
+  const autoOpen = useShowOnce(STORAGE_KEYS.weMetPromptSeen(meetupId))
   const [openedByButton, setOpenedByButton] = useState(false)
 
   function close() {

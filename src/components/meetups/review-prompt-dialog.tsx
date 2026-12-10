@@ -6,6 +6,7 @@ import { Star } from 'lucide-react'
 import { PromptDialog } from '@/components/layout/prompt-dialog'
 import { Button } from '@/components/ui/button'
 import { markAsSeen, useShowOnce } from '@/hooks/use-show-once'
+import { STORAGE_KEYS } from '@/lib/constants/storage-keys'
 
 type ReviewPromptDialogProps = {
   meetupId: string
@@ -15,7 +16,7 @@ type ReviewPromptDialogProps = {
 
 // T-18e: opens on a completed meetup until it's closed once.
 export function ReviewPromptDialog({ meetupId, otherName, reviewHref }: ReviewPromptDialogProps) {
-  const storageKey = `review-prompt-seen:${meetupId}`
+  const storageKey = STORAGE_KEYS.reviewPromptSeen(meetupId)
   const { open, close } = useShowOnce(storageKey)
 
   return (

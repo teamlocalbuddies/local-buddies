@@ -5,12 +5,23 @@ import { DriftWall } from '@/components/landing/drift-wall'
 import { Koshy } from '@/components/landing/koshy'
 import { LandingIntro } from '@/components/landing/landing-intro'
 import { Button } from '@/components/ui/button'
+import { STORAGE_KEYS } from '@/lib/constants/storage-keys'
+
+const COUNTRIES = ['japan', 'brazil', 'mexico', 'serbia']
+
+const PHOTOS = [1, 2, 3, 4].flatMap((n) =>
+  COUNTRIES.map((country) => ({ image: `/images/landing/${country}_0${n}.jpg` }))
+)
+
+// Runs before the intro is painted: hides it for people who already saw it this session
+// (or prefer reduced motion), so the page never flashes. Uses the id of <LandingIntro>.
+const HIDE_SEEN_INTRO_SCRIPT = `try{if(sessionStorage.getItem('${STORAGE_KEYS.landingIntro}')!==null||matchMedia('(prefers-reduced-motion: reduce)').matches){var s=document.createElement('style');s.textContent='#landing-intro{display:none}';document.head.appendChild(s)}}catch(e){}`
 
 export function LandingPage() {
   return (
     <main className="relative flex-1 overflow-hidden bg-primary-soft">
       <div className="absolute inset-0" aria-hidden="true">
-        <DriftWall columns={4} tileWidth={160} tileHeight={110} speed={30} />
+        <DriftWall items={PHOTOS} columns={4} tileWidth={160} tileHeight={110} speed={30} />
       </div>
 
       <div className="relative flex h-full flex-col items-center justify-center gap-6 px-4">
@@ -31,6 +42,7 @@ export function LandingPage() {
       </div>
 
       <Koshy delay={1.5} withBubble className="absolute right-4 bottom-0" />
+      <script dangerouslySetInnerHTML={{ __html: HIDE_SEEN_INTRO_SCRIPT }} />
       <LandingIntro />
     </main>
   )

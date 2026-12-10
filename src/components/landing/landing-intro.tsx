@@ -4,21 +4,23 @@ import { useEffect, useState } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 
 import { MaskedHeading } from '@/components/landing/masked-heading'
-import { Button } from '@/components/ui/button'
 import { useShowOnce } from '@/hooks/use-show-once'
+import { STORAGE_KEYS } from '@/lib/constants/storage-keys'
+
+const LANDING_INTRO_ID = 'landing-intro'
 
 const LINES = ['Go travel.', 'Meet people.', 'Experience something new.']
 const FIRST_LINE_AT_MS = 300
-const LINE_INTERVAL_MS = 1400
-const LINE_DURATION_S = 1.6
+const LINE_INTERVAL_MS = 1100
+const LINE_DURATION_S = 1.3
 const WORD_STAGGER_S = 0.25
 const LAST_LINE_DONE_MS =
   FIRST_LINE_AT_MS +
   (LINES.length - 1) * LINE_INTERVAL_MS +
   (LINE_DURATION_S + 2 * WORD_STAGGER_S) * 1000
-const DOOR_OPENS_AT_MS = LAST_LINE_DONE_MS + 500
+const DOOR_OPENS_AT_MS = LAST_LINE_DONE_MS + 300
 const DOOR_DURATION_S = 1.4
-const TEXT_PHOTO = 'https://picsum.photos/id/1015/1600/900'
+const TEXT_PHOTO = '/images/landing/intro.jpg'
 
 type Phase = 'text' | 'door'
 
@@ -31,7 +33,7 @@ function openingPath(progress: number) {
 }
 
 export function LandingIntro() {
-  const { open, close } = useShowOnce('landing-intro', 'session')
+  const { open, close } = useShowOnce(STORAGE_KEYS.landingIntro, 'session', true)
   const reducedMotion = useReducedMotion()
   const [phase, setPhase] = useState<Phase>('text')
   const [shownLines, setShownLines] = useState(0)
@@ -64,14 +66,14 @@ export function LandingIntro() {
   if (!open || reducedMotion) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" aria-live="polite">
+    <div id={LANDING_INTRO_ID} className="fixed inset-0 z-50 overflow-hidden" aria-live="polite">
       <svg
         className="absolute inset-0 size-full"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <motion.path d={curtain} fillRule="evenodd" className="fill-primary" />
+        <motion.path d={curtain} fillRule="evenodd" className="fill-intro" />
         {phase === 'door' && (
           <>
             <motion.path
@@ -97,35 +99,30 @@ export function LandingIntro() {
         animate={{ opacity: phase === 'door' ? 0 : 1 }}
         transition={{ duration: 0.3 }}
       >
-        <div className="w-full max-w-3xl text-primary-foreground">
+        <div className="grid w-full max-w-3xl gap-1 text-primary-foreground">
           {LINES.map((line, index) => (
-            <MaskedHeading
+            <motion.div
               key={line}
-              tag="p"
-              text={line}
-              src={TEXT_PHOTO}
-              trigger="mount"
-              reveal={index < shownLines ? 'rise' : 'none'}
-              duration={LINE_DURATION_S}
-              stagger={WORD_STAGGER_S}
-              textScale={0.09}
-              weight={800}
-              className={index < shownLines ? undefined : 'invisible'}
-            />
+              initial={{ opacity: 0 }}
+              animate={{ opacity: index < shownLines ? 1 : 0 }}
+              transition={{ duration: LINE_DURATION_S, ease: 'easeOut' }}
+            >
+              <MaskedHeading
+                tag="p"
+                text={line}
+                src={TEXT_PHOTO}
+                trigger="mount"
+                reveal={index < shownLines ? 'rise' : 'none'}
+                duration={LINE_DURATION_S}
+                stagger={WORD_STAGGER_S}
+                textScale={0.075}
+                className="whitespace-nowrap"
+                weight={800}
+              />
+            </motion.div>
           ))}
         </div>
       </motion.div>
-
-      {phase !== 'door' && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={close}
-          className="absolute top-4 right-4 text-primary-foreground"
-        >
-          Skip
-        </Button>
-      )}
     </div>
   )
 }

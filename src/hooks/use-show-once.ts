@@ -27,11 +27,12 @@ function subscribe() {
 }
 
 // Opens once per browser (`local`) or once per tab session (`session`): `key` is saved when it's closed.
-export function useShowOnce(key: string, kind: StorageKind = 'local') {
+// `openOnServer` renders it in the server HTML too (hide it before paint for people who saw it).
+export function useShowOnce(key: string, kind: StorageKind = 'local', openOnServer = false) {
   const notSeenYet = useSyncExternalStore(
     subscribe,
     () => !hasSeen(key, kind),
-    () => false
+    () => openOnServer
   )
   const [closed, setClosed] = useState(false)
 

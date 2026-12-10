@@ -9,6 +9,7 @@ import {
   useRef,
   useState
 } from 'react'
+import Image from 'next/image'
 import { useReducedMotion } from 'motion/react'
 
 export interface DriftWallItem {
@@ -18,7 +19,7 @@ export interface DriftWallItem {
 }
 
 export interface DriftWallProps {
-  items?: DriftWallItem[]
+  items: DriftWallItem[]
   columns?: number
   tileWidth?: number
   tileHeight?: number
@@ -48,15 +49,6 @@ interface ColumnMeta {
   copies: number
 }
 
-const DEFAULT_ITEMS: DriftWallItem[] = Array.from({ length: 15 }, (_, i) => {
-  const ids = [1015, 1025, 1039, 1043, 1044, 1050, 1062, 1069, 1074, 1080, 1084, 106, 110, 133, 164]
-  return {
-    image: `https://picsum.photos/id/${ids[i % ids.length]}/600/400`,
-    title: `Tile ${i + 1}`,
-    href: undefined
-  }
-})
-
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ')
 
 const columnFactor = (index: number, variance: number): number => {
@@ -65,7 +57,7 @@ const columnFactor = (index: number, variance: number): number => {
 }
 
 export const DriftWall = ({
-  items = DEFAULT_ITEMS,
+  items,
   columns = 5,
   tileWidth = 200,
   tileHeight = 132,
@@ -288,12 +280,12 @@ export const DriftWall = ({
 
   const tileClass = cx(
     'group/tile relative block flex-none cursor-pointer outline-none',
-    'w-full h-[calc(var(--dw-tile-h)+var(--dw-gap))] [transform-style:preserve-3d]'
+    'w-full h-[calc(var(--dw-tile-h)+var(--dw-gap))] transform-3d'
   )
   const innerClass = cx(
     'pointer-events-none absolute inset-[calc(var(--dw-gap)/2)] block overflow-hidden bg-[#0b0b12]',
-    'rounded-[var(--dw-radius)] opacity-[var(--dw-dim)] [transform:translateZ(0)]',
-    'transition-[transform,opacity,box-shadow] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    'rounded-(--dw-radius) opacity-(--dw-dim) [transform:translateZ(0)]',
+    'transition-[transform,opacity,box-shadow] duration-420 ease-[cubic-bezier(0.22,1,0.36,1)]',
     'group-[.is-active]/tile:opacity-100 group-[.is-active]/tile:[transform:translateZ(var(--dw-lift))]',
     'group-[.is-active]/tile:shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)]',
     'group-focus-visible/tile:opacity-100 group-focus-visible/tile:[transform:translateZ(var(--dw-lift))]',
@@ -302,23 +294,23 @@ export const DriftWall = ({
   const imgClass = cx(
     'block h-full w-full select-none object-cover',
     '[filter:grayscale(var(--dw-gray))_saturate(0.92)]',
-    'transition-[filter] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    'transition-[filter] duration-420 ease-[cubic-bezier(0.22,1,0.36,1)]',
     'group-[.is-active]/tile:[filter:grayscale(0)_saturate(1.05)] group-focus-visible/tile:[filter:grayscale(0)_saturate(1.05)]'
   )
   const overlayClass = cx(
-    'pointer-events-none absolute inset-0 bg-[var(--dw-overlay)] opacity-[0.42]',
-    'transition-opacity duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    'pointer-events-none absolute inset-0 bg-(--dw-overlay) opacity-42',
+    'transition-opacity duration-420 ease-[cubic-bezier(0.22,1,0.36,1)]',
     'group-[.is-active]/tile:opacity-0 group-focus-visible/tile:opacity-0'
   )
 
   const renderTile = (item: DriftWallItem, id: string, colIndex: number) => {
     const inner = (
       <span className={innerClass}>
-        <img
+        <Image
           src={item.image}
           alt={item.title ?? ''}
-          loading="lazy"
-          decoding="async"
+          fill
+          sizes="200px"
           draggable={false}
           className={imgClass}
         />
@@ -361,7 +353,7 @@ export const DriftWall = ({
     >
       <div
         ref={planeRef}
-        className="absolute top-1/2 left-1/2 flex origin-[50%_50%] cursor-pointer flex-row will-change-transform transform-3d"
+        className="absolute top-1/2 left-1/2 flex origin-center cursor-pointer flex-row will-change-transform transform-3d"
       >
         {columnItems.map((col, c) => {
           const meta = columnMeta[c]

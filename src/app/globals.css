@@ -12,6 +12,8 @@
   --primary-pressed: var(--color-sky-950);
   --primary-soft: var(--color-sky-100);
   --primary-subtle: var(--color-sky-50);
+  /* Landing intro curtain only: darker than sky-950. */
+  --intro: oklch(22% 0.06 225);
   --primary-foreground: var(--color-white);
 
   /* CTA (honey) */
@@ -78,6 +80,7 @@
   --color-primary-pressed: var(--primary-pressed);
   --color-primary-soft: var(--primary-soft);
   --color-primary-subtle: var(--primary-subtle);
+  --color-intro: var(--intro);
   --color-primary-foreground: var(--primary-foreground);
 
   --color-cta: var(--cta);
