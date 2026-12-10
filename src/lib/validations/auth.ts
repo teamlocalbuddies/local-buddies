@@ -1,9 +1,15 @@
 import { z } from 'zod'
 
+import { DISPLAY_NAME_MAX_LENGTH } from '@/lib/validations/profile'
+
 export const PASSWORD_MIN_LENGTH = 8
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(DISPLAY_NAME_MAX_LENGTH, `Name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters`),
   email: z.email('Enter a valid email').trim().toLowerCase(),
   password: z
     .string()

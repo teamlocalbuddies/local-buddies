@@ -9,6 +9,7 @@ import { FormField } from '@/components/form/form-field'
 import { PasswordField } from '@/components/form/password-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
+import { DISPLAY_NAME_MAX_LENGTH } from '@/lib/validations/profile'
 import { signUpAction, type AuthFormState } from '@/server/actions/auth'
 
 export function SignUpForm() {
@@ -23,6 +24,7 @@ export function SignUpForm() {
           icon={User}
           placeholder="Your name"
           autoComplete="name"
+          maxLength={DISPLAY_NAME_MAX_LENGTH}
           defaultValue={state.values?.name}
           errors={state.fieldErrors?.name}
           required
