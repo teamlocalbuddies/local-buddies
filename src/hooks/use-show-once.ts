@@ -2,17 +2,23 @@
 
 import { useState, useSyncExternalStore } from 'react'
 
-function hasSeen(key: string) {
+type StorageKind = 'local' | 'session'
+
+function getStorage(kind: StorageKind) {
+  return kind === 'session' ? sessionStorage : localStorage
+}
+
+function hasSeen(key: string, kind: StorageKind) {
   try {
-    return localStorage.getItem(key) !== null
+    return getStorage(kind).getItem(key) !== null
   } catch {
     return true
   }
 }
 
-export function markAsSeen(key: string) {
+export function markAsSeen(key: string, kind: StorageKind = 'local') {
   try {
-    localStorage.setItem(key, '1')
+    getStorage(kind).setItem(key, '1')
   } catch {}
 }
 
@@ -20,17 +26,17 @@ function subscribe() {
   return () => {}
 }
 
-// Opens once per browser: `key` is saved in localStorage when it's closed.
-export function useShowOnce(key: string) {
+// Opens once per browser (`local`) or once per tab session (`session`): `key` is saved when it's closed.
+export function useShowOnce(key: string, kind: StorageKind = 'local') {
   const notSeenYet = useSyncExternalStore(
     subscribe,
-    () => !hasSeen(key),
+    () => !hasSeen(key, kind),
     () => false
   )
   const [closed, setClosed] = useState(false)
 
   function close() {
-    markAsSeen(key)
+    markAsSeen(key, kind)
     setClosed(true)
   }
 
