@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { z } from 'zod'
 
-import { getHomePath, getMode, needsLocation } from '@/lib/mode'
+import { getHomePath, getMode, hasProfile, needsLocation } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { saveProfileFromForm } from '@/lib/profile'
 import { deletePhoto, prepareAvatar, type AvatarFields } from '@/lib/profile-photo'
@@ -90,10 +90,8 @@ export async function completeProfileSetupAction(
 ): Promise<ProfileFormState> {
   const session = await requireSession()
 
-  const existing = await prisma.userProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { photoUrl: true }
-  })
+  if (await hasProfile(session.user.id)) redirect(await getHomePath(session.user.id))
+
   const avatar = await prepareAvatar(session.user.id, formData)
   if ('error' in avatar) return { avatarError: avatar.error }
 
@@ -102,7 +100,6 @@ export async function completeProfileSetupAction(
     if (avatar.fields.photoUrl) await deletePhoto(avatar.fields.photoUrl)
     return error
   }
-  if (existing?.photoUrl) await deletePhoto(existing.photoUrl)
 
   // Users setting up Local mode continue to /verify-id from there (requireLocalGuide()):
   // sending their ID is what makes the local guide application PENDING.
