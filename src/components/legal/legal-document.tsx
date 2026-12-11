@@ -22,7 +22,7 @@ export function LegalDocument({
   relatedLabel: string
 }) {
   return (
-    <article className="mx-auto grid w-full max-w-3xl gap-8 pb-4">
+    <article className="mx-auto grid w-full max-w-3xl gap-8 px-4 pt-8 pb-12">
       <header className="grid gap-3">
         <Link
           href="/"

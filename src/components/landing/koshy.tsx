@@ -8,11 +8,12 @@ import { cn } from '@/lib/utils'
 
 type KoshyProps = {
   delay?: number
+  bubbleDelay?: number
   withBubble?: boolean
   className?: string
 }
 
-export function Koshy({ delay = 0, withBubble = false, className }: KoshyProps) {
+export function Koshy({ delay = 0, bubbleDelay, withBubble = false, className }: KoshyProps) {
   return (
     <motion.div
       initial={{ y: '110%' }}
@@ -24,14 +25,14 @@ export function Koshy({ delay = 0, withBubble = false, className }: KoshyProps) 
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: delay + 0.6 }}
+          transition={{ delay: bubbleDelay ?? delay + 0.6 }}
           className="mb-4 origin-bottom-right"
         >
           <Link
             href="/about"
             className="block rounded-2xl bg-card p-3 text-sm text-card-foreground shadow-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Please ask me how to use!
+            What&apos;s Local Buddies?
           </Link>
         </motion.div>
       )}

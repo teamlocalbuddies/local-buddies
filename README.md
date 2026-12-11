@@ -162,7 +162,7 @@ apart. If you notice your AI repeating a mistake, add a rule to `AGENTS.md` in a
 ```
 prisma/                 schema + migrations
 src/app/                pages (App Router); (folders) in parentheses don't appear in the URL
-  (public)/             pages anyone can see: / and /about
+  (public)/             pages anyone can see: /, /about, /terms, /privacy
   (auth)/               /login, /signup, /verify-email, /forgot-password, /reset-password
   (protected)/          pages that need a logged-in user:
                         /onboarding, /traveler, /local, /profile, /badges, /avatar

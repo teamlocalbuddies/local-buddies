@@ -69,8 +69,7 @@ prisma/seed.ts              # fills locations + creates the admin user
 prisma/seed-data/           # the lists the seed uses: locations, admin, demo users + meetups
 src/app/                    # routes (App Router). (folders) in parentheses are route groups:
                             # they organize files and share a layout but are NOT part of the URL
-  (landing)/                    # the landing page: / (page.tsx)
-  (public)/                     # other pages anyone can see: /about, /terms, /privacy
+  (public)/                     # pages anyone can see, no header: / (landing), /about, /terms, /privacy
   (auth)/login, (auth)/signup   # login/signup; logged-in users are sent to getHomePath() (see Modes)
   (auth)/verify-email           # "check your inbox" + resend link; verification link lands here
   (auth)/forgot-password        # request a password reset email
