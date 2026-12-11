@@ -1,12 +1,27 @@
+'use client'
+
+import type { LucideIcon } from 'lucide-react'
+
 import { Label } from '@/components/ui/label'
-import { ChevronDown, type LucideIcon } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-type SelectFieldProps = React.ComponentProps<'select'> & {
+type SelectFieldProps = {
   label: string
   name: string
   placeholder: string
   options: { value: string; label: string }[]
+  value?: string
+  defaultValue?: string
+  onValueChange?: (value: string) => void
+  required?: boolean
+  disabled?: boolean
   error?: string
   hint?: string
   leadingIcon?: LucideIcon
@@ -17,49 +32,50 @@ export function SelectField({
   name,
   placeholder,
   options,
+  value,
+  defaultValue,
+  onValueChange,
+  required,
+  disabled,
   error,
   hint,
-  leadingIcon: LeadingIcon,
-  className,
-  ...props
+  leadingIcon: LeadingIcon
 }: SelectFieldProps) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={name} className="text-sm leading-5 font-semibold">
         {label}
       </Label>
-      <div className="relative">
-        {LeadingIcon ? (
-          <span className="pointer-events-none absolute top-4 left-3.5">
-            <LeadingIcon className="size-5" />
-          </span>
-        ) : null}
-        <select
+      <Select
+        name={name}
+        value={value === undefined ? undefined : value || undefined}
+        defaultValue={defaultValue || undefined}
+        onValueChange={onValueChange}
+        required={required}
+        disabled={disabled}
+      >
+        <SelectTrigger
           id={name}
-          name={name}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
           className={cn(
-            'h-13 w-full min-w-0 appearance-none rounded-xl border border-border-strong bg-card px-3.5 pr-11 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive',
-            LeadingIcon && 'pl-11',
-            !props.value && 'text-muted-foreground',
-            className
+            'relative w-full rounded-xl border-border-strong bg-card px-3.5 text-base data-[size=default]:h-13',
+            LeadingIcon && 'pl-11'
           )}
-          {...props}
         >
-          <option value="" disabled>
-            {placeholder}
-          </option>
+          {LeadingIcon ? (
+            <LeadingIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-foreground" />
+          ) : null}
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} className="py-2 text-base">
               {option.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-        <span className="pointer-events-none absolute top-4 right-3.5">
-          <ChevronDown className="size-5" />
-        </span>
-      </div>
+        </SelectContent>
+      </Select>
       {hint ? (
         <p id={`${name}-hint`} className="text-xs font-medium text-muted-foreground">
           {hint}

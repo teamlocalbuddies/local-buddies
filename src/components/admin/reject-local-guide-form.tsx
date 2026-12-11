@@ -6,6 +6,13 @@ import { AdminConfirmDialog } from '@/components/admin/admin-confirm-dialog'
 import { FieldError } from '@/components/admin/field-error'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ID_REJECTION_REASONS } from '@/lib/constants/id-review'
 import { REJECTION_REASON_MAX_LENGTH, type RejectLocalGuideInput } from '@/lib/validations/admin'
@@ -49,26 +56,33 @@ export function RejectLocalGuideForm({ action, name }: RejectLocalGuideFormProps
           <Label htmlFor="rejection-reason" className="text-sm font-semibold">
             Reason (the user will see it)
           </Label>
-          <select
-            id="rejection-reason"
-            value={choice}
-            onChange={(event) => {
-              setChoice(event.target.value)
+          <Select
+            value={choice || undefined}
+            onValueChange={(value) => {
+              setChoice(value)
               setValidationError(undefined)
             }}
-            aria-invalid={errors?.length ? true : undefined}
-            aria-describedby={errors?.length ? 'rejection-reason-error' : undefined}
-            className="h-12 w-full rounded-xl border border-input bg-card px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
             disabled={pending}
           >
-            <option value="">Choose a reason</option>
-            {ID_REJECTION_REASONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-            <option value="other">Other reason</option>
-          </select>
+            <SelectTrigger
+              id="rejection-reason"
+              aria-invalid={errors?.length ? true : undefined}
+              aria-describedby={errors?.length ? 'rejection-reason-error' : undefined}
+              className="w-full rounded-xl border-input bg-card px-4 text-base data-[size=default]:h-12"
+            >
+              <SelectValue placeholder="Choose a reason" />
+            </SelectTrigger>
+            <SelectContent>
+              {ID_REJECTION_REASONS.map((option) => (
+                <SelectItem key={option} value={option} className="text-base">
+                  {option}
+                </SelectItem>
+              ))}
+              <SelectItem value="other" className="text-base">
+                Other reason
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         {choice === 'other' ? (
           <div className="grid gap-2">

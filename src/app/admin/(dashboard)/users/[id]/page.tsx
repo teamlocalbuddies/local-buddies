@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card'
 import { getUserForAdmin } from '@/lib/admin-users'
 import { getAvatarCode } from '@/lib/constants/avatars'
 import { getCountryName } from '@/lib/constants/countries'
+import { getIdTypeLabel } from '@/lib/constants/id-types'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getUserMode, ROLE_LABELS, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
 import { formatDate, formatDateTime } from '@/lib/format'
@@ -101,7 +102,9 @@ export default async function AdminUserPage({ params }: PageProps<'/admin/users/
             {user.idVerification ? (
               <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="grid gap-1">
-                  <p className="text-sm font-normal">Submitted · {user.idVerification.idType}</p>
+                  <p className="text-sm font-normal">
+                    Submitted · {getIdTypeLabel(user.idVerification.idType)}
+                  </p>
                   <time
                     dateTime={user.idVerification.submittedAt.toISOString()}
                     className="text-xs font-medium text-muted-foreground"

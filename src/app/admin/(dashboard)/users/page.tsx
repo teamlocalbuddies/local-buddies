@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { AdminAccountBadge, AdminStatusBadge } from '@/components/admin/admin-status-badge'
 import { AdminSummaryCards } from '@/components/admin/admin-summary-cards'
+import { FilterSelect } from '@/components/admin/filter-select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -101,49 +102,34 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
         <Input
           name="q"
           defaultValue={q}
-          placeholder="Search name or email"
-          aria-label="Search name or email"
+          placeholder="Search display name or email"
+          aria-label="Search display name or email"
           className="h-12 min-w-60 flex-1 rounded-xl bg-card px-4 md:text-base"
         />
-        <select
+        <FilterSelect
           name="mode"
-          defaultValue={mode ?? ''}
-          aria-label="Mode"
-          className="h-12 rounded-xl border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All modes</option>
-          {Object.entries(USER_MODE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
+          label="Mode"
+          allLabel="All modes"
+          options={Object.entries(USER_MODE_LABELS).map(([value, label]) => ({ value, label }))}
+          defaultValue={mode}
+        />
+        <FilterSelect
           name="localGuide"
-          defaultValue={localGuide ?? ''}
-          aria-label="Local guide application"
-          className="h-12 rounded-xl border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">Any local guide status</option>
-          {APPLICATION_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {LOCAL_GUIDE_STATUS_LABELS[value]}
-            </option>
-          ))}
-        </select>
-        <select
+          label="Local guide application"
+          allLabel="Any local guide status"
+          options={APPLICATION_STATUSES.map((value) => ({
+            value,
+            label: LOCAL_GUIDE_STATUS_LABELS[value]
+          }))}
+          defaultValue={localGuide}
+        />
+        <FilterSelect
           name="status"
-          defaultValue={status ?? ''}
-          aria-label="Status"
-          className="h-12 rounded-xl border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">All statuses</option>
-          {Object.entries(USER_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          label="Status"
+          allLabel="All statuses"
+          options={Object.entries(USER_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+          defaultValue={status}
+        />
         <Button type="submit" className="h-12 rounded-xl px-4 text-base font-bold">
           Search
         </Button>
@@ -167,7 +153,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
           <caption className="sr-only">Users matching the current filters</caption>
           <TableHeader className="bg-background [&_th]:px-5 [&_th]:py-3 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
             <TableRow>
-              <TableHead>Name</TableHead>
+              <TableHead>Display name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Mode</TableHead>
               <TableHead>Local guide</TableHead>

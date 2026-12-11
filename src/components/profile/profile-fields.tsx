@@ -38,7 +38,7 @@ export function ProfileFields({
     <>
       {showName ? (
         <FormField
-          label="Name"
+          label="Display name"
           name="name"
           icon={UserRound}
           maxLength={NAME_MAX_LENGTH}

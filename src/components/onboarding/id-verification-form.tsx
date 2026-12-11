@@ -4,11 +4,13 @@ import { useActionState, useState } from 'react'
 
 import { FormField } from '@/components/form/form-field'
 import { ComboboxField } from '@/components/form/combobox-field'
+import { SelectField } from '@/components/form/select-field'
 import { FlowActions, FlowBody } from '@/components/layout/flow-screen'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/form/date-picker'
 import { Label } from '@/components/ui/label'
 import { getLatestBirthDate } from '@/lib/age'
+import { ID_TYPE_HINT, ID_TYPES } from '@/lib/constants/id-types'
 import { ID_FIELD_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@/lib/validations/id-verification'
 import {
   submitIdVerificationAction,
@@ -89,13 +91,14 @@ export function IdVerificationForm({
           defaultValue={values.nationalityCode}
           error={state.fieldErrors?.nationalityCode?.[0]}
         />
-        <FormField
+        <SelectField
           name="idType"
           label="ID type"
-          placeholder="e.g. Passport"
+          placeholder="Choose your ID type"
+          options={[...ID_TYPES]}
           defaultValue={values.idType}
-          maxLength={ID_FIELD_MAX_LENGTH}
-          errors={state.fieldErrors?.idType}
+          hint={ID_TYPE_HINT}
+          error={state.fieldErrors?.idType?.[0]}
         />
         <FormField
           name="idNumber"

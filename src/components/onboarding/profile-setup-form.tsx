@@ -203,8 +203,8 @@ export function ProfileSetupForm({
                     value: code,
                     label: name
                   }))}
-                  onChange={(event) => {
-                    setLocationCountry(event.target.value)
+                  onValueChange={(code) => {
+                    setLocationCountry(code)
                     update('locationId', '')
                   }}
                 />
@@ -217,7 +217,7 @@ export function ProfileSetupForm({
                   disabled={!locationCountry}
                   value={draft.locationId}
                   options={countryLocations.map(({ id, name }) => ({ value: id, label: name }))}
-                  onChange={(event) => update('locationId', event.target.value)}
+                  onValueChange={(id) => update('locationId', id)}
                   hint="Choose from the list of supported cities."
                   error={state.fieldErrors?.locationId?.[0]}
                 />

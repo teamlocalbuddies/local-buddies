@@ -177,7 +177,7 @@ model IdVerification {
   dateOfBirth     DateTime @db.Date
   // ISO country code from COUNTRY_CODES, e.g. "BR".
   nationalityCode String
-  // Free text for now, e.g. "Passport" or "Driver's license".
+  // A code from ID_TYPES (src/lib/constants/id-types.ts). Older rows may hold free text.
   idType          String
   idNumber        String
   // When the user last sent the form.

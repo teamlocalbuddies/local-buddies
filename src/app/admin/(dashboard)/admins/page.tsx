@@ -51,7 +51,7 @@ export default async function AdminAdminsPage() {
           <caption className="sr-only">{admins.length} administrators</caption>
           <TableHeader className="bg-background [&_th]:px-5 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
             <TableRow>
-              <TableHead>Name</TableHead>
+              <TableHead>Display name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead className="text-right">Access</TableHead>
             </TableRow>

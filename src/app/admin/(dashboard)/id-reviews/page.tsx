@@ -14,6 +14,7 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { getCountryName } from '@/lib/constants/countries'
+import { getIdTypeLabel } from '@/lib/constants/id-types'
 import { getUserMode, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
@@ -84,14 +85,16 @@ export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/
           <caption className="sr-only">{selectedTab.label} local guide applications</caption>
           <TableHeader className="bg-background">
             <TableRow className="hover:bg-transparent">
-              {['Name', 'Mode', 'Nationality', 'ID type', 'Submitted', 'Status'].map((label) => (
-                <TableHead
-                  key={label}
-                  className="px-5 py-3 text-xs font-medium text-muted-foreground"
-                >
-                  {label}
-                </TableHead>
-              ))}
+              {['Display name', 'Mode', 'Nationality', 'ID type', 'Submitted', 'Status'].map(
+                (label) => (
+                  <TableHead
+                    key={label}
+                    className="px-5 py-3 text-xs font-medium text-muted-foreground"
+                  >
+                    {label}
+                  </TableHead>
+                )
+              )}
               <TableHead className="px-5">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -126,7 +129,7 @@ export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/
                       : '—'}
                   </TableCell>
                   <TableCell className="px-5 py-3.5 text-sm font-normal">
-                    {user.idVerification?.idType ?? '—'}
+                    {user.idVerification ? getIdTypeLabel(user.idVerification.idType) : '—'}
                   </TableCell>
                   <TableCell className="px-5 py-3.5 text-sm font-normal text-secondary-text">
                     {user.idVerification ? (

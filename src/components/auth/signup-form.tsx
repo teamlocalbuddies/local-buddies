@@ -19,10 +19,10 @@ export function SignUpForm() {
     <form action={formAction} className="flex flex-1 flex-col" noValidate>
       <FlowBody heading="Join Local Buddies">
         <FormField
-          label="Name"
+          label="Display name"
           name="name"
           icon={User}
-          placeholder="Your name"
+          placeholder="Your display name"
           autoComplete="name"
           maxLength={NAME_MAX_LENGTH}
           defaultValue={state.values?.name}

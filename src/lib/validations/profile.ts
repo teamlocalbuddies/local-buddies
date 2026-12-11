@@ -21,7 +21,7 @@ export const profileSchema = z
     name: z
       .string()
       .trim()
-      .min(2, 'Name must be at least 2 characters')
+      .min(2, 'Display name must be at least 2 characters')
       .max(NAME_MAX_LENGTH, `Use up to ${NAME_MAX_LENGTH} characters`)
       .optional(),
     nationalityCode: z.enum(COUNTRY_CODES, 'Choose your nationality'),

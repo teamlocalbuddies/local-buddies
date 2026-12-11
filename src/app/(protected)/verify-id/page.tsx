@@ -7,6 +7,7 @@ import { IdVerificationForm } from '@/components/onboarding/id-verification-form
 import { VerifyIdSteps } from '@/components/onboarding/verify-id-steps'
 import { Button } from '@/components/ui/button'
 import { COUNTRIES } from '@/lib/constants/countries'
+import { ID_TYPE_CODES } from '@/lib/constants/id-types'
 import { canSendIdForm } from '@/lib/id-verification'
 import { getHomePath } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
@@ -80,10 +81,10 @@ export default async function VerifyIdPage() {
           countries={COUNTRIES}
           heading={isRejected ? 'Your ID was not approved' : 'Verify your ID'}
           defaults={{
-            legalName: previous?.legalName ?? '',
+            legalName: previous?.legalName ?? session.user.name,
             dateOfBirth: toDateString(previous?.dateOfBirth ?? user.profile.dateOfBirth),
             nationalityCode: previous?.nationalityCode ?? user.profile.nationalityCode,
-            idType: previous?.idType ?? '',
+            idType: ID_TYPE_CODES.find((code) => code === previous?.idType) ?? '',
             idNumber: previous?.idNumber ?? ''
           }}
         >

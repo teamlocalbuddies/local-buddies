@@ -3,6 +3,7 @@
 import { createContext, useActionState, useContext, useState } from 'react'
 
 import { DatePicker } from '@/components/form/date-picker'
+import { SelectField } from '@/components/form/select-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -118,30 +119,20 @@ export function ProposeTimeSheet({
               />
               <FieldError errors={state.fieldErrors?.meetingPoint} />
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="languageCode">Language to practice</Label>
-              <select
-                id="languageCode"
-                name="languageCode"
-                // One option: nothing to choose. Otherwise the meetup's current language, if any.
-                defaultValue={
-                  values?.languageCode ??
-                  (languages.length === 1 ? languages[0].code : (defaultLanguageCode ?? ''))
-                }
-                aria-invalid={Boolean(state.fieldErrors?.languageCode)}
-                className="h-12 rounded-xl border border-border-strong bg-card px-3.5 text-base"
-              >
-                <option value="" disabled>
-                  Choose a language
-                </option>
-                {languages.map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.name}
-                  </option>
-                ))}
-              </select>
-              <FieldError errors={state.fieldErrors?.languageCode} />
-            </div>
+            <SelectField
+              name="languageCode"
+              label="Language to practice"
+              placeholder="Choose a language"
+              options={languages.map((language) => ({
+                value: language.code,
+                label: language.name
+              }))}
+              defaultValue={
+                values?.languageCode ??
+                (languages.length === 1 ? languages[0].code : (defaultLanguageCode ?? ''))
+              }
+              error={state.fieldErrors?.languageCode?.[0]}
+            />
             {state.error ? (
               <p role="alert" className="text-sm text-destructive">
                 {state.error}

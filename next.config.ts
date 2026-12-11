@@ -1,5 +1,8 @@
 import type { NextConfig } from 'next'
 
+// Same rule as src/lib/profile-photo.ts: photos are saved under production/, preview/ or development/.
+const BLOB_ENV = process.env.VERCEL_ENV ?? 'development'
+
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
@@ -12,6 +15,12 @@ const nextConfig: NextConfig = {
     // Profile photos are served from our Vercel Blob store (public URLs).
     remotePatterns: [
       {
+        protocol: 'https',
+        hostname: '*.public.blob.vercel-storage.com',
+        pathname: `/${BLOB_ENV}/profile-photos/**`
+      },
+      {
+        // Photos saved before the environment folder existed.
         protocol: 'https',
         hostname: '*.public.blob.vercel-storage.com',
         pathname: '/profile-photos/**'

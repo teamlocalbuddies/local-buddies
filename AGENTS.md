@@ -208,8 +208,8 @@ Every page lives in exactly one route group. Copy the closest existing example.
 sends non-admins to `/not-authorized`. Admin actions live in `src/server/actions/admin.ts`.
 
 **Showing a person's name:** `User.name` is the only name, on every screen and in every email
-(select `{ name: true }`). It's set at sign up (2–50 characters) and changed on Edit profile
-(`/profile/edit`); onboarding doesn't ask for it again.
+(select `{ name: true }`). The form field is called **Display name**. It's set at sign up (2–50
+characters) and changed on Edit profile (`/profile/edit`); onboarding doesn't ask for it again.
 
 **Protected API route:** use `getSession()` and return
 `NextResponse.json({ error: 'Unauthorized' }, { status: 401 })` when it's `null`.

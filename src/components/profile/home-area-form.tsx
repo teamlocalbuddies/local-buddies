@@ -36,7 +36,7 @@ export function HomeAreaForm({ locations, initialLocationId, backHref }: HomeAre
             leadingIcon={MapPin}
             value={locationId}
             options={locations.map(({ id, name }) => ({ value: id, label: name }))}
-            onChange={(event) => setLocationId(event.target.value)}
+            onValueChange={setLocationId}
             hint="Choose from the list of supported cities."
             error={state.fieldErrors?.locationId?.[0]}
           />

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { getUserForAdmin } from '@/lib/admin-users'
 import { getCountryName } from '@/lib/constants/countries'
+import { getIdTypeLabel } from '@/lib/constants/id-types'
 import { getUserMode, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { requireAdmin } from '@/lib/session'
@@ -79,7 +80,7 @@ export default async function IdReviewDetailPage({ params }: PageProps<'/admin/i
                   value: `${formatDate(verification.dateOfBirth)} · age ${age}`
                 },
                 { label: 'Nationality', value: getCountryName(verification.nationalityCode) },
-                { label: 'ID type', value: verification.idType },
+                { label: 'ID type', value: getIdTypeLabel(verification.idType) },
                 { label: 'ID number', value: verification.idNumber },
                 { label: 'Email', value: user.email }
               ].map((field) => (
