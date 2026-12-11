@@ -3,12 +3,14 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { BadgeCheck, CalendarDays, Languages, MessageCircle, Star } from 'lucide-react'
 
+import { BadgePreview } from '@/components/badges/badge-preview'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { InfoRow } from '@/components/meetups/info-row'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { DeclineRequestSheet } from '@/components/requests/decline-request-sheet'
 import { Button } from '@/components/ui/button'
+import { getBadgeProgress } from '@/lib/badges'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
@@ -44,7 +46,10 @@ export default async function RequestDetailPage({
   const firstMessage = meetup.messages[0]?.body
   const expired = isExpiredRequest(meetup)
   // Every review the traveler received (as a traveler or as a guide).
-  const reviewStats = await getReviewStats(traveler.id)
+  const [reviewStats, badges] = await Promise.all([
+    getReviewStats(traveler.id),
+    getBadgeProgress(traveler.id)
+  ])
 
   return (
     <FlowScreen
@@ -88,6 +93,8 @@ export default async function RequestDetailPage({
             </>
           ) : null}
         </section>
+
+        <BadgePreview badges={badges} />
 
         <section className="grid gap-3 rounded-2xl border bg-card p-4 text-sm">
           <h2 className="font-semibold text-muted-foreground">Request</h2>

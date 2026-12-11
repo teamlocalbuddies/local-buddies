@@ -81,7 +81,7 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
                                   # to anyone, so travelers can add a city before applying)
     profile/edit-avatar           # upload a photo or pick a character (linked from Edit profile)
     verify-id                     # local guide application: send ID, review status (no tab bar)
-    badges
+    badges                       # the user's badge tiers and progress, in both modes
   admin/(dashboard)/            # admin screens, admins only (requireAdmin()): users(/[id])
                                 # (the admin home, with summary cards), id-reviews(/[id]),
                                 # admins. /admin redirects to /admin/users.
@@ -103,6 +103,7 @@ src/lib/format.ts           # formatDateTime(), formatMeetupTime()… for every 
 src/lib/time-zones.ts       # meetup times in the city's time zone (see Meetup lifecycle)
 src/lib/meetup-emails.ts    # the emails of the meetup process
 src/lib/reviews.ts          # review rules (canWriteReview) and queries (ratings, reviews received)
+src/lib/badges.ts           # badge progress, calculated in one query for one user or a list
 src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where to send a user)
 src/lib/constants/cookies.ts # every cookie name + shared options (logout deletes them all)
 src/lib/prisma.ts           # the shared Prisma client
@@ -459,6 +460,31 @@ No emails yet for chat messages, expired requests or reminders (those need a sch
 | `/{traveler,local}/meetups/[id]/review`        | The form (or the review, if already written)             |
 | `/traveler/profile`, `/local/profile`          | The user's own average + count, link to their reviews    |
 | `/traveler/reviews`, `/local/reviews`          | Every review the user received (same list in both modes) |
+
+**Badges** (`src/lib/constants/badges.ts`, `src/lib/badges.ts`):
+
+- Badges are calculated from existing data. Only `COMPLETED` meetups count (both people pressed
+  "We met!"), whether the user writes a review or not. Count each distinct country, nationality
+  or practice language once per person.
+  Use the meetup's location country, the traveler's profile nationality and the meetup's agreed
+  practice language. Account age counts whole months from `User.createdAt`.
+- Role refers to the side the user was on in each meetup. Switching modes shows the same badges.
+  Every badge is locked until Bronze. All badges are always shown, to the user and to others:
+  both profiles, the guide's profile and the local request detail show every badge, including
+  locked ones. Discover shows up to three earned badges, highest tier first, via
+  `getBadgeProgressForUsers()`.
+- `/badges` shows the user's six badges with their current tier and a progress bar to the next
+  one. `/traveler/discover/[userId]/badges` is the guide's full list, read-only. Nothing is
+  stored: badges are always calculated, with no database fields of their own.
+
+| Badge                 | Who earns it | What it counts                 | Bronze | Silver | Gold   | Platinum | Diamond |
+| --------------------- | ------------ | ------------------------------ | ------ | ------ | ------ | -------- | ------- |
+| I know the way        | Local guide  | Meetups as a guide             | 1      | 3      | 5      | 7        | 10      |
+| Show me the way       | Traveler     | Meetups as a traveler          | 1      | 3      | 5      | 7        | 10      |
+| Citizen of the world  | Traveler     | Countries visited for meetups  | 2      | 3      | 5      | 7        | 10      |
+| Host of the nations   | Local guide  | Nationalities of travelers met | 3      | 6      | 10     | 15       | 20      |
+| Been here for a while | Both         | Account age                    | 1 mo   | 6 mo   | 1 year | 3 years  | 5 years |
+| Let’s talk            | Both         | Languages practiced            | 2      | 3      | 4      | 5        | 6       |
 
 **Profile location:** `UserProfile.locationId` is where the user is based. It's **required for
 local guides and for users setting up local mode** (travelers find guides by location), and not

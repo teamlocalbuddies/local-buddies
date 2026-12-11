@@ -3,11 +3,11 @@ import type { Metadata } from 'next'
 import { LocalGuideCard } from '@/components/discover/local-guide-card'
 import { LocationPicker } from '@/components/discover/location-picker'
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
+import { getBadgeProgressForUsers, getTopBadges } from '@/lib/badges'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDiscoverLocation } from '@/lib/discover'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
@@ -68,8 +68,12 @@ export default async function DiscoverPage() {
     }
   })
 
-  // One query for the ratings of every listed guide.
-  const reviewStats = await getReviewStatsForUsers(localGuides.map((guide) => guide.id))
+  // Load ratings and badges for the whole list.
+  const guideIds = localGuides.map((guide) => guide.id)
+  const [reviewStats, badgesByGuide] = await Promise.all([
+    getReviewStatsForUsers(guideIds),
+    getBadgeProgressForUsers(guideIds)
+  ])
 
   return (
     <div className="grid gap-3">
@@ -138,10 +142,10 @@ export default async function DiscoverPage() {
                     name={getDisplayName(guide)}
                     photoUrl={guide.profile?.photoUrl ?? null}
                     character={getAvatarCode(guide.id, guide.profile?.avatarCode)}
-                    isVerified={PLACEHOLDER_GUIDE.isVerified}
+                    isVerified
                     rating={reviewStats.get(guide.id)?.average ?? null}
                     reviewCount={reviewStats.get(guide.id)?.count ?? 0}
-                    badges={PLACEHOLDER_GUIDE.badges}
+                    badges={getTopBadges(badgesByGuide.get(guide.id) ?? [])}
                     nativeLanguages={(guide.profile?.nativeLanguageCodes ?? []).map(
                       getLanguageName
                     )}

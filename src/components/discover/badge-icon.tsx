@@ -1,37 +1,44 @@
-import { Lock, Star } from 'lucide-react'
+import Image from 'next/image'
+import { Lock } from 'lucide-react'
 
-import type { BadgeTier } from '@/lib/constants/placeholder-guide'
+import { BADGE_TIER_LABELS, type BadgeTier } from '@/lib/constants/badges'
 import { cn } from '@/lib/utils'
 
-const BADGE_STYLES: Record<BadgeTier, string> = {
-  gold: 'bg-game-gold text-card',
-  silver: 'bg-game-silver text-card',
-  bronze: 'bg-game-bronze text-card',
-  locked: 'bg-muted text-muted-foreground'
-}
+const MEDAL_PIXELS = { sm: 24, lg: 44 } as const
+const MEDAL_CLASSES = { sm: 'size-6', lg: 'size-11' } as const
 
 type BadgeIconProps = {
   tier: BadgeTier
   size: 'sm' | 'lg'
-  className?: string
+  name?: string
 }
 
-export function BadgeIcon({ tier, size, className }: BadgeIconProps) {
-  const Icon = tier === 'locked' ? Lock : Star
+export function BadgeIcon({ tier, size, name }: BadgeIconProps) {
+  const pixels = MEDAL_PIXELS[size]
+
   return (
     <span
-      aria-label={`${tier} badge`}
+      role={name ? 'img' : undefined}
+      aria-label={name ? `${name}, ${BADGE_TIER_LABELS[tier]}` : undefined}
+      aria-hidden={name ? undefined : true}
+      title={name ? `${name} · ${BADGE_TIER_LABELS[tier]}` : undefined}
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full',
-        size === 'sm' ? 'size-6' : 'size-10',
-        BADGE_STYLES[tier],
-        className
+        'inline-grid shrink-0 place-items-center',
+        MEDAL_CLASSES[size],
+        tier === 'locked' && 'rounded-full bg-muted text-muted-foreground'
       )}
     >
-      <Icon
-        aria-hidden
-        className={cn(size === 'sm' ? 'size-3' : 'size-5', tier !== 'locked' && 'fill-current')}
-      />
+      {tier === 'locked' ? (
+        <Lock aria-hidden className={size === 'sm' ? 'size-3' : 'size-5'} />
+      ) : (
+        <Image
+          src={`/badges/${tier}.png`}
+          alt=""
+          width={pixels}
+          height={pixels}
+          className="size-full object-contain"
+        />
+      )}
     </span>
   )
 }

@@ -5,7 +5,7 @@ import { BadgeIcon } from '@/components/discover/badge-icon'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import type { AvatarCode } from '@/lib/constants/avatars'
-import type { BadgeTier } from '@/lib/constants/placeholder-guide'
+import type { BadgeProgress } from '@/lib/constants/badges'
 import { formatRating } from '@/lib/format'
 
 export type LocalGuideCardProps = {
@@ -15,10 +15,10 @@ export type LocalGuideCardProps = {
   photoUrl: string | null
   character: AvatarCode
   isVerified: boolean
-  // Average of the reviews received as a local guide (null = no reviews yet).
+  // Average of all reviews received (null = no reviews yet).
   rating: number | null
   reviewCount: number
-  badges: BadgeTier[]
+  badges: BadgeProgress[]
   nativeLanguages: string[]
   learningLanguages: string[]
   interests: string[]
@@ -59,16 +59,13 @@ export function LocalGuideCard({
             {rating === null ? 'New' : `${formatRating(rating)} (${reviewCount})`}
           </span>
         </div>
-        <div aria-label="Badges" className="flex">
-          {badges.map((tier) => (
-            <BadgeIcon
-              key={tier}
-              tier={tier}
-              size="sm"
-              className="-mr-1.5 ring-2 ring-card last:mr-0"
-            />
-          ))}
-        </div>
+        {badges.length > 0 ? (
+          <div className="flex gap-0.5">
+            {badges.map(({ badge, tier }) => (
+              <BadgeIcon key={badge.code} tier={tier} name={badge.name} size="sm" />
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <LanguageChips nativeLanguages={nativeLanguages} learningLanguages={learningLanguages} />

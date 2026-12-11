@@ -18,7 +18,7 @@ export const config = {
     '/traveler/:path*',
     '/local/:path*',
     '/profile/:path*',
-    '/badges/:path*',
+    '/badges',
     '/admin',
     '/admin/id-reviews/:path*',
     '/admin/users/:path*',

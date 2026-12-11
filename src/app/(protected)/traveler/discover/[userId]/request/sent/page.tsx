@@ -7,7 +7,6 @@ import { DesignImage } from '@/components/onboarding/design-image'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { Button } from '@/components/ui/button'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
@@ -38,6 +37,7 @@ export default async function RequestSentPage({
         select: {
           id: true,
           name: true,
+          localGuideStatus: true,
           profile: { select: { displayName: true, photoUrl: true, avatarCode: true } }
         }
       }
@@ -69,7 +69,7 @@ export default async function RequestSentPage({
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="flex items-center gap-1.5 text-lg font-semibold">
               {name}
-              {PLACEHOLDER_GUIDE.isVerified ? (
+              {meetup.localGuide.localGuideStatus === 'APPROVED' ? (
                 <BadgeCheck
                   aria-label="Verified"
                   className="size-4 fill-trust-verified text-card"

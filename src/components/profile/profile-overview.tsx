@@ -1,18 +1,18 @@
 import Link from 'next/link'
 import { BadgeCheck, ChevronRight, LogOut, MapPin, Pencil } from 'lucide-react'
 
-import { BadgeIcon } from '@/components/discover/badge-icon'
+import { BadgePreview } from '@/components/badges/badge-preview'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { ModeToggle } from '@/components/profile/mode-toggle'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { SavedToast } from '@/components/profile/saved-toast'
 import { RatingSummary } from '@/components/reviews/rating-summary'
+import { getBadgeProgress } from '@/lib/badges'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import type { Mode } from '@/lib/constants/modes'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
@@ -25,9 +25,9 @@ type ProfileOverviewProps = {
   saved: boolean
 }
 
-// T-24 / L-17 My profile. Avatar and badges are hardcoded for now.
+// T-24 / L-17 My profile.
 export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewProps) {
-  const [user, reviewStats, latestReview] = await Promise.all([
+  const [user, reviewStats, latestReview, badges] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -48,7 +48,8 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
       }
     }),
     getReviewStats(userId),
-    getLatestReviewWithComment(userId)
+    getLatestReviewWithComment(userId),
+    getBadgeProgress(userId)
   ])
   const profile = user.profile
   const local = mode === 'local'
@@ -113,19 +114,7 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
         </section>
       ) : null}
 
-      <section className="grid gap-2.5 rounded-2xl border bg-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Badges</h2>
-          <Link href="/badges" className="text-sm font-semibold text-primary">
-            See all
-          </Link>
-        </div>
-        <div className="flex gap-2.5">
-          {PLACEHOLDER_GUIDE.profileBadges.map((tier, index) => (
-            <BadgeIcon key={index} tier={tier} size="lg" />
-          ))}
-        </div>
-      </section>
+      <BadgePreview badges={badges} href="/badges" />
 
       <Link
         href={local ? '/local/reviews' : '/traveler/reviews'}

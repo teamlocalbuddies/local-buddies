@@ -3,16 +3,16 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BadgeCheck } from 'lucide-react'
 
-import { BadgeIcon } from '@/components/discover/badge-icon'
+import { BadgePreview } from '@/components/badges/badge-preview'
 import { InterestChips, LanguageChips } from '@/components/discover/profile-chips'
 import { RequestMeetupForm } from '@/components/discover/request-meetup-form'
 import { FlowScreen } from '@/components/layout/flow-screen'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { ReviewCard } from '@/components/reviews/review-card'
+import { getBadgeProgress } from '@/lib/badges'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { PLACEHOLDER_GUIDE } from '@/lib/constants/placeholder-guide'
 import { getDisplayName } from '@/lib/display-name'
 import { formatRating } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
@@ -72,6 +72,7 @@ export default async function LocalProfilePage({
   ])
   if (!localGuide) notFound()
 
+  const badges = await getBadgeProgress(userId)
   const name = getDisplayName(localGuide)
   const profile = localGuide.profile
   const languageCodes = profile?.nativeLanguageCodes ?? []
@@ -87,9 +88,7 @@ export default async function LocalProfilePage({
           />
           <h1 className="flex items-center gap-2 text-2xl font-bold">
             {name}
-            {PLACEHOLDER_GUIDE.isVerified ? (
-              <BadgeCheck aria-label="Verified" className="size-5 fill-trust-verified text-card" />
-            ) : null}
+            <BadgeCheck aria-label="Verified" className="size-5 fill-trust-verified text-card" />
           </h1>
           {profile?.location ? (
             <p className="text-sm text-secondary-text">{profile.location.name}</p>
@@ -126,14 +125,7 @@ export default async function LocalProfilePage({
           ) : null}
         </section>
 
-        <section className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4">
-          <SectionHeader title="Badges" href={`/traveler/discover/${localGuide.id}/badges`} />
-          <div className="flex flex-wrap gap-2.5">
-            {PLACEHOLDER_GUIDE.profileBadges.map((tier, index) => (
-              <BadgeIcon key={`${tier}-${index}`} tier={tier} size="lg" />
-            ))}
-          </div>
-        </section>
+        <BadgePreview badges={badges} href={`/traveler/discover/${localGuide.id}/badges`} />
 
         <section className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4">
           <SectionHeader
