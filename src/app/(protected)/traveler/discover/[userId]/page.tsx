@@ -13,7 +13,6 @@ import { getBadgeProgress } from '@/lib/badges'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatRating } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { getReviewsReceived, getReviewStats } from '@/lib/reviews'
@@ -47,7 +46,6 @@ export default async function LocalProfilePage({
         name: true,
         profile: {
           select: {
-            displayName: true,
             photoUrl: true,
             avatarCode: true,
             bio: true,
@@ -73,7 +71,7 @@ export default async function LocalProfilePage({
   if (!localGuide) notFound()
 
   const badges = await getBadgeProgress(userId)
-  const name = getDisplayName(localGuide)
+  const name = localGuide.name
   const profile = localGuide.profile
   const languageCodes = profile?.nativeLanguageCodes ?? []
 

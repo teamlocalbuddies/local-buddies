@@ -45,7 +45,7 @@ const TITLES: Record<Step, string> = {
 type ProfileSetupFormProps = {
   options: ProfileOptions
   mode: Mode
-  displayName: string
+  name: string
   defaultAvatarCode: AvatarCode
   locations?: LocationOption[]
   action: (previous: ProfileFormState, data: FormData) => Promise<ProfileFormState>
@@ -54,7 +54,7 @@ type ProfileSetupFormProps = {
 export function ProfileSetupForm({
   options,
   mode,
-  displayName,
+  name,
   defaultAvatarCode,
   locations = [],
   action
@@ -63,7 +63,7 @@ export function ProfileSetupForm({
   const steps = STEPS[mode]
   const [step, setStep] = useState<Step>('details')
   const [draft, setDraft] = useState<ProfileDraft>({
-    displayName,
+    name,
     nationalityCode: '',
     nativeLanguageCodes: [],
     learningLanguageCodes: [],
@@ -102,6 +102,7 @@ export function ProfileSetupForm({
       : z.flattenError(parsed.error).fieldErrors
     delete errors.interestCodes
     delete errors.locationId
+    delete errors.name
     if (!birthDateSchema.safeParse(draft.dateOfBirth).success)
       errors.dateOfBirth = ['Enter your date of birth in the past.']
     return Object.keys(errors).length ? errors : undefined
@@ -125,8 +126,7 @@ export function ProfileSetupForm({
     }
 
     const data = new FormData()
-    for (const key of ['displayName', 'nationalityCode', 'bio', 'dateOfBirth'] as const)
-      data.set(key, draft[key])
+    for (const key of ['nationalityCode', 'bio', 'dateOfBirth'] as const) data.set(key, draft[key])
     draft.nativeLanguageCodes.forEach((code) => data.append('nativeLanguageCodes', code))
     draft.learningLanguageCodes.forEach((code) => data.append('learningLanguageCodes', code))
     draft.interestCodes.forEach((code) => data.append('interestCodes', code))
@@ -275,7 +275,7 @@ export function ProfileSetupForm({
                   {local ? (
                     <LocalGuideCard
                       href="#"
-                      name={draft.displayName}
+                      name={draft.name}
                       photoUrl={avatar.kind === 'photo' ? avatar.url : null}
                       character={avatar.kind === 'character' ? avatar.code : defaultAvatarCode}
                       isVerified={false}
@@ -289,7 +289,7 @@ export function ProfileSetupForm({
                   ) : (
                     <MeetupCard
                       href="#"
-                      name={draft.displayName}
+                      name={draft.name}
                       photoUrl={avatar.kind === 'photo' ? avatar.url : null}
                       character={avatar.kind === 'character' ? avatar.code : defaultAvatarCode}
                       city={countryName ? `${countryName} · Traveler` : 'Traveler'}

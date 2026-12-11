@@ -21,7 +21,7 @@ export default async function TravelerProfileSetupPage() {
   return (
     <ProfileSetupForm
       mode="traveler"
-      displayName={session.user.name}
+      name={session.user.name}
       defaultAvatarCode={getAvatarCode(session.user.id)}
       action={completeProfileSetupAction}
       options={{ countries: COUNTRIES, languages: LANGUAGES }}

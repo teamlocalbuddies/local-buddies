@@ -25,7 +25,7 @@ type EditProfileFormProps = {
   locationId: string | null
   local: boolean
   initialValues: {
-    displayName: string
+    name: string
     nationalityCode: string
     nativeLanguageCodes: LanguageCode[]
     learningLanguageCodes: LanguageCode[]
@@ -52,7 +52,7 @@ export function EditProfileForm({
   const [state, formAction, pending] = useActionState<ProfileFormState, FormData>(
     async (previous) => {
       const data = new FormData()
-      data.set('displayName', draft.displayName)
+      data.set('name', draft.name)
       data.set('nationalityCode', draft.nationalityCode)
       data.set('bio', draft.bio)
       draft.nativeLanguageCodes.forEach((code) => data.append('nativeLanguageCodes', code))
@@ -98,6 +98,7 @@ export function EditProfileForm({
           </div>
 
           <ProfileFields
+            showName
             options={options}
             values={draft}
             onChange={update}

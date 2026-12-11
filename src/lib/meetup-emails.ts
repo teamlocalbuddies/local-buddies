@@ -7,7 +7,6 @@ import MeetupRequested from '@/emails/meetup-requested'
 import MeetupScheduled from '@/emails/meetup-scheduled'
 import MeetupTimeProposed from '@/emails/meetup-time-proposed'
 import { getLanguageName } from '@/lib/constants/languages'
-import { getDisplayName } from '@/lib/display-name'
 import { appUrl, sendEmailSafely } from '@/lib/email'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import { meetupPath, type MeetupRole } from '@/lib/meetups'
@@ -21,8 +20,7 @@ import { prisma } from '@/lib/prisma'
 const personSelect = {
   id: true,
   name: true,
-  email: true,
-  profile: { select: { displayName: true } }
+  email: true
 } as const
 
 async function getMeetupForEmail(meetupId: string) {
@@ -59,13 +57,13 @@ function people(meetup: MeetupForEmail, role: MeetupRole) {
 /** 1. To the local guide: a traveler sent them a request. */
 export async function sendMeetupRequestedEmail(meetupId: string) {
   const meetup = await getMeetupForEmail(meetupId)
-  const travelerName = getDisplayName(meetup.traveler)
+  const travelerName = meetup.traveler.name
 
   await sendEmailSafely({
     to: meetup.localGuide.email,
     subject: `${travelerName} wants to meet you`,
     react: MeetupRequested({
-      name: getDisplayName(meetup.localGuide),
+      name: meetup.localGuide.name,
       travelerName,
       availability: formatDateRange(meetup.availableFrom, meetup.availableUntil),
       message: meetup.messages[0]?.body ?? '',
@@ -77,13 +75,13 @@ export async function sendMeetupRequestedEmail(meetupId: string) {
 /** 2. To the traveler: the local guide accepted their request. */
 export async function sendMeetupAcceptedEmail(meetupId: string) {
   const meetup = await getMeetupForEmail(meetupId)
-  const localGuideName = getDisplayName(meetup.localGuide)
+  const localGuideName = meetup.localGuide.name
 
   await sendEmailSafely({
     to: meetup.traveler.email,
     subject: `${localGuideName} accepted your request`,
     react: MeetupRequestAccepted({
-      name: getDisplayName(meetup.traveler),
+      name: meetup.traveler.name,
       localGuideName,
       url: appUrl(meetupPath('traveler', meetup.id))
     })
@@ -93,13 +91,13 @@ export async function sendMeetupAcceptedEmail(meetupId: string) {
 /** 3. To the traveler: the local guide declined their request. */
 export async function sendMeetupDeclinedEmail(meetupId: string, note?: string) {
   const meetup = await getMeetupForEmail(meetupId)
-  const localGuideName = getDisplayName(meetup.localGuide)
+  const localGuideName = meetup.localGuide.name
 
   await sendEmailSafely({
     to: meetup.traveler.email,
     subject: `${localGuideName} can't meet this time`,
     react: MeetupRequestDeclined({
-      name: getDisplayName(meetup.traveler),
+      name: meetup.traveler.name,
       localGuideName,
       note,
       url: appUrl('/traveler/discover')
@@ -112,13 +110,13 @@ export async function sendMeetupTimeProposedEmail(meetupId: string, proposerRole
   const meetup = await getMeetupForEmail(meetupId)
   if (!meetup.proposedFor || !meetup.proposedMeetingPoint) return
   const { me, other, otherRole } = people(meetup, proposerRole)
-  const proposerName = getDisplayName(me)
+  const proposerName = me.name
 
   await sendEmailSafely({
     to: other.email,
     subject: `${proposerName} proposed a time to meet`,
     react: MeetupTimeProposed({
-      name: getDisplayName(other),
+      name: other.name,
       proposerName,
       when: formatMeetupTime(meetup.proposedFor, meetup.location),
       meetingPoint: meetup.proposedMeetingPoint,
@@ -136,12 +134,12 @@ export async function sendMeetupScheduledEmails(meetupId: string) {
 
   for (const role of ['traveler', 'localGuide'] as const) {
     const { me, other } = people(meetup, role)
-    const otherName = getDisplayName(other)
+    const otherName = other.name
     await sendEmailSafely({
       to: me.email,
       subject: `Your meetup with ${otherName} is scheduled`,
       react: MeetupScheduled({
-        name: getDisplayName(me),
+        name: me.name,
         otherName,
         when,
         meetingPoint: meetup.meetingPoint,
@@ -157,13 +155,13 @@ export async function sendMeetupScheduledEmails(meetupId: string) {
 export async function sendMeetupCanceledEmail(meetupId: string, cancelerRole: MeetupRole) {
   const meetup = await getMeetupForEmail(meetupId)
   const { me, other, otherRole } = people(meetup, cancelerRole)
-  const cancelerName = getDisplayName(me)
+  const cancelerName = me.name
 
   await sendEmailSafely({
     to: other.email,
     subject: `${cancelerName} canceled your meetup`,
     react: MeetupCanceled({
-      name: getDisplayName(other),
+      name: other.name,
       cancelerName,
       url: appUrl(meetupPath(otherRole, meetup.id))
     })

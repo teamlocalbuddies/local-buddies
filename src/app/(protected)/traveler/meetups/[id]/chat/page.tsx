@@ -6,7 +6,6 @@ import { ChevronLeft } from 'lucide-react'
 import { ChatRoom } from '@/components/meetups/chat-room'
 import { PersonSummary } from '@/components/meetups/person-summary'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { getMeetupDetail } from '@/lib/meetups'
 import { requireSession } from '@/lib/session'
 
@@ -26,7 +25,7 @@ export default async function TravelerMeetupChatPage({
   })
   if (!meetup) notFound()
 
-  const guideName = getDisplayName(meetup.localGuide)
+  const guideName = meetup.localGuide.name
 
   return (
     <ChatRoom

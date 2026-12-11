@@ -6,7 +6,6 @@ import { Chip } from '@/components/meetups/meetup-status-chip'
 import { MeetupCard } from '@/components/meetups/meetup-card'
 import { Button } from '@/components/ui/button'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupList, isExpiredRequest } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
@@ -40,7 +39,7 @@ export default async function RequestsPage() {
               <li key={request.id}>
                 <MeetupCard
                   href={`/local/requests/${request.id}`}
-                  name={getDisplayName(request.traveler)}
+                  name={request.traveler.name}
                   photoUrl={request.traveler.profile?.photoUrl ?? null}
                   character={getAvatarCode(
                     request.traveler.id,

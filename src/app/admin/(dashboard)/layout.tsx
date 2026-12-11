@@ -1,5 +1,4 @@
 import { AdminNav } from '@/components/admin/admin-nav'
-import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
 
@@ -8,13 +7,7 @@ import { requireAdmin } from '@/lib/session'
 // admin action also calls requireAdmin() itself.
 export default async function AdminDashboardLayout({ children }: LayoutProps<'/admin'>) {
   const session = await requireAdmin()
-  const [profile, pendingReviews] = await Promise.all([
-    prisma.userProfile.findUnique({
-      where: { userId: session.user.id },
-      select: { displayName: true }
-    }),
-    prisma.user.count({ where: { localGuideStatus: 'PENDING' } })
-  ])
+  const pendingReviews = await prisma.user.count({ where: { localGuideStatus: 'PENDING' } })
 
   return (
     <div className="grid min-h-dvh grid-cols-[240px_minmax(0,1fr)]">
@@ -24,10 +17,7 @@ export default async function AdminDashboardLayout({ children }: LayoutProps<'/a
       >
         Skip to content
       </a>
-      <AdminNav
-        name={getDisplayName({ name: session.user.name, profile })}
-        pendingReviews={pendingReviews}
-      />
+      <AdminNav name={session.user.name} pendingReviews={pendingReviews} />
       <div id="admin-content" tabIndex={-1} className="min-w-0 px-10 pt-8 pb-10 outline-none">
         <div className="grid gap-6">{children}</div>
       </div>

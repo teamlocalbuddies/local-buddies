@@ -14,7 +14,6 @@ import { getLanguageName } from '@/lib/constants/languages'
 import type { Mode } from '@/lib/constants/modes'
 import { getAvatarCode } from '@/lib/constants/avatars'
 import { getInterestLabels } from '@/lib/constants/profile-options'
-import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { getLatestReviewWithComment, getReviewStats } from '@/lib/reviews'
 import { logoutAction } from '@/server/actions/auth'
@@ -35,7 +34,6 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
         localGuideStatus: true,
         profile: {
           select: {
-            displayName: true,
             nationalityCode: true,
             nativeLanguageCodes: true,
             learningLanguageCodes: true,
@@ -71,7 +69,7 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
           size={72}
         />
         <div className="grid min-w-0 gap-1">
-          <p className="truncate text-xl font-bold">{getDisplayName(user)}</p>
+          <p className="truncate text-xl font-bold">{user.name}</p>
           <p className="text-xs font-medium text-secondary-text">
             {profile ? `${getCountryName(profile.nationalityCode)} · ` : ''}
             {local ? 'Local' : 'Traveler'}
@@ -126,7 +124,7 @@ export async function ProfileOverview({ userId, mode, saved }: ProfileOverviewPr
         </div>
         {latestReview ? (
           <p className="line-clamp-2 text-sm text-secondary-text">
-            &ldquo;{latestReview.comment}&rdquo; — {getDisplayName(latestReview.author)}
+            &ldquo;{latestReview.comment}&rdquo; — {latestReview.author.name}
           </p>
         ) : null}
       </Link>

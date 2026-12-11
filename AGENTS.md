@@ -97,7 +97,6 @@ src/hooks/                  # our own React hooks (use-*.ts), e.g. useShowOnce()
 src/lib/auth.ts             # Better Auth server config
 src/lib/auth-client.ts      # Better Auth browser client
 src/lib/session.ts          # getSession() / requireSession() / requireLocalGuide() / requireAdmin()
-src/lib/display-name.ts     # getDisplayName(): the name shown to other users
 src/lib/meetups.ts          # meetup queries shared by the traveler and local screens
 src/lib/format.ts           # formatDateTime(), formatMeetupTime()… for every date shown on screen
 src/lib/time-zones.ts       # meetup times in the city's time zone (see Meetup lifecycle)
@@ -208,10 +207,9 @@ Every page lives in exactly one route group. Copy the closest existing example.
 `await requireAdmin()`, in the layout **and** in every page and every admin Server Action. It
 sends non-admins to `/not-authorized`. Admin actions live in `src/server/actions/admin.ts`.
 
-**Showing a person's name:** use `getDisplayName(user)` from `@/lib/display-name`
-(`UserProfile.displayName`, falling back to `User.name`). Select
-`{ name: true, profile: { select: { displayName: true } } }`. `User.name` alone is only for account
-things like auth emails and admin screens.
+**Showing a person's name:** `User.name` is the only name, on every screen and in every email
+(select `{ name: true }`). It's set at sign up (2–50 characters) and changed on Edit profile
+(`/profile/edit`); onboarding doesn't ask for it again.
 
 **Protected API route:** use `getSession()` and return
 `NextResponse.json({ error: 'Unauthorized' }, { status: 401 })` when it's `null`.
@@ -251,7 +249,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
-| `UserProfile`               | 1:1 with `User`: display name, nationality, bio, birth date, native + learning language codes, interest codes, location, photo URL or character code |
+| `UserProfile`               | 1:1 with `User`: nationality, bio, birth date, native + learning language codes, interest codes, location, photo URL or character code |
 | `Meetup`                    | Request from a traveler to a local guide in a `Location` (city): trip dates, open proposal, then the agreed time, meeting point and practice language |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
@@ -422,7 +420,7 @@ REFUSED             CANCELED                   CANCELED   (the traveler can also
   `src/lib/constants/meetup-statuses.ts`.
 
 **Meetup emails** (`src/lib/meetup-emails.ts`, sent by the meetup actions after saving; a failed
-email is only logged). They use display names and never show anyone's email address:
+email is only logged). They use `User.name` and never show anyone's email address:
 
 | When                                  | To                 | Template                       |
 | ------------------------------------- | ------------------ | ------------------------------ |

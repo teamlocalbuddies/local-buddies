@@ -134,7 +134,6 @@ model UserProfile {
   id                    String    @id @default(cuid())
   userId                String    @unique
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName           String
   // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "BR".
   nationalityCode       String
   bio                   String?

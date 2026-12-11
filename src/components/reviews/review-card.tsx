@@ -1,6 +1,5 @@
 import { Stars } from '@/components/reviews/stars'
 import { getCountryName } from '@/lib/constants/countries'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDate } from '@/lib/format'
 import type { ReviewItem } from '@/lib/reviews'
 
@@ -18,7 +17,7 @@ export function ReviewCard({ review, title }: ReviewCardProps) {
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">
           {title ??
-            [getDisplayName(review.author), nationality ? getCountryName(nationality) : null]
+            [review.author.name, nationality ? getCountryName(nationality) : null]
               .filter(Boolean)
               .join(' · ')}
         </p>

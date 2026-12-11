@@ -15,7 +15,7 @@ export type LocationOption = {
 
 // The inputs of ProfileFields (onboarding Details and Edit profile).
 export type ProfileFieldValues = {
-  displayName: string
+  name: string
   dateOfBirth: string
   nationalityCode: string
   nativeLanguageCodes: LanguageCode[]

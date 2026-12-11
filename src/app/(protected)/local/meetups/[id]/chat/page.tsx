@@ -6,7 +6,6 @@ import { ChevronLeft } from 'lucide-react'
 import { ChatRoom } from '@/components/meetups/chat-room'
 import { PersonSummary } from '@/components/meetups/person-summary'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatTravelerOrigin } from '@/lib/format'
 import { getMeetupDetail } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
@@ -28,7 +27,7 @@ export default async function LocalMeetupChatPage({
   if (!meetup) notFound()
   if (meetup.status === 'PENDING') redirect(`/local/requests/${meetup.id}`)
 
-  const travelerName = getDisplayName(meetup.traveler)
+  const travelerName = meetup.traveler.name
 
   return (
     <ChatRoom

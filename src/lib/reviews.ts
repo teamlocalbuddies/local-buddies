@@ -62,7 +62,7 @@ export async function getReviewStats(userId: string): Promise<ReviewStats> {
 const authorSelect = {
   id: true,
   name: true,
-  profile: { select: { displayName: true, nationalityCode: true } }
+  profile: { select: { nationalityCode: true } }
 } as const
 
 const reviewSelect = {

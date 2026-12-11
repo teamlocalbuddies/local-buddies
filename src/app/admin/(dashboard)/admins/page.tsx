@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
 import { setUserRoleAction } from '@/server/actions/admin'
@@ -27,7 +26,7 @@ export default async function AdminAdminsPage() {
   const admins = await prisma.user.findMany({
     where: { role: 'ADMIN' },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, name: true, email: true, profile: { select: { displayName: true } } }
+    select: { id: true, name: true, email: true }
   })
 
   return (
@@ -71,7 +70,7 @@ export default async function AdminAdminsPage() {
                       width={32}
                       height={32}
                     />
-                    {getDisplayName(admin)}
+                    {admin.name}
                   </Link>
                 </TableCell>
                 <TableCell className="text-sm font-normal text-secondary-text">
@@ -86,8 +85,8 @@ export default async function AdminAdminsPage() {
                     <AdminActionButton
                       action={setUserRoleAction.bind(null, admin.id, 'USER')}
                       label="Remove admin access"
-                      title={`Remove admin access for ${getDisplayName(admin)}?`}
-                      description={`${getDisplayName(admin)} will no longer be able to access the admin tools.`}
+                      title={`Remove admin access for ${admin.name}?`}
+                      description={`${admin.name} will no longer be able to access the admin tools.`}
                       variant="destructive"
                       className="h-10 rounded-xl px-4 text-sm font-semibold"
                     />

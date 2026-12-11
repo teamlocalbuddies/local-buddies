@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import { FlowScreen } from '@/components/layout/flow-screen'
 import { ReviewCard } from '@/components/reviews/review-card'
 import { ReviewForm } from '@/components/reviews/review-form'
-import { getDisplayName } from '@/lib/display-name'
 import { getMeetupDetail, meetupPath, type MeetupRole } from '@/lib/meetups'
 import { canWriteReview, getMeetupReviews } from '@/lib/reviews'
 import { createReviewAction } from '@/server/actions/reviews'
@@ -26,7 +25,7 @@ export async function WriteReviewScreen({
   // Not their meetup, or they haven't confirmed they met yet: back to the meetup.
   if (!meetup || !canWriteReview(meetup, viewerRole)) redirect(backHref)
 
-  const otherName = getDisplayName(viewerRole === 'traveler' ? meetup.localGuide : meetup.traveler)
+  const otherName = (viewerRole === 'traveler' ? meetup.localGuide : meetup.traveler).name
   const { given } = await getMeetupReviews(meetup.id, viewerId)
 
   return (

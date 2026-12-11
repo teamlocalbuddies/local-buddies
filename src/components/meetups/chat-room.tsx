@@ -7,7 +7,6 @@ import { ConfirmProposalForm } from '@/components/meetups/confirm-proposal-form'
 import { ChatComposer, DisabledComposer, ScrollToBottom } from '@/components/meetups/chat-composer'
 import { Chip, MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { ProposeTimeButton, ProposeTimeSheet } from '@/components/meetups/propose-time-sheet'
-import { Button } from '@/components/ui/button'
 import { formatChatDay, formatMeetupTime } from '@/lib/format'
 import { getLanguageName } from '@/lib/constants/languages'
 import {

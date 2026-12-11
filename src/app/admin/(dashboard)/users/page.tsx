@@ -24,7 +24,6 @@ import {
   USER_MODE_LABELS,
   USER_STATUS_LABELS
 } from '@/lib/constants/user-statuses'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
@@ -58,12 +57,11 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
       mode === 'local' ? { localGuideStatus: { not: 'NONE' } } : {},
       localGuide ? { localGuideStatus: localGuide } : {}
     ],
-    // Search by account name, email or the profile's display name (case-insensitive).
+    // Search by name or email (case-insensitive).
     OR: q
       ? [
           { name: { contains: q, mode: 'insensitive' } },
-          { email: { contains: q, mode: 'insensitive' } },
-          { profile: { displayName: { contains: q, mode: 'insensitive' } } }
+          { email: { contains: q, mode: 'insensitive' } }
         ]
       : undefined
   }
@@ -80,8 +78,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
         role: true,
         status: true,
         localGuideStatus: true,
-        createdAt: true,
-        profile: { select: { displayName: true } }
+        createdAt: true
       }
     }),
     prisma.user.count({ where })
@@ -196,7 +193,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
                       width={32}
                       height={32}
                     />
-                    {getDisplayName(user)}
+                    {user.name}
                   </Link>
                 </TableCell>
                 <TableCell className="text-sm font-normal text-secondary-text">
@@ -229,7 +226,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<'/admin
                   <Button asChild variant="ghost" size="icon">
                     <Link
                       href={`/admin/users/${user.id}`}
-                      aria-label={`Open ${getDisplayName(user)}'s account`}
+                      aria-label={`Open ${user.name}'s account`}
                     >
                       <ChevronRight aria-hidden className="size-4" />
                     </Link>

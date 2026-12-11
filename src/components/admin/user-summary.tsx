@@ -27,7 +27,6 @@ export function UserProfileDetails({
       {profile ? (
         <dl className="grid gap-4 sm:grid-cols-2">
           {[
-            { label: 'Display name', value: profile.displayName },
             { label: 'Nationality', value: getCountryName(profile.nationalityCode) },
             { label: 'Date of birth', value: formatDate(profile.dateOfBirth) },
             {

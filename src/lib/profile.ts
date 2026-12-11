@@ -31,7 +31,7 @@ export async function saveProfileFromForm({
 }: SaveProfileOptions): Promise<ProfileFormState | null> {
   // Object.fromEntries() keeps only one value per name, so read the checkbox lists with getAll().
   const values = {
-    displayName: String(formData.get('displayName') ?? ''),
+    name: String(formData.get('name') ?? ''),
     nationalityCode: String(formData.get('nationalityCode') ?? ''),
     nativeLanguageCodes: formData.getAll('nativeLanguageCodes').map(String),
     learningLanguageCodes: formData.getAll('learningLanguageCodes').map(String),
@@ -42,13 +42,14 @@ export async function saveProfileFromForm({
   }
   const parsed = profileSchema.safeParse({
     ...values,
+    name: formData.has('name') ? values.name : undefined,
     locationId: values.locationId || undefined,
     dateOfBirth: values.dateOfBirth || undefined
   })
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
   }
-  const { dateOfBirth, locationId, ...fields } = parsed.data
+  const { name, dateOfBirth, locationId, ...fields } = parsed.data
 
   if (dateOfBirth && !isOldEnough(dateOfBirth.toISOString().slice(0, 10))) {
     return { fieldErrors: { dateOfBirth: [`You must be ${MIN_AGE} or older`] }, values }
@@ -83,6 +84,8 @@ export async function saveProfileFromForm({
     }
     await prisma.userProfile.create({ data: { ...profile, dateOfBirth, userId } })
   }
+
+  if (name) await prisma.user.update({ where: { id: userId }, data: { name } })
 
   return null
 }

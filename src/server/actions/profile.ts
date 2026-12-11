@@ -18,7 +18,7 @@ export type ProfileFormState = {
   avatarError?: string
   // What the user typed, so the form keeps it after an error (React resets forms after submit).
   values?: {
-    displayName: string
+    name: string
     nationalityCode: string
     nativeLanguageCodes: string[]
     learningLanguageCodes: string[]

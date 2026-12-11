@@ -23,7 +23,6 @@ export default async function EditProfilePage() {
     prisma.userProfile.findUnique({
       where: { userId: session.user.id },
       select: {
-        displayName: true,
         nationalityCode: true,
         nativeLanguageCodes: true,
         learningLanguageCodes: true,
@@ -48,7 +47,7 @@ export default async function EditProfilePage() {
       locationId={showLocation ? profile.locationId : null}
       local={mode === 'local'}
       initialValues={{
-        displayName: profile.displayName,
+        name: session.user.name,
         nationalityCode: profile.nationalityCode,
         nativeLanguageCodes: toLanguageCodes(profile.nativeLanguageCodes),
         learningLanguageCodes: toLanguageCodes(profile.learningLanguageCodes),

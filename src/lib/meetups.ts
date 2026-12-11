@@ -12,13 +12,11 @@ import { todayIn, toDateString } from '@/lib/time-zones'
 export type MeetupRole = 'traveler' | 'localGuide'
 
 // Public info about the other person. Never select email or other private fields here.
-// Show their name with getDisplayName() from '@/lib/display-name'.
 const personSelect = {
   id: true,
   name: true,
   profile: {
     select: {
-      displayName: true,
       photoUrl: true,
       avatarCode: true,
       nationalityCode: true,
@@ -64,7 +62,7 @@ export async function getMeetupList({
           id: true,
           name: true,
           profile: {
-            select: { displayName: true, photoUrl: true, avatarCode: true, nationalityCode: true }
+            select: { photoUrl: true, avatarCode: true, nationalityCode: true }
           }
         }
       },
@@ -72,7 +70,7 @@ export async function getMeetupList({
         select: {
           id: true,
           name: true,
-          profile: { select: { displayName: true, photoUrl: true, avatarCode: true } }
+          profile: { select: { photoUrl: true, avatarCode: true } }
         }
       },
       // The first message is always the traveler's request message.

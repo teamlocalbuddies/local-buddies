@@ -6,7 +6,6 @@ import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupTabs } from '@/components/meetups/meetup-tabs'
 import { ReviewChips } from '@/components/reviews/review-chips'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupList, type MeetupListItem } from '@/lib/meetups'
 import { getMeetupReviewFlags } from '@/lib/reviews'
@@ -74,7 +73,7 @@ export default async function LocalMeetupsPage({ searchParams }: PageProps<'/loc
       ) : (
         <ul className="grid gap-3">
           {meetups.map((meetup) => {
-            const travelerName = getDisplayName(meetup.traveler)
+            const travelerName = meetup.traveler.name
             return (
               <li key={meetup.id}>
                 <MeetupCard

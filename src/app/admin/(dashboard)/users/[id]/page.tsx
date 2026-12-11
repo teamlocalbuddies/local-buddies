@@ -14,7 +14,6 @@ import { getAvatarCode } from '@/lib/constants/avatars'
 import { getCountryName } from '@/lib/constants/countries'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getUserMode, ROLE_LABELS, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
@@ -34,7 +33,7 @@ export default async function AdminUserPage({ params }: PageProps<'/admin/users/
 
   // Admins can't change their own status or role (so they can't lock themselves out).
   const isMe = user.id === session.user.id
-  const name = getDisplayName(user)
+  const name = user.name
   const completedMeetups = await prisma.meetup.count({
     where: { status: 'COMPLETED', OR: [{ travelerId: id }, { localGuideId: id }] }
   })

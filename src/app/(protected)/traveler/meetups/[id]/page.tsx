@@ -15,7 +15,6 @@ import { MeetupReviews } from '@/components/reviews/meetup-reviews'
 import { WeMetDialog } from '@/components/meetups/we-met-dialog'
 import { Button } from '@/components/ui/button'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import {
   canCancel,
@@ -46,7 +45,7 @@ export default async function TravelerMeetupDetailPage({
   })
   if (!meetup) notFound()
 
-  const guideName = getDisplayName(meetup.localGuide)
+  const guideName = meetup.localGuide.name
   const reviews = await getMeetupReviews(meetup.id, session.user.id)
   // "Write a review" shows once the traveler pressed "We met!" and hasn't reviewed yet.
   const canReview = canWriteReview(meetup, 'traveler') && !reviews.given

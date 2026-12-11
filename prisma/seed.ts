@@ -141,7 +141,6 @@ async function seedDemoData() {
     const { locationName, dateOfBirth, ...profile } = demoUser.profile
     const profileData = {
       ...profile,
-      displayName: demoUser.name.split(' ')[0],
       dateOfBirth: new Date(dateOfBirth),
       locationId: locationName ? await findLocationId(locationName) : null,
       photoUrl: null

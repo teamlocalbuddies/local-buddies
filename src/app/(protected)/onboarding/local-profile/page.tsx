@@ -31,7 +31,7 @@ export default async function LocalProfileSetupPage() {
   return (
     <ProfileSetupForm
       mode="local"
-      displayName={session.user.name}
+      name={session.user.name}
       defaultAvatarCode={getAvatarCode(session.user.id)}
       action={completeProfileSetupAction}
       locations={options}

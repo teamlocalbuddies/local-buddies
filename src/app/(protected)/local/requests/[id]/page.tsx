@@ -14,7 +14,6 @@ import { getBadgeProgress } from '@/lib/badges'
 import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatRating, formatTravelerOrigin } from '@/lib/format'
 import { getMeetupDetail, isExpiredRequest } from '@/lib/meetups'
 import { getReviewStats } from '@/lib/reviews'
@@ -42,7 +41,7 @@ export default async function RequestDetailPage({
   if (meetup.status !== 'PENDING') redirect(`/local/meetups/${meetup.id}`)
 
   const traveler = meetup.traveler
-  const travelerName = getDisplayName(traveler)
+  const travelerName = traveler.name
   const firstMessage = meetup.messages[0]?.body
   const expired = isExpiredRequest(meetup)
   // Every review the traveler received (as a traveler or as a guide).

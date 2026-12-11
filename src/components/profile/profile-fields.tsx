@@ -9,7 +9,7 @@ import { LanguagePicker } from '@/components/onboarding/language-picker'
 import { Label } from '@/components/ui/label'
 import { getLatestBirthDate } from '@/lib/age'
 import type { ProfileFieldValues, ProfileOptions } from '@/lib/types/onboarding'
-import { BIO_MAX_LENGTH, DISPLAY_NAME_MAX_LENGTH } from '@/lib/validations/profile'
+import { BIO_MAX_LENGTH, NAME_MAX_LENGTH } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
 
 type ProfileFieldsProps = {
@@ -18,6 +18,7 @@ type ProfileFieldsProps = {
   onChange: <K extends keyof ProfileFieldValues>(key: K, value: ProfileFieldValues[K]) => void
   errors?: ProfileFormState['fieldErrors']
   local?: boolean
+  showName?: boolean
   showDateOfBirth?: boolean
   children?: React.ReactNode
 }
@@ -29,20 +30,23 @@ export function ProfileFields({
   onChange,
   errors,
   local = false,
+  showName = false,
   showDateOfBirth = false,
   children
 }: ProfileFieldsProps) {
   return (
     <>
-      <FormField
-        label="Name"
-        name="displayName"
-        icon={UserRound}
-        maxLength={DISPLAY_NAME_MAX_LENGTH}
-        value={values.displayName}
-        onChange={(event) => onChange('displayName', event.target.value)}
-        errors={errors?.displayName}
-      />
+      {showName ? (
+        <FormField
+          label="Name"
+          name="name"
+          icon={UserRound}
+          maxLength={NAME_MAX_LENGTH}
+          value={values.name}
+          onChange={(event) => onChange('name', event.target.value)}
+          errors={errors?.name}
+        />
+      ) : null}
       {showDateOfBirth ? (
         <div className="grid gap-1.5">
           <Label htmlFor="dateOfBirth" className="text-sm font-semibold">

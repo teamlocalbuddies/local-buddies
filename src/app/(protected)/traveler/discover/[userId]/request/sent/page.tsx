@@ -7,7 +7,6 @@ import { DesignImage } from '@/components/onboarding/design-image'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
 import { Button } from '@/components/ui/button'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
@@ -38,14 +37,14 @@ export default async function RequestSentPage({
           id: true,
           name: true,
           localGuideStatus: true,
-          profile: { select: { displayName: true, photoUrl: true, avatarCode: true } }
+          profile: { select: { photoUrl: true, avatarCode: true } }
         }
       }
     }
   })
   if (!meetup) redirect(`/traveler/discover/${userId}`)
 
-  const name = getDisplayName(meetup.localGuide)
+  const name = meetup.localGuide.name
 
   return (
     <div className="flex flex-1 flex-col">

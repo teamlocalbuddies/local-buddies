@@ -8,7 +8,6 @@ import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { PersonSummary } from '@/components/meetups/person-summary'
 import { Button } from '@/components/ui/button'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange } from '@/lib/format'
 import { getMeetupDetail } from '@/lib/meetups'
 import { requireLocalGuide } from '@/lib/session'
@@ -29,7 +28,7 @@ export default async function RequestAcceptedPage({
   })
   if (!meetup || meetup.status === 'PENDING') notFound()
 
-  const travelerName = getDisplayName(meetup.traveler)
+  const travelerName = meetup.traveler.name
 
   return (
     <div className="flex flex-1 flex-col">

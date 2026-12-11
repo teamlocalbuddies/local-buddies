@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 
 import { FlowScreen } from '@/components/layout/flow-screen'
 import { ReviewsList } from '@/components/reviews/reviews-list'
-import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { getReviewsReceived, getReviewStats } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
@@ -20,11 +19,11 @@ export default async function LocalGuideReviewsPage({
   // Same rule as the profile page: only approved, active local guides.
   const localGuide = await prisma.user.findFirst({
     where: { id: userId, localGuideStatus: 'APPROVED', status: 'ACTIVE' },
-    select: { name: true, profile: { select: { displayName: true } } }
+    select: { name: true }
   })
   if (!localGuide) notFound()
 
-  const name = getDisplayName(localGuide)
+  const name = localGuide.name
   const [stats, reviews] = await Promise.all([getReviewStats(userId), getReviewsReceived(userId)])
 
   return (

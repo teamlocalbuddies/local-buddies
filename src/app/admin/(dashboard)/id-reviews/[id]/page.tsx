@@ -13,7 +13,6 @@ import { Card } from '@/components/ui/card'
 import { getUserForAdmin } from '@/lib/admin-users'
 import { getCountryName } from '@/lib/constants/countries'
 import { getUserMode, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { requireAdmin } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -44,7 +43,7 @@ export default async function IdReviewDetailPage({ params }: PageProps<'/admin/i
   const user = await getUserForAdmin(id)
   if (!user) notFound()
 
-  const name = getDisplayName(user)
+  const name = user.name
   const verification = user.idVerification
   const age = verification ? getAge(verification.dateOfBirth) : null
   const status = user.localGuideStatus

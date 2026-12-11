@@ -9,7 +9,6 @@ import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDiscoverLocation } from '@/lib/discover'
-import { getDisplayName } from '@/lib/display-name'
 import { prisma } from '@/lib/prisma'
 import { getReviewStatsForUsers } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
@@ -57,7 +56,6 @@ export default async function DiscoverPage() {
       name: true,
       profile: {
         select: {
-          displayName: true,
           photoUrl: true,
           avatarCode: true,
           nativeLanguageCodes: true,
@@ -139,7 +137,7 @@ export default async function DiscoverPage() {
                 <li key={guide.id}>
                   <LocalGuideCard
                     href={`/traveler/discover/${guide.id}`}
-                    name={getDisplayName(guide)}
+                    name={guide.name}
                     photoUrl={guide.profile?.photoUrl ?? null}
                     character={getAvatarCode(guide.id, guide.profile?.avatarCode)}
                     isVerified

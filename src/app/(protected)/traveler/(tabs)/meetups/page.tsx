@@ -6,7 +6,6 @@ import { MeetupStatusChip } from '@/components/meetups/meetup-status-chip'
 import { MeetupTabs } from '@/components/meetups/meetup-tabs'
 import { ReviewChips } from '@/components/reviews/review-chips'
 import { getAvatarCode } from '@/lib/constants/avatars'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateRange, formatMeetupTime } from '@/lib/format'
 import { getMeetupList, isExpiredRequest, type MeetupListItem } from '@/lib/meetups'
 import { getMeetupReviewFlags } from '@/lib/reviews'
@@ -77,7 +76,7 @@ export default async function TravelerMeetupsPage({
             <li key={meetup.id}>
               <MeetupCard
                 href={`/traveler/meetups/${meetup.id}`}
-                name={getDisplayName(meetup.localGuide)}
+                name={meetup.localGuide.name}
                 photoUrl={meetup.localGuide.profile?.photoUrl ?? null}
                 character={getAvatarCode(
                   meetup.localGuide.id,
@@ -94,7 +93,7 @@ export default async function TravelerMeetupsPage({
                   tab === 'past' ? (
                     <>
                       <p className="flex-1 text-xs font-medium text-muted-foreground">
-                        {pastNote(meetup, getDisplayName(meetup.localGuide))}
+                        {pastNote(meetup, meetup.localGuide.name)}
                       </p>
                       <ReviewChips
                         given={reviewFlags.given.has(meetup.id)}

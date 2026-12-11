@@ -4,7 +4,7 @@ import { COUNTRY_CODES } from '@/lib/constants/countries'
 import { LANGUAGE_CODES } from '@/lib/constants/languages'
 import { INTEREST_CODES, MIN_INTERESTS } from '@/lib/constants/profile-options'
 
-export const DISPLAY_NAME_MAX_LENGTH = 50
+export const NAME_MAX_LENGTH = 50
 export const BIO_MAX_LENGTH = 400
 
 // Codes from INTERESTS, at least MIN_INTERESTS; duplicates are dropped. Also used on its own by
@@ -17,11 +17,13 @@ export const interestCodesSchema = z
 // "My profile" form (/traveler/profile and /local/profile).
 export const profileSchema = z
   .object({
-    displayName: z
+    // User.name. Only Edit profile sends it; onboarding keeps the name from sign up.
+    name: z
       .string()
       .trim()
-      .min(1, 'Enter a display name')
-      .max(DISPLAY_NAME_MAX_LENGTH, `Use up to ${DISPLAY_NAME_MAX_LENGTH} characters`),
+      .min(2, 'Name must be at least 2 characters')
+      .max(NAME_MAX_LENGTH, `Use up to ${NAME_MAX_LENGTH} characters`)
+      .optional(),
     nationalityCode: z.enum(COUNTRY_CODES, 'Choose your nationality'),
     nativeLanguageCodes: z
       .array(z.enum(LANGUAGE_CODES))

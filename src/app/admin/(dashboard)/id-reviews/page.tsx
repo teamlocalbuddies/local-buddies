@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/table'
 import { getCountryName } from '@/lib/constants/countries'
 import { getUserMode, USER_MODE_LABELS } from '@/lib/constants/user-statuses'
-import { getDisplayName } from '@/lib/display-name'
 import { formatDateTime } from '@/lib/format'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/session'
@@ -42,7 +41,6 @@ export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/
         id: true,
         name: true,
         localGuideStatus: true,
-        profile: { select: { displayName: true } },
         idVerification: {
           select: { nationalityCode: true, idType: true, submittedAt: true }
         }
@@ -114,7 +112,7 @@ export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/
                         width={32}
                         height={32}
                       />
-                      {getDisplayName(user)}
+                      {user.name}
                     </Link>
                   </TableCell>
                   <TableCell className="px-5 py-3.5">
@@ -150,7 +148,7 @@ export default async function IdReviewsPage({ searchParams }: PageProps<'/admin/
                     >
                       <Link
                         href={`/admin/id-reviews/${user.id}`}
-                        aria-label={`Review ${getDisplayName(user)}'s application`}
+                        aria-label={`Review ${user.name}'s application`}
                       >
                         Review
                       </Link>

@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 
 import { FlowScreen } from '@/components/layout/flow-screen'
 import { ReviewsList } from '@/components/reviews/reviews-list'
-import { getDisplayName } from '@/lib/display-name'
 import { getMeetupDetail } from '@/lib/meetups'
 import { getReviewsReceived, getReviewStats } from '@/lib/reviews'
 import { requireLocalGuide } from '@/lib/session'
@@ -26,7 +25,7 @@ export default async function TravelerReviewsPage({
   if (!meetup) notFound()
 
   const traveler = meetup.traveler
-  const name = getDisplayName(traveler)
+  const name = traveler.name
   const [stats, reviews] = await Promise.all([
     getReviewStats(traveler.id),
     getReviewsReceived(traveler.id)
