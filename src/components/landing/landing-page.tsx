@@ -39,7 +39,7 @@ export function LandingPage() {
           className="border border-primary bg-white/40 px-10 text-primary shadow-lg backdrop-blur-md hover:bg-white/60 hover:text-primary"
         >
           <Link href="/login">
-            Let&apos;s start
+            Get started
             <ArrowRight data-icon="inline-end" />
           </Link>
         </Button>

@@ -134,7 +134,7 @@ export default function AboutPage() {
       </Section>
 
       <section className="relative flex min-h-dvh snap-start flex-col items-center justify-center gap-6 px-4 py-16 text-center">
-        <h2 className="text-4xl font-extrabold">Let&apos;s dive into Local Buddies</h2>
+        <h2 className="text-4xl font-extrabold">Ready to meet your first local buddy?</h2>
         <Button
           asChild
           variant="outline"
@@ -142,7 +142,7 @@ export default function AboutPage() {
           className="border border-white bg-white/40 px-10 text-white shadow-lg backdrop-blur-md hover:bg-white/60 hover:text-white"
         >
           <Link href="/login">
-            Let&apos;s start
+            Get started
             <ArrowRight data-icon="inline-end" />
           </Link>
         </Button>
