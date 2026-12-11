@@ -137,7 +137,10 @@ model UserProfile {
   // ISO country code from COUNTRY_CODES in src/lib/constants/countries.ts, e.g. "BR".
   nationalityCode       String
   bio                   String?
-  dateOfBirth           DateTime  @db.Date
+  // What the local guide can show travelers (max 400 chars). Required for local guides (checked in
+  // Server Actions), null for travelers. Used by the AI guide search.
+  specialty             String?   @db.VarChar(400)
+  dateOfBirth          DateTime  @db.Date
   // ISO language codes from LANGUAGE_CODES in src/lib/constants/languages.ts.
   // Languages the user speaks natively, e.g. ["pt"], and languages they are learning, e.g. ["en"].
   // A language can't be in both lists (checked with Zod in Server Actions).
@@ -157,12 +160,30 @@ model UserProfile {
   // optional for travelers, whose home may not be a supported location. Checked in Server Actions.
   locationId            String?
   location              Location? @relation(fields: [locationId], references: [id])
+  specialtyEmbeddings   SpecialtyEmbedding[]
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
   @@index([nationalityCode])
   @@index([locationId])
   @@map("user_profile")
+}
+
+// The vector of a profile's specialty, used by the AI guide search (one row per embedding model).
+// Searches embed the traveler's text with the same model. Saving a new specialty deletes the old
+// rows first, so a row is always up to date (no row = not found by the AI search yet).
+model SpecialtyEmbedding {
+  id        String      @id @default(cuid())
+  profileId String
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  // The embedding model used, e.g. "qwen3-embedding:0.6b".
+  model     String
+  embedding Float[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([profileId, model])
+  @@map("specialty_embedding")
 }
 
 // The ID details a user sends on /onboarding/verify-id to become a local guide (1:1 with User).

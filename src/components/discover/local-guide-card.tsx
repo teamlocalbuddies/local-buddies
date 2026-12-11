@@ -22,6 +22,7 @@ export type LocalGuideCardProps = {
   nativeLanguages: string[]
   learningLanguages: string[]
   interests: string[]
+  specialty?: string | null
 }
 
 export function LocalGuideCard({
@@ -35,7 +36,8 @@ export function LocalGuideCard({
   badges,
   nativeLanguages,
   learningLanguages,
-  interests
+  interests,
+  specialty
 }: LocalGuideCardProps) {
   return (
     <Link
@@ -68,6 +70,7 @@ export function LocalGuideCard({
         ) : null}
       </div>
 
+      {specialty ? <p className="truncate text-sm text-muted-foreground">{specialty}</p> : null}
       <LanguageChips nativeLanguages={nativeLanguages} learningLanguages={learningLanguages} />
       <InterestChips interests={interests} />
     </Link>

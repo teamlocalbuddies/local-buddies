@@ -116,20 +116,90 @@ templates are React components in `src/emails/`.
   project owner for the Resend API key and never commit it. Want to test real delivery from your
   machine? Put the Resend values in your own `.env` and use your real email address.
 
+## AI guide search
+
+**Ask Local Buddy** (`/traveler/discover/ask`, the button on Discover) is a chat that finds local
+guides by what the traveler wants to do. It uses our **LLM gateway** for two things:
+
+- **Embeddings**: each guide's specialty is turned into a vector (a list of numbers) once, and the
+  traveler's request is compared with it to find similar guides.
+- **Chat**: reads the search conditions out of the messages and picks the guides that really match.
+
+The rest of the app works without the gateway. Only the chat shows "Sorry, Local Buddy isn't
+available right now".
+
+> [!NOTE]
+> The gateway needs an API key. **Ask Tatsuya to share `LLM_GATEWAY_API_KEY` with you.** Never
+> commit it.
+
+**Setup**
+
+1. Add the gateway settings to `.env` (the URL is already in `.env.example`):
+   ```bash
+   LLM_GATEWAY_URL="https://api-llm-gateway-stg.yk-graph.com/v1"
+   LLM_GATEWAY_API_KEY="<the key from Tatsuya>"
+   ```
+2. Check the connection. It should print an embedding and a chat answer:
+   ```bash
+   npm run llm:check
+   ```
+3. Make sure your database has the latest tables and the demo guides (5 in every location,
+   `guide-<location>-<1-5>@example.com`, password **123**):
+   ```bash
+   npx prisma migrate dev
+   npm run db:seed
+   ```
+   To start from an empty **local** database instead (this deletes everything in `DATABASE_URL`,
+   so check that it points to `localhost`, not Neon):
+   ```bash
+   npm run db:reset   # drop everything and apply every migration again
+   npm run db:seed    # Prisma 7 doesn't run the seed after a reset
+   ```
+4. Embed every specialty that has no embedding yet (takes a few minutes, safe to re-run). The seed
+   doesn't call the gateway, so run this after every seed:
+   ```bash
+   npm run embeddings:sync
+   ```
+5. Start the app with `npm run dev`.
+
+**Try it**
+
+1. Log in as `yuki@example.com` (password **123**).
+2. On **Discover**, pick a country (e.g. **South Korea**) and tap **Ask Local Buddy**.
+3. Write what you want, e.g. "I want to visit Seoul, I love skincare and K-beauty". An answer takes
+   about 7–12 s; the first one after a while can be slower (the model is loading).
+
+You can also try it in the terminal, without the UI:
+
+```bash
+npm run search:try -- "ramen" --city Tokyo                            # the search
+npm run slots:try -- --country KR "Seoul, K-beauty" "20s please"      # reading conditions from messages
+```
+
+**Good to know**
+
+- When a guide saves a new specialty, it's embedded automatically after the save. If the gateway
+  was down, run `npm run embeddings:sync` again later.
+- Tuning values and prompts are in `src/lib/constants/guide-search.ts`.
+
 ## Scripts
 
-| Command                                 | What it does                                                    |
-| --------------------------------------- | --------------------------------------------------------------- |
-| `npm run dev`                           | Start the dev server                                            |
-| `npm run build` / `npm start`           | Production build / run it                                       |
-| `npm run format`                        | Format all files with Prettier                                  |
-| `npm run check`                         | Prettier check + ESLint + TypeScript (run before a PR!)         |
-| `npm run db:up` / `npm run db:down`     | Start / stop Docker Postgres + Mailpit (optional)               |
-| `npm run email:dev`                     | Preview email templates at http://localhost:3001                |
-| `npm run db:migrate -- --name <change>` | Create and apply a migration after editing the schema           |
-| `npm run db:studio`                     | Open Prisma Studio to browse the data                           |
-| `npm run db:seed`                       | Fill locations, admin user and local demo data (safe to re-run) |
-| `npm run db:reset`                      | Wipe the local database and re-run all migrations               |
+| Command                                              | What it does                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`                                        | Start the dev server                                                    |
+| `npm run build` / `npm start`                        | Production build / run it                                               |
+| `npm run format`                                     | Format all files with Prettier                                          |
+| `npm run check`                                      | Prettier check + ESLint + TypeScript (run before a PR!)                 |
+| `npm run db:up` / `npm run db:down`                  | Start / stop Docker Postgres + Mailpit (optional)                       |
+| `npm run email:dev`                                  | Preview email templates at http://localhost:3001                        |
+| `npm run db:migrate -- --name <change>`              | Create and apply a migration after editing the schema                   |
+| `npm run db:studio`                                  | Open Prisma Studio to browse the data                                   |
+| `npm run db:seed`                                    | Fill locations, admin user and local demo data (safe to re-run)         |
+| `npm run db:reset`                                   | Wipe the local database and re-run all migrations                       |
+| `npm run llm:check`                                  | Call the LLM gateway once to check the connection                       |
+| `npm run embeddings:sync`                            | Embed every guide specialty that has no embedding yet (after `db:seed`) |
+| `npm run search:try -- "ramen" --city Tokyo`         | Try the AI guide search in the terminal                                 |
+| `npm run slots:try -- --country JP "Tokyo, temples"` | Try reading search conditions from chat messages                        |
 
 ## Formatting
 

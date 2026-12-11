@@ -27,4 +27,5 @@ export type ProfileFieldValues = {
 export type ProfileDraft = ProfileFieldValues & {
   locationId: string
   interestCodes: InterestCode[]
+  specialty: string
 }

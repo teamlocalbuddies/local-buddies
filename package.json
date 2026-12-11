@@ -21,6 +21,10 @@
     "db:generate": "prisma generate",
     "db:reset": "prisma migrate reset",
     "db:seed": "prisma db seed",
+    "llm:check": "tsx --conditions=react-server scripts/check-llm-gateway.ts",
+    "embeddings:sync": "tsx --conditions=react-server scripts/sync-specialty-embeddings.ts",
+    "search:try": "tsx --conditions=react-server scripts/try-guide-search.ts",
+    "slots:try": "tsx --conditions=react-server scripts/try-guide-search-slots.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

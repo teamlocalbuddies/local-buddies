@@ -6,6 +6,15 @@ import { INTEREST_CODES, MIN_INTERESTS } from '@/lib/constants/profile-options'
 
 export const NAME_MAX_LENGTH = 50
 export const BIO_MAX_LENGTH = 400
+export const SPECIALTY_MIN_LENGTH = 20
+export const SPECIALTY_MAX_LENGTH = 400
+
+export const specialtySchema = z
+  .string()
+  .trim()
+  .min(1, 'Tell travelers what you can show them')
+  .min(SPECIALTY_MIN_LENGTH, `Write at least ${SPECIALTY_MIN_LENGTH} characters`)
+  .max(SPECIALTY_MAX_LENGTH, `Use up to ${SPECIALTY_MAX_LENGTH} characters`)
 
 // Codes from INTERESTS, at least MIN_INTERESTS; duplicates are dropped. Also used on its own by
 // the onboarding form's interests step.
@@ -58,3 +67,7 @@ export const homeAreaSchema = z.object({
 })
 
 export type HomeAreaInput = z.infer<typeof homeAreaSchema>
+
+export const specialtyFormSchema = z.object({ specialty: specialtySchema })
+
+export type SpecialtyInput = z.infer<typeof specialtyFormSchema>

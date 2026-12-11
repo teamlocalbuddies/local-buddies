@@ -8,6 +8,7 @@ import { FlowActions, FlowScreen } from '@/components/layout/flow-screen'
 import { ChoiceChips } from '@/components/onboarding/choice-chips'
 import { ProfileFields } from '@/components/profile/profile-fields'
 import { ProfilePhoto } from '@/components/profile/profile-photo'
+import { SpecialtyField } from '@/components/profile/specialty-field'
 import { Button } from '@/components/ui/button'
 import type { AvatarCode } from '@/lib/constants/avatars'
 import type { LanguageCode } from '@/lib/constants/languages'
@@ -23,6 +24,7 @@ type EditProfileFormProps = {
   photoUrl: string | null
   // Local guides must keep a city: it's sent unchanged (edited on L-17c).
   locationId: string | null
+  specialty: string | null
   local: boolean
   initialValues: {
     name: string
@@ -41,12 +43,14 @@ export function EditProfileForm({
   character,
   photoUrl,
   locationId,
+  specialty: initialSpecialty,
   local,
   initialValues,
   initialInterests
 }: EditProfileFormProps) {
   const [draft, setDraft] = useState<ProfileFieldValues>({ ...initialValues, dateOfBirth: '' })
   const [interests, setInterests] = useState(initialInterests)
+  const [specialty, setSpecialty] = useState(initialSpecialty)
   const [editingInterests, setEditingInterests] = useState(false)
 
   const [state, formAction, pending] = useActionState<ProfileFormState, FormData>(
@@ -59,6 +63,7 @@ export function EditProfileForm({
       draft.learningLanguageCodes.forEach((code) => data.append('learningLanguageCodes', code))
       interests.forEach((code) => data.append('interestCodes', code))
       if (locationId) data.set('locationId', locationId)
+      if (specialty !== null) data.set('specialty', specialty)
       return saveProfileAction(previous, data)
     },
     {}
@@ -132,6 +137,13 @@ export function EditProfileForm({
                 <p className="text-sm text-destructive">{errors.interestCodes[0]}</p>
               ) : null}
             </div>
+            {specialty !== null ? (
+              <SpecialtyField
+                value={specialty}
+                onChange={setSpecialty}
+                error={errors?.specialty?.[0]}
+              />
+            ) : null}
           </ProfileFields>
 
           {errors?.locationId ? (

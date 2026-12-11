@@ -29,13 +29,13 @@ export async function submitIdVerificationAction(
   // Same rule as canSendIdForm() in src/lib/id-verification.ts.
   if (!canSendIdForm(session.user.localGuideStatus)) redirect('/verify-id')
 
-  // Local guides need a city (travelers find them by location). /verify-id asks for it
-  // before showing the form, so this only stops forms sent some other way.
+  // Local guides need a city and a specialty (travelers find them by both). /verify-id asks for
+  // them before showing the form, so this only stops forms sent some other way.
   const profile = await prisma.userProfile.findUnique({
     where: { userId: session.user.id },
-    select: { locationId: true }
+    select: { locationId: true, specialty: true }
   })
-  if (!profile?.locationId) redirect('/verify-id')
+  if (!profile?.locationId || !profile.specialty) redirect('/verify-id')
 
   const values = {
     legalName: String(formData.get('legalName') ?? ''),

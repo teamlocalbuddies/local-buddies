@@ -30,7 +30,8 @@ export default async function EditProfilePage() {
         interestCodes: true,
         photoUrl: true,
         avatarCode: true,
-        locationId: true
+        locationId: true,
+        specialty: true
       }
     }),
     getMode(),
@@ -45,6 +46,7 @@ export default async function EditProfilePage() {
       character={getAvatarCode(session.user.id, profile.avatarCode)}
       photoUrl={profile.photoUrl}
       locationId={showLocation ? profile.locationId : null}
+      specialty={showLocation ? (profile.specialty ?? '') : null}
       local={mode === 'local'}
       initialValues={{
         name: session.user.name,

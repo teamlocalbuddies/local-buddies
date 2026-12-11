@@ -49,6 +49,7 @@ export default async function LocalProfilePage({
             photoUrl: true,
             avatarCode: true,
             bio: true,
+            specialty: true,
             nativeLanguageCodes: true,
             interestCodes: true,
             learningLanguageCodes: true,
@@ -91,6 +92,7 @@ export default async function LocalProfilePage({
           {profile?.location ? (
             <p className="text-sm text-secondary-text">{profile.location.name}</p>
           ) : null}
+          {profile?.specialty ? <p className="text-sm">{profile.specialty}</p> : null}
           <dl className="flex w-full pt-2">
             <div className="flex flex-1 flex-col-reverse items-center">
               <dt className="text-xs font-medium text-muted-foreground">

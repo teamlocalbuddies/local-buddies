@@ -17,17 +17,18 @@ import {
   type AvatarChoice
 } from '@/components/profile/avatar-picker'
 import { ProfileFields } from '@/components/profile/profile-fields'
+import { SpecialtyField } from '@/components/profile/specialty-field'
 import { Button } from '@/components/ui/button'
 import type { AvatarCode } from '@/lib/constants/avatars'
 import type { Mode } from '@/lib/constants/modes'
 import { getInterestLabels, INTERESTS, MIN_INTERESTS } from '@/lib/constants/profile-options'
 import type { LocationOption, ProfileDraft, ProfileOptions } from '@/lib/types/onboarding'
 import { birthDateSchema } from '@/lib/validations/onboarding'
-import { interestCodesSchema, profileSchema } from '@/lib/validations/profile'
+import { interestCodesSchema, profileSchema, specialtySchema } from '@/lib/validations/profile'
 import type { ProfileFormState } from '@/server/actions/profile'
 
 type Step = 'details' | 'area' | 'interests' | 'avatar' | 'preview'
-type SetupState = ProfileFormState & { interestError?: string }
+type SetupState = ProfileFormState & { interestError?: string; specialtyError?: string }
 
 const STEPS: Record<Mode, Step[]> = {
   traveler: ['details', 'interests', 'avatar', 'preview'],
@@ -70,7 +71,8 @@ export function ProfileSetupForm({
     bio: '',
     dateOfBirth: '',
     locationId: '',
-    interestCodes: []
+    interestCodes: [],
+    specialty: ''
   })
   const [avatar, setAvatar] = useState<AvatarChoice>({
     kind: 'character',
@@ -103,6 +105,7 @@ export function ProfileSetupForm({
     delete errors.interestCodes
     delete errors.locationId
     delete errors.name
+    delete errors.specialty
     if (!birthDateSchema.safeParse(draft.dateOfBirth).success)
       errors.dateOfBirth = ['Enter your date of birth in the past.']
     return Object.keys(errors).length ? errors : undefined
@@ -117,8 +120,14 @@ export function ProfileSetupForm({
       return { fieldErrors: { locationId: ['Choose your city.'] } }
     }
     if (step === 'interests') {
-      const parsed = interestCodesSchema.safeParse(draft.interestCodes)
-      if (!parsed.success) return { interestError: parsed.error.issues[0].message }
+      const interests = interestCodesSchema.safeParse(draft.interestCodes)
+      const specialty = local ? specialtySchema.safeParse(draft.specialty) : null
+      if (!interests.success || (specialty && !specialty.success)) {
+        return {
+          interestError: interests.error?.issues[0].message,
+          specialtyError: specialty?.error?.issues[0].message
+        }
+      }
     }
     if (step !== 'preview') {
       setStep(steps[stepIndex + 1])
@@ -130,13 +139,20 @@ export function ProfileSetupForm({
     draft.nativeLanguageCodes.forEach((code) => data.append('nativeLanguageCodes', code))
     draft.learningLanguageCodes.forEach((code) => data.append('learningLanguageCodes', code))
     draft.interestCodes.forEach((code) => data.append('interestCodes', code))
-    if (local) data.set('locationId', draft.locationId)
+    if (local) {
+      data.set('locationId', draft.locationId)
+      data.set('specialty', draft.specialty)
+    }
     appendAvatar(data, avatar)
     const next = await action(previous, data)
     if (next.avatarError) setStep('avatar')
-    else if (next.fieldErrors?.interestCodes) {
+    else if (next.fieldErrors?.interestCodes || next.fieldErrors?.specialty) {
       setStep('interests')
-      return { ...next, interestError: next.fieldErrors.interestCodes[0] }
+      return {
+        ...next,
+        interestError: next.fieldErrors.interestCodes?.[0],
+        specialtyError: next.fieldErrors.specialty?.[0]
+      }
     } else if (next.fieldErrors) setStep(next.fieldErrors.locationId && local ? 'area' : 'details')
     return next
   }, {})
@@ -253,6 +269,14 @@ export function ProfileSetupForm({
                   <p role="alert" className="text-sm text-destructive">
                     {state.interestError}
                   </p>
+                ) : null}
+                {local ? (
+                  <SpecialtyField
+                    value={draft.specialty}
+                    onChange={(value) => update('specialty', value)}
+                    error={state.specialtyError}
+                    className="mt-2"
+                  />
                 ) : null}
               </>
             ) : step === 'avatar' ? (

@@ -54,6 +54,11 @@ npm run db:up         # start Postgres (port 5439) + Mailpit (inbox at http://lo
 npm run email:dev     # preview email templates at http://localhost:3001
 npm run db:migrate -- --name <change>  # create + apply a migration, then regenerate client
 npm run db:seed       # locations + admin user (+ demo users/meetups on a local DB; safe to re-run)
+npm run llm:check     # call the LLM gateway once (embedding + chat) to check the connection
+npm run embeddings:sync  # embed every specialty that has no embedding yet (run after db:seed)
+npm run search:try -- "ramen" --city Tokyo  # try the AI guide search in the terminal (or --country JP;
+                      # filters: --age 20-29 --interests food --learning es --rating 4)
+npm run slots:try -- --country JP "Tokyo, temples" "20s please"  # try reading search conditions from chat messages
 npm run db:studio     # browse the database
 npm run format        # format everything with Prettier
 npm run check         # format check + lint + typecheck — run before finishing any task
@@ -67,6 +72,8 @@ prisma/schema.prisma        # database models (auth models + app models)
 prisma/migrations/          # generated SQL migrations — commit them, never edit applied ones
 prisma/seed.ts              # fills locations + creates the admin user
 prisma/seed-data/           # the lists the seed uses: locations, admin, demo users + meetups
+scripts/                    # scripts run with tsx: check-llm-gateway.ts, sync-specialty-embeddings.ts,
+                            # try-guide-search.ts, try-guide-search-slots.ts
 src/app/                    # routes (App Router). (folders) in parentheses are route groups:
                             # they organize files and share a layout but are NOT part of the URL
   (public)/                     # pages anyone can see, no header: / (landing), /about, /terms, /privacy
@@ -79,6 +86,7 @@ src/app/                    # routes (App Router). (folders) in parentheses are 
     traveler/  local/             # the two modes, each with its own layout (bottom tab bar)
     profile/edit, profile/area    # screens shared by both modes (area = the user's city; open
                                   # to anyone, so travelers can add a city before applying)
+    profile/specialty             # what a local guide can show travelers (asked before applying)
     profile/edit-avatar           # upload a photo or pick a character (linked from Edit profile)
     verify-id                     # local guide application: send ID, review status (no tab bar)
     badges                       # the user's badge tiers and progress, in both modes
@@ -107,6 +115,11 @@ src/lib/mode.ts             # traveler/local mode cookie + getHomePath() (where 
 src/lib/constants/cookies.ts # every cookie name + shared options (logout deletes them all)
 src/lib/prisma.ts           # the shared Prisma client
 src/lib/email.ts            # sendEmail() — the only way the app sends emails
+src/lib/llm-gateway.ts      # the only way the app calls the LLM gateway (embeddings + chat)
+src/lib/guide-search.ts     # AI guide search: filters and ranks local guides by specialty (tuning
+                            # values like MIN_SIMILARITY are in src/lib/constants/guide-search.ts)
+src/lib/guide-search-slots.ts # AI guide search: reads search conditions out of chat messages
+src/lib/guide-search-chat.ts  # AI guide search: decides what the chat asks next, then searches
 src/emails/                 # React Email templates, one file per email
 src/lib/validations/        # Zod schemas, one file per feature
 src/lib/constants/          # option lists and status values from Figma → Constants,
@@ -249,7 +262,7 @@ Full definitions with comments are in `prisma/schema.prisma`.
 | Model                       | What it is                                                                    |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `User`                      | Better Auth account + our fields: `role`, `status`, `localGuideStatus` (+ rejection reason) |
-| `UserProfile`               | 1:1 with `User`: nationality, bio, birth date, native + learning language codes, interest codes, location, photo URL or character code |
+| `UserProfile`               | 1:1 with `User`: nationality, bio, birth date, native + learning language codes, interest codes, location, specialty (local guides), photo URL or character code |
 | `Meetup`                    | Request from a traveler to a local guide in a `Location` (city): trip dates, open proposal, then the agreed time, meeting point and practice language |
 | `MeetupMessage`             | Chat message inside a meetup (sender, text, `createdAt`)                      |
 | `Review`                    | One person's review of the other after a meetup: 1–5 `rating`, optional `comment`, `recipientRole` (TRAVELER / LOCAL_GUIDE) |
@@ -268,8 +281,8 @@ them themselves — change them only in trusted server code, e.g. an admin actio
 
 - **Local guide application:** on `/verify-id`, a `NONE` user sends their ID details
   (legal name, date of birth, nationality, ID type, ID number) with `submitIdVerificationAction`.
-  They need a city on their profile first (the page asks for it: local guides are found by
-  location). A `REJECTED` user sees the reason and the form again, prefilled, to apply again
+  They need a city and a specialty on their profile first (the page asks for them: local guides
+  are found by both). A `REJECTED` user sees the reason and the form again, prefilled, to apply again
   (`canSendIdForm()` in `src/lib/id-verification.ts`).
   They're saved in `IdVerification` and the status becomes `PENDING`. An admin sees them and
   approves or rejects on `/admin/id-reviews/[id]` (queue: `/admin/id-reviews`). Rejecting needs a
@@ -309,7 +322,8 @@ to go. Use it instead of hardcoding a path:
 
 So users see the mode screen only once. **Onboarding:** after picking a mode, users without a
 profile go to `/onboarding/traveler-profile` or `/onboarding/local-profile`. The steps are
-Details → Interests → Choose your avatar → Preview (locals: Details → Area → Interests → …).
+Details → Interests → Choose your avatar → Preview (locals: Details → Area → Interests → …; locals
+also write their specialty on the Interests step).
 Details uses `<ProfileFields>`, the same inputs as Edit profile. Nothing is saved until **Save** on
 Preview (**Edit** goes back to Details, keeping what was typed): `completeProfileSetupAction` saves
 the profile with its avatar (and uploads the photo only then), then continues to `getHomePath()`. Locals who aren't approved
@@ -490,6 +504,17 @@ shown to travelers. The database allows `null`, so the profile Server Actions en
 `needsLocation()` from `@/lib/mode`. Users change it on `/profile/area`
 (`saveHomeAreaAction`); Edit profile (`/profile/edit`) sends the current one unchanged.
 
+**Specialty:** `UserProfile.specialty` is what a local guide can show travelers, in English
+(20–400 characters, `specialtySchema`). The AI guide search finds guides by it. Like the location,
+it's **required for local guides and users setting up local mode** (`needsLocation()`), and not
+shown to travelers. Users write it on onboarding's Interests step, Edit profile, or
+`/profile/specialty` (`saveSpecialtyAction`, which `/verify-id` asks for before the ID
+form). Saving a changed specialty deletes its old embeddings in the same transaction and embeds
+the new text after the response (`embedSpecialtyAfterResponse()` with `after()`, in
+`src/lib/specialty-embeddings.ts`). If the gateway is down, the error is only logged: the guide
+can still be found by interests, the next save embeds it again, and `npm run embeddings:sync`
+embeds every specialty that has no embedding.
+
 **Countries and languages** are **not database tables**. They are constants in
 `src/lib/constants/countries.ts` and `languages.ts` (ISO codes like `"BR"` and `"pt"`). The
 database stores only the codes (`nationalityCode`, `countryCode`, and `String[]` lists of language
@@ -512,6 +537,32 @@ with the time (null until the meetup is scheduled).
 **Locations** are a table, filled from `prisma/seed-data/locations.ts` by `npm run db:seed`.
 Each has an IANA `timeZone`. `/traveler/discover` filters guides by country, then location.
 
+**AI guide search** (`/traveler/discover/ask`, the "Ask Local Buddy" button on Discover): a chat
+that asks the traveler for what the search needs (slot filling), then searches.
+
+- **Slots** (`GuideSearchSlots` in `src/lib/validations/guide-search.ts`): required = country
+  (taken from the `discoverLocation` cookie, changeable in the chat; the chat never writes the
+  cookie), city (one or more, or anywhere in the country) and what they want to do (`topic`).
+  Optional = interests, age, a language the guide is learning, minimum rating. We can't search by
+  gender, job or experience: the chat says so (`UNSUPPORTED_CONDITIONS`).
+- **Who decides what:** the chat model only reads conditions out of each message
+  (`extractSlotChanges()` in `src/lib/guide-search-slots.ts`, a JSON answer; names and codes not in
+  our lists are dropped). The app decides what to ask next with fixed texts and chips
+  (`continueGuideSearch()` in `src/lib/guide-search-chat.ts`). Tapping a chip doesn't call the chat
+  model. The client keeps the slots and sends them back each turn (`sendGuideSearchTurnAction`,
+  validated with Zod); nothing is saved.
+- **Search** (`findGuideCandidates()` in `src/lib/guide-search.ts`): approved + active guides in the
+  cities, filtered by age, learning language and rating, then those whose `specialty` embedding has
+  a score of at least `MIN_SIMILARITY` (cosine similarity in TypeScript, no pgvector) **or** whose
+  interests match (up to `MAX_CANDIDATES`, specialty matches first). If the cities have none, it
+  searches the whole country and says so. Then the chat model picks the ones that really match
+  (`chooseGuides()`, always in English); if that fails, it shows the best `FALLBACK_GUIDE_COUNT`.
+- **Gateway down:** the page checks the gateway first (`isGatewayAvailable()`, `GET /models`, 3 s).
+  If it's down, or any call fails during the chat, the chat shows "Sorry, Local Buddy isn't
+  available right now" and closes.
+- Tune it with the constants and prompts in `src/lib/constants/guide-search.ts`; try it with
+  `npm run search:try` (search) and `npm run slots:try` (reading conditions from messages).
+
 **Admin user:** the seed also creates a verified `ADMIN` account (default
 `admin@localbuddies.online` / `admin`, overridable with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`).
 Use it to test admin screens. Never hardcode admin checks by email — check `session.user.role`.
@@ -524,6 +575,11 @@ time to Yuki), `priya@example.com` (chatting with Sofía, no time yet). Local gu
 `sofia@example.com`. Completed demo meetups have reviews; Yuki (meetup with Emma) and Lucas
 (meetup with Bruno) still have one to write, and so does Emma for her meetup with Bruno. Re-running
 the seed resets the demo users' statuses and the demo meetups (status, dates, chat, reviews). It never runs against Neon.
+`DEMO_GUIDES` (same file) adds 5 more approved local guides in every location, each with a
+`specialty`, for the AI guide search: `guide-<location>-<1-5>@example.com` (e.g.
+`guide-tokyo-1@example.com`, same password). They aren't listed on `/login` and have no meetups.
+The seed doesn't call the LLM gateway: run `npm run embeddings:sync` after it so the AI guide search
+can find them. When the seed changes a `specialty`, it deletes that profile's old embeddings.
 
 ## Database rules
 
@@ -546,6 +602,12 @@ the seed resets the demo users' statuses and the demo meetups (status, dates, ch
 - Server-only secrets must not start with `NEXT_PUBLIC_`.
 - `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID`: Vercel Blob, for profile photos. Without them the app
   works, but uploading a photo shows an error.
+- `LLM_GATEWAY_URL` / `LLM_GATEWAY_API_KEY`: our LLM gateway (OpenAI-compatible), for the AI guide
+  search. Call it only through `src/lib/llm-gateway.ts`. Check it with `npm run llm:check`.
+- `LLM_GATEWAY_REQUESTED_BY` (optional): every gateway request sends an `X-Gateway-Tag` header so
+  the gateway's logs show who sent it (`getGatewayTag()`). Production builds send `user:<User.id>`
+  (or `system` when no user is logged in); everything else (`npm run dev`, scripts) sends
+  `dev:<this value>`, or `dev:<your computer's user name>` when it's empty.
 
 ## Before you say a task is done
 

@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: 'Verify ID · Local Buddies' }
 //   PENDING  → review in progress
 //   APPROVED → verified
 //   REJECTED → the admin's reason, and the ID form again (prefilled) to apply again
-// Users without a city are asked to add one first: local guides need it to be found.
+// Users without a city or a specialty are asked to add them first: local guides need them to be found.
 // Admins see the ID details and approve or reject them on /admin/id-reviews/[id].
 export default async function VerifyIdPage() {
   const session = await requireSession()
@@ -34,7 +34,9 @@ export default async function VerifyIdPage() {
     where: { id: session.user.id },
     select: {
       localGuideRejectionReason: true,
-      profile: { select: { dateOfBirth: true, nationalityCode: true, locationId: true } },
+      profile: {
+        select: { dateOfBirth: true, nationalityCode: true, locationId: true, specialty: true }
+      },
       idVerification: {
         select: {
           legalName: true,
@@ -66,6 +68,26 @@ export default async function VerifyIdPage() {
               {/* /profile/area sends users who aren't approved yet back here after saving. */}
               <Button asChild variant="cta" size="xl">
                 <Link href="/profile/area">Add my city</Link>
+              </Button>
+            </FlowActions>
+          </div>
+        </FlowScreen>
+      )
+    }
+
+    if (!user.profile.specialty) {
+      return (
+        <FlowScreen title="Verify ID" backHref="/traveler/discover">
+          <div className="flex flex-1 flex-col">
+            <FlowBody heading="Add your specialty first">
+              <p className="text-base">
+                Tell travelers what you can show them. Local Buddy uses it to suggest you, then
+                you&apos;ll come back here to verify your ID.
+              </p>
+            </FlowBody>
+            <FlowActions>
+              <Button asChild variant="cta" size="xl">
+                <Link href="/profile/specialty">Add my specialty</Link>
               </Button>
             </FlowActions>
           </div>

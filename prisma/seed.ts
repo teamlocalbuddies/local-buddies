@@ -12,6 +12,7 @@ import { hashPassword } from 'better-auth/crypto'
 import { PrismaClient, type LocalGuideStatus, type Role } from '../src/generated/prisma/client'
 import { ADMIN_USER } from './seed-data/admin'
 import {
+  DEMO_GUIDES,
   DEMO_MEETUPS,
   DEMO_PASSWORD,
   DEMO_USERS,
@@ -46,7 +47,7 @@ async function main() {
   if (isLocalDatabase()) {
     await seedDemoData()
     console.log(
-      `Seeded ${Object.keys(DEMO_USERS).length} demo users (password: ${DEMO_PASSWORD}) and ${DEMO_MEETUPS.length} demo meetups.`
+      `Seeded ${Object.keys(DEMO_USERS).length} demo users and ${DEMO_GUIDES.length} demo guides (password: ${DEMO_PASSWORD}) and ${DEMO_MEETUPS.length} demo meetups.`
     )
   } else {
     console.log('Skipped demo data: DATABASE_URL is not a local database.')
@@ -123,52 +124,72 @@ async function findLocationId(name: string) {
   return location.id
 }
 
+// Creates or resets a demo user with their profile, and their ID details if they applied to be a
+// local guide.
+async function upsertDemoUser(demoUser: DemoUser, idNumber: string) {
+  const user = await upsertUserWithPassword({
+    name: demoUser.name,
+    email: demoUser.email,
+    password: DEMO_PASSWORD,
+    localGuideStatus: demoUser.localGuideStatus,
+    localGuideRejectionReason: demoUser.localGuideRejectionReason,
+    resetPassword: true
+  })
+
+  const { locationName, dateOfBirth, ...profile } = demoUser.profile
+  const profileData = {
+    ...profile,
+    specialty: profile.specialty ?? null,
+    dateOfBirth: new Date(dateOfBirth),
+    locationId: locationName ? await findLocationId(locationName) : null,
+    photoUrl: null
+  }
+  const existingProfile = await prisma.userProfile.findUnique({
+    where: { userId: user.id },
+    select: { id: true, specialty: true }
+  })
+  if (existingProfile && existingProfile.specialty !== profileData.specialty) {
+    await prisma.specialtyEmbedding.deleteMany({ where: { profileId: existingProfile.id } })
+  }
+  await prisma.userProfile.upsert({
+    where: { userId: user.id },
+    update: profileData,
+    create: { ...profileData, userId: user.id }
+  })
+
+  // Everyone who applied to be a local guide sent their ID on /onboarding/verify-id.
+  if (demoUser.localGuideStatus === 'NONE') {
+    await prisma.idVerification.deleteMany({ where: { userId: user.id } })
+  } else {
+    const idData = {
+      legalName: demoUser.name,
+      dateOfBirth: profileData.dateOfBirth,
+      nationalityCode: profile.nationalityCode,
+      idType: 'Passport',
+      idNumber,
+      submittedAt: new Date()
+    }
+    await prisma.idVerification.upsert({
+      where: { userId: user.id },
+      update: idData,
+      create: { ...idData, userId: user.id }
+    })
+  }
+
+  return user
+}
+
 async function seedDemoData() {
   // 1. Users + profiles
   const userIds = {} as Record<DemoUserKey, string>
 
   for (const [key, demoUser] of Object.entries(DEMO_USERS) as [DemoUserKey, DemoUser][]) {
-    const user = await upsertUserWithPassword({
-      name: demoUser.name,
-      email: demoUser.email,
-      password: DEMO_PASSWORD,
-      localGuideStatus: demoUser.localGuideStatus,
-      localGuideRejectionReason: demoUser.localGuideRejectionReason,
-      resetPassword: true
-    })
+    const user = await upsertDemoUser(demoUser, `DEMO-${key.toUpperCase()}`)
     userIds[key] = user.id
+  }
 
-    const { locationName, dateOfBirth, ...profile } = demoUser.profile
-    const profileData = {
-      ...profile,
-      dateOfBirth: new Date(dateOfBirth),
-      locationId: locationName ? await findLocationId(locationName) : null,
-      photoUrl: null
-    }
-    await prisma.userProfile.upsert({
-      where: { userId: user.id },
-      update: profileData,
-      create: { ...profileData, userId: user.id }
-    })
-
-    // Everyone who applied to be a local guide sent their ID on /onboarding/verify-id.
-    if (demoUser.localGuideStatus === 'NONE') {
-      await prisma.idVerification.deleteMany({ where: { userId: user.id } })
-    } else {
-      const idData = {
-        legalName: demoUser.name,
-        dateOfBirth: profileData.dateOfBirth,
-        nationalityCode: profile.nationalityCode,
-        idType: 'Passport',
-        idNumber: `DEMO-${key.toUpperCase()}`,
-        submittedAt: new Date()
-      }
-      await prisma.idVerification.upsert({
-        where: { userId: user.id },
-        update: idData,
-        create: { ...idData, userId: user.id }
-      })
-    }
+  for (const [index, demoGuide] of DEMO_GUIDES.entries()) {
+    await upsertDemoUser(demoGuide, `DEMO-GUIDE-${index + 1}`)
   }
 
   // 2. Meetups + messages. Re-running the seed resets each demo meetup to its starting state

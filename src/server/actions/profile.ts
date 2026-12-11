@@ -10,10 +10,23 @@ import { prisma } from '@/lib/prisma'
 import { saveProfileFromForm } from '@/lib/profile'
 import { deletePhoto, prepareAvatar, type AvatarFields } from '@/lib/profile-photo'
 import { requireSession } from '@/lib/session'
-import { homeAreaSchema, type HomeAreaInput, type ProfileInput } from '@/lib/validations/profile'
+import {
+  deleteSpecialtyEmbeddings,
+  embedSpecialtyAfterResponse,
+  needsSpecialtyEmbedding,
+  savedSpecialtySelect,
+  specialtyChanged
+} from '@/lib/specialty-embeddings'
+import {
+  homeAreaSchema,
+  specialtyFormSchema,
+  type HomeAreaInput,
+  type ProfileInput,
+  type SpecialtyInput
+} from '@/lib/validations/profile'
 
 export type ProfileFormState = {
-  fieldErrors?: Partial<Record<keyof ProfileInput, string[]>>
+  fieldErrors?: Partial<Record<keyof ProfileInput | 'specialty', string[]>>
   // Onboarding only: the photo or character couldn't be saved.
   avatarError?: string
   // What the user typed, so the form keeps it after an error (React resets forms after submit).
@@ -25,6 +38,7 @@ export type ProfileFormState = {
     interestCodes: string[]
     bio: string
     locationId: string
+    specialty: string
     dateOfBirth: string
   }
 }
@@ -79,6 +93,41 @@ export async function saveHomeAreaAction(
   redirect('/local/profile?saved=1')
 }
 
+export type SpecialtyFormState = {
+  fieldErrors?: Partial<Record<keyof SpecialtyInput, string[]>>
+}
+
+export async function saveSpecialtyAction(
+  _prev: SpecialtyFormState,
+  formData: FormData
+): Promise<SpecialtyFormState> {
+  const session = await requireSession()
+
+  const parsed = specialtyFormSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors }
+  }
+  const { specialty } = parsed.data
+
+  const profile = await prisma.userProfile.findUnique({
+    where: { userId: session.user.id },
+    select: savedSpecialtySelect
+  })
+  if (!profile) redirect(await getHomePath(session.user.id))
+
+  await prisma.$transaction([
+    prisma.userProfile.update({ where: { id: profile.id }, data: { specialty } }),
+    ...(specialtyChanged(profile, specialty) ? [deleteSpecialtyEmbeddings(profile.id)] : [])
+  ])
+  if (needsSpecialtyEmbedding(profile, specialty)) {
+    embedSpecialtyAfterResponse(profile.id, specialty, session.user.id)
+  }
+
+  if (session.user.localGuideStatus !== 'APPROVED') redirect('/verify-id')
+  revalidatePath('/local/profile')
+  redirect('/local/profile?saved=1')
+}
+
 /**
  * Onboarding (/onboarding/traveler-profile, /onboarding/local-profile), Preview's "Save": creates
  * the profile with its avatar (a photo, uploaded to Vercel Blob only now, or a character), then
@@ -113,12 +162,12 @@ async function saveProfile(
 ): Promise<ProfileFormState | null> {
   const session = await requireSession()
 
-  // Location: required for (future) local guides and users setting up local mode (travelers find
-  // guides by location). Travelers can't set one.
+  // Location and specialty: required for (future) local guides and users setting up local mode
+  // (travelers find guides by them). Travelers can't set them.
   return saveProfileFromForm({
     userId: session.user.id,
     formData,
-    location: (await needsLocation(session.user.localGuideStatus)) ? 'required' : 'ignored',
+    localFields: (await needsLocation(session.user.localGuideStatus)) ? 'required' : 'ignored',
     avatar
   })
 }
