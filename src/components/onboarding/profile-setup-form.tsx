@@ -306,7 +306,6 @@ export function ProfileSetupForm({
                       rating={null}
                       reviewCount={0}
                       badges={[]}
-                      nativeLanguages={draft.nativeLanguageCodes.map(languageName)}
                       learningLanguages={draft.learningLanguageCodes.map(languageName)}
                       interests={getInterestLabels(draft.interestCodes)}
                     />

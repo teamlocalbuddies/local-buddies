@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 
+import { LanguagePicker } from '@/components/discover/language-picker'
 import { LocalGuideCard } from '@/components/discover/local-guide-card'
 import { LocationPicker } from '@/components/discover/location-picker'
+import { Pagination } from '@/components/layout/pagination'
 import { SwitchModeButton } from '@/components/layout/switch-mode-button'
 import { DesignImage } from '@/components/onboarding/design-image'
 import { getBadgeProgressForUsers, getTopBadges } from '@/lib/badges'
@@ -12,17 +14,35 @@ import { getLanguageName } from '@/lib/constants/languages'
 import { getInterestLabels } from '@/lib/constants/profile-options'
 import { getAvatarCode } from '@/lib/constants/avatars'
 import { getDiscoverLocation } from '@/lib/discover'
+import type { Prisma } from '@/generated/prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getReviewStatsForUsers } from '@/lib/reviews'
 import { requireSession } from '@/lib/session'
+import { discoverSearchParamsSchema } from '@/lib/validations/discover'
 
 export const metadata: Metadata = { title: 'Discover · Local Buddies' }
 
 const ALL = 'all'
+const GUIDES_PER_PAGE = 10
 
-export default async function DiscoverPage() {
+/** The Discover URL for a language filter and page; leaves out the defaults. */
+function discoverHref(language: string | undefined, page = 1) {
+  const params = new URLSearchParams()
+  if (language) params.set('language', language)
+  if (page > 1) params.set('page', String(page))
+  const query = params.toString()
+  return query ? `/traveler/discover?${query}` : '/traveler/discover'
+}
+
+export default async function DiscoverPage({
+  searchParams
+}: {
+  searchParams: Promise<{ language?: string; page?: string }>
+}) {
   const session = await requireSession()
   const saved = await getDiscoverLocation()
+  // The place is saved in a cookie (LocationPicker); the language and page are in the URL.
+  const filters = discoverSearchParamsSchema.parse(await searchParams)
 
   const locations = await prisma.location.findMany({
     orderBy: { name: 'asc' },
@@ -42,18 +62,54 @@ export default async function DiscoverPage() {
     : locations
   const placeName = selectedCity?.name ?? selectedCountry?.name
 
+  // Guides that can be contacted, in the chosen place (any language).
+  const placeFilter: Prisma.UserProfileWhereInput = selectedCity
+    ? { locationId: selectedCity.id }
+    : selectedCountry
+      ? { location: { countryCode: selectedCountry.code } }
+      : {}
+  const guidesInPlace: Prisma.UserWhereInput = {
+    localGuideStatus: 'APPROVED',
+    status: 'ACTIVE',
+    id: { not: session.user.id },
+    profile: placeFilter
+  }
+  // ...who are also learning the chosen language (so a traveler can find someone to practice with).
+  const where: Prisma.UserWhereInput = filters.language
+    ? {
+        ...guidesInPlace,
+        profile: { ...placeFilter, learningLanguageCodes: { has: filters.language } }
+      }
+    : guidesInPlace
+
+  const [guideCount, guideLanguages] = await Promise.all([
+    prisma.user.count({ where }),
+    // Only offer languages that some guide in this place is learning, so a filter never comes back
+    // empty.
+    prisma.userProfile.findMany({
+      where: { user: guidesInPlace },
+      select: { learningLanguageCodes: true }
+    })
+  ])
+
+  const languageCodes = new Set(guideLanguages.flatMap((profile) => profile.learningLanguageCodes))
+  // Keep the chosen language in the list even after changing place, so the picker can show it.
+  if (filters.language) languageCodes.add(filters.language)
+  const languageOptions = [...languageCodes]
+    .map((code) => ({ value: code, label: getLanguageName(code), href: discoverHref(code) }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+  const languageName = filters.language ? getLanguageName(filters.language) : null
+
+  // An old link may point past the last page (e.g. fewer guides now): show the last page instead.
+  const totalPages = Math.max(1, Math.ceil(guideCount / GUIDES_PER_PAGE))
+  const page = Math.min(filters.page, totalPages)
+
   const localGuides = await prisma.user.findMany({
-    where: {
-      localGuideStatus: 'APPROVED',
-      status: 'ACTIVE',
-      id: { not: session.user.id },
-      ...(selectedCity
-        ? { profile: { locationId: selectedCity.id } }
-        : selectedCountry
-          ? { profile: { location: { countryCode: selectedCountry.code } } }
-          : {})
-    },
-    orderBy: { name: 'asc' },
+    where,
+    // `id` breaks ties between equal names, so no guide shows up on two pages.
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    skip: (page - 1) * GUIDES_PER_PAGE,
+    take: GUIDES_PER_PAGE,
     select: {
       id: true,
       name: true,
@@ -61,7 +117,6 @@ export default async function DiscoverPage() {
         select: {
           photoUrl: true,
           avatarCode: true,
-          nativeLanguageCodes: true,
           interestCodes: true,
           learningLanguageCodes: true,
           specialty: true
@@ -87,6 +142,7 @@ export default async function DiscoverPage() {
       {locations.length > 0 ? (
         <>
           <LocationPicker
+            afterApplyHref={discoverHref(filters.language)}
             label="Country"
             icon="globe"
             title="Choose a country"
@@ -103,6 +159,7 @@ export default async function DiscoverPage() {
             ]}
           />
           <LocationPicker
+            afterApplyHref={discoverHref(filters.language)}
             label="City"
             icon="pin"
             title="Choose a city"
@@ -125,6 +182,13 @@ export default async function DiscoverPage() {
               }))
             ]}
           />
+          <LanguagePicker
+            selectedValue={filters.language ?? ALL}
+            options={[
+              { value: ALL, label: 'Any language', href: discoverHref(undefined) },
+              ...languageOptions
+            ]}
+          />
           <Link
             href="/traveler/discover/ask"
             className="flex items-center gap-2.5 rounded-xl border border-primary-soft bg-primary-subtle px-3.5 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -140,13 +204,15 @@ export default async function DiscoverPage() {
           </Link>
 
           <p className="text-xs font-medium text-muted-foreground">
-            {localGuides.length} {localGuides.length === 1 ? 'local' : 'locals'}
+            {guideCount} {guideCount === 1 ? 'local' : 'locals'}
             {placeName ? ` in ${placeName}` : ''}
+            {languageName ? ` learning ${languageName}` : ''}
           </p>
 
           {localGuides.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No local guides {placeName ? `in ${placeName} ` : ''}yet.
+              No local guides {placeName ? `in ${placeName} ` : ''}
+              {languageName ? `learning ${languageName} ` : ''}yet.
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-3">
@@ -161,9 +227,6 @@ export default async function DiscoverPage() {
                     rating={reviewStats.get(guide.id)?.average ?? null}
                     reviewCount={reviewStats.get(guide.id)?.count ?? 0}
                     badges={getTopBadges(badgesByGuide.get(guide.id) ?? [])}
-                    nativeLanguages={(guide.profile?.nativeLanguageCodes ?? []).map(
-                      getLanguageName
-                    )}
                     learningLanguages={(guide.profile?.learningLanguageCodes ?? []).map(
                       getLanguageName
                     )}
@@ -174,6 +237,12 @@ export default async function DiscoverPage() {
               ))}
             </ul>
           )}
+
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            getHref={(target) => discoverHref(filters.language, target)}
+          />
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Local Buddies isn&apos;t available yet.</p>

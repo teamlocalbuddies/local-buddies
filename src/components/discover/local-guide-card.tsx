@@ -19,7 +19,8 @@ export type LocalGuideCardProps = {
   rating: number | null
   reviewCount: number
   badges: BadgeProgress[]
-  nativeLanguages: string[]
+  // Only the languages the guide is learning: travelers look for a guide who wants to practice
+  // their language. Native languages are on the guide's profile page.
   learningLanguages: string[]
   interests: string[]
   specialty?: string | null
@@ -34,7 +35,6 @@ export function LocalGuideCard({
   rating,
   reviewCount,
   badges,
-  nativeLanguages,
   learningLanguages,
   interests,
   specialty
@@ -71,7 +71,9 @@ export function LocalGuideCard({
       </div>
 
       {specialty ? <p className="truncate text-sm text-muted-foreground">{specialty}</p> : null}
-      <LanguageChips nativeLanguages={nativeLanguages} learningLanguages={learningLanguages} />
+      {learningLanguages.length > 0 ? (
+        <LanguageChips nativeLanguages={[]} learningLanguages={learningLanguages} />
+      ) : null}
       <InterestChips interests={interests} />
     </Link>
   )
