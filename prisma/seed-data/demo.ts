@@ -1341,7 +1341,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['en'],
       interestCodes: ['food', 'nightlife', 'cafes'],
-      locationName: 'Kobe'
+      locationName: 'Hyogo'
     }
   },
   {
@@ -1358,7 +1358,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['es'],
       interestCodes: ['nature', 'hiking', 'photography'],
-      locationName: 'Kobe'
+      locationName: 'Hyogo'
     }
   },
   {
@@ -1375,7 +1375,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['fr'],
       interestCodes: ['history', 'art', 'shopping'],
-      locationName: 'Kobe'
+      locationName: 'Hyogo'
     }
   },
   {
@@ -1392,7 +1392,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['en'],
       interestCodes: ['music', 'nightlife', 'art'],
-      locationName: 'Kobe'
+      locationName: 'Hyogo'
     }
   },
   {
@@ -1409,7 +1409,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['pt'],
       interestCodes: ['nature', 'sports', 'food'],
-      locationName: 'Kobe'
+      locationName: 'Hyogo'
     }
   },
   {
@@ -1756,7 +1756,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['en'],
       interestCodes: ['history', 'temples', 'art'],
-      locationName: 'Kanazawa'
+      locationName: 'Ishikawa'
     }
   },
   {
@@ -1773,7 +1773,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['fr'],
       interestCodes: ['art', 'shopping', 'cafes'],
-      locationName: 'Kanazawa'
+      locationName: 'Ishikawa'
     }
   },
   {
@@ -1790,7 +1790,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['es'],
       interestCodes: ['food', 'street-food', 'cafes'],
-      locationName: 'Kanazawa'
+      locationName: 'Ishikawa'
     }
   },
   {
@@ -1806,7 +1806,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['en'],
       interestCodes: ['nature', 'photography', 'hiking'],
-      locationName: 'Kanazawa'
+      locationName: 'Ishikawa'
     }
   },
   {
@@ -1822,7 +1822,7 @@ export const DEMO_GUIDES: DemoUser[] = [
       nativeLanguageCodes: ['ja'],
       learningLanguageCodes: ['ko'],
       interestCodes: ['history', 'nightlife', 'music'],
-      locationName: 'Kanazawa'
+      locationName: 'Ishikawa'
     }
   },
   {

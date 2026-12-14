@@ -124,7 +124,6 @@ export const COUNTRY_CODES = [
   'KI',
   'KM',
   'KN',
-  'KP',
   'KR',
   'KW',
   'KY',

@@ -13,7 +13,8 @@ export const idVerificationSchema = z.object({
     .string()
     .trim()
     .min(1, 'Enter your legal name')
-    .max(LEGAL_NAME_MAX_LENGTH, `Use up to ${LEGAL_NAME_MAX_LENGTH} characters`),
+    .max(LEGAL_NAME_MAX_LENGTH, `Use up to ${LEGAL_NAME_MAX_LENGTH} characters`)
+    .toUpperCase(),
   // "YYYY-MM-DD" from the DatePicker.
   dateOfBirth: birthDateSchema,
   nationalityCode: z.enum(COUNTRY_CODES, 'Choose your nationality'),

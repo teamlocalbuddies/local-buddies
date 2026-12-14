@@ -65,6 +65,7 @@ export function IdVerificationForm({
           defaultValue={values.legalName}
           maxLength={LEGAL_NAME_MAX_LENGTH}
           autoComplete="name"
+          className="uppercase"
           errors={state.fieldErrors?.legalName}
         />
         <div className="grid gap-1.5">
@@ -133,7 +134,6 @@ function NationalitySelect({
       name="nationalityCode"
       label="Nationality"
       placeholder="Choose your nationality"
-      searchPlaceholder="Search countries…"
       options={countries.map(({ code, name }) => ({ value: code, label: name }))}
       value={value}
       onValueChange={setValue}

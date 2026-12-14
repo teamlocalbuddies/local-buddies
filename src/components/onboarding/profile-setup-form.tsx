@@ -5,6 +5,7 @@ import { Globe, Info, MapPin } from 'lucide-react'
 import { z } from 'zod'
 
 import { LocalGuideCard } from '@/components/discover/local-guide-card'
+import { ComboboxField } from '@/components/form/combobox-field'
 import { SelectField } from '@/components/form/select-field'
 import { FlowActions, FlowBody, FlowScreen } from '@/components/layout/flow-screen'
 import { MeetupCard } from '@/components/meetups/meetup-card'
@@ -201,7 +202,6 @@ export function ProfileSetupForm({
                   values={draft}
                   onChange={(key, value) => setDraft((current) => ({ ...current, [key]: value }))}
                   errors={state.fieldErrors}
-                  local={local}
                   showDateOfBirth
                 />
               </>
@@ -224,12 +224,11 @@ export function ProfileSetupForm({
                     update('locationId', '')
                   }}
                 />
-                <SelectField
+                <ComboboxField
                   name="locationId"
                   label="City"
                   placeholder={locationCountry ? 'Choose your city' : 'Choose a country first'}
                   leadingIcon={MapPin}
-                  required
                   disabled={!locationCountry}
                   value={draft.locationId}
                   options={countryLocations.map(({ id, name }) => ({ value: id, label: name }))}

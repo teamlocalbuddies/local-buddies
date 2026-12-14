@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: 'Verify ID · Local Buddies' }
 //   REJECTED → the admin's reason, and the ID form again (prefilled) to apply again
 // Users without a city or a specialty are asked to add them first: local guides need them to be found.
 // Admins see the ID details and approve or reject them on /admin/id-reviews/[id].
-export default async function VerifyIdPage() {
+export default async function VerifyIdPage({ searchParams }: PageProps<'/verify-id'>) {
   const session = await requireSession()
   const { localGuideStatus } = session.user
 
@@ -58,7 +58,7 @@ export default async function VerifyIdPage() {
       return (
         <FlowScreen title="Verify ID" backHref="/traveler/discover">
           <div className="flex flex-1 flex-col">
-            <FlowBody heading="Two steps to become a local guide">
+            <FlowBody heading="Three steps to become a local guide">
               <p className="text-base">
                 First add your city. After saving it, you&apos;ll come back here to verify your ID.
               </p>
@@ -84,10 +84,31 @@ export default async function VerifyIdPage() {
                 Tell travelers what you can show them. Local Buddy uses it to suggest you, then
                 you&apos;ll come back here to verify your ID.
               </p>
+              <VerifyIdSteps current={2} />
             </FlowBody>
             <FlowActions>
               <Button asChild variant="cta" size="xl">
                 <Link href="/profile/specialty">Add my specialty</Link>
+              </Button>
+            </FlowActions>
+          </div>
+        </FlowScreen>
+      )
+    }
+
+    if (!isRejected && (await searchParams).step !== 'id') {
+      return (
+        <FlowScreen title="Verify ID" backHref="/traveler/discover">
+          <div className="flex flex-1 flex-col">
+            <FlowBody heading="Last step: verify your ID">
+              <p className="text-base">
+                Your city and specialty are saved. Send your ID details to finish.
+              </p>
+              <VerifyIdSteps current={3} />
+            </FlowBody>
+            <FlowActions>
+              <Button asChild variant="cta" size="xl">
+                <Link href="/verify-id?step=id">Verify my ID</Link>
               </Button>
             </FlowActions>
           </div>
@@ -103,7 +124,7 @@ export default async function VerifyIdPage() {
           countries={COUNTRIES}
           heading={isRejected ? 'Your ID was not approved' : 'Verify your ID'}
           defaults={{
-            legalName: previous?.legalName ?? session.user.name,
+            legalName: (previous?.legalName ?? session.user.name).toUpperCase(),
             dateOfBirth: toDateString(previous?.dateOfBirth ?? user.profile.dateOfBirth),
             nationalityCode: previous?.nationalityCode ?? user.profile.nationalityCode,
             idType: ID_TYPE_CODES.find((code) => code === previous?.idType) ?? '',

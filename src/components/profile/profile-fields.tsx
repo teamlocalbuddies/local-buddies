@@ -17,7 +17,6 @@ type ProfileFieldsProps = {
   values: ProfileFieldValues
   onChange: <K extends keyof ProfileFieldValues>(key: K, value: ProfileFieldValues[K]) => void
   errors?: ProfileFormState['fieldErrors']
-  local?: boolean
   showName?: boolean
   showDateOfBirth?: boolean
   children?: React.ReactNode
@@ -29,7 +28,6 @@ export function ProfileFields({
   values,
   onChange,
   errors,
-  local = false,
   showName = false,
   showDateOfBirth = false,
   children
@@ -74,7 +72,6 @@ export function ProfileFields({
         name="nationalityCode"
         label="Nationality"
         placeholder="Choose your nationality"
-        searchPlaceholder="Search countries…"
         options={options.countries.map(({ code, name }) => ({ value: code, label: name }))}
         value={values.nationalityCode}
         onValueChange={(value) => onChange('nationalityCode', value)}
@@ -115,11 +112,7 @@ export function ProfileFields({
           value={values.bio}
           maxLength={BIO_MAX_LENGTH}
           onChange={(event) => onChange('bio', event.target.value)}
-          placeholder={
-            local
-              ? 'Tell travelers what you love about your city…'
-              : 'Tell locals a bit about yourself…'
-          }
+          placeholder="Introduce yourself: who you are, what you do and what you enjoy…"
           aria-invalid={Boolean(errors?.bio)}
           aria-describedby={errors?.bio ? 'bio-count bio-error' : 'bio-count'}
           className="h-20 min-h-20 w-full resize-y rounded-xl border border-border-strong bg-card px-3.5 py-3 text-base placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"

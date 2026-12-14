@@ -25,7 +25,6 @@ type EditProfileFormProps = {
   // Local guides must keep a city: it's sent unchanged (edited on L-17c).
   locationId: string | null
   specialty: string | null
-  local: boolean
   initialValues: {
     name: string
     nationalityCode: string
@@ -44,7 +43,6 @@ export function EditProfileForm({
   photoUrl,
   locationId,
   specialty: initialSpecialty,
-  local,
   initialValues,
   initialInterests
 }: EditProfileFormProps) {
@@ -108,7 +106,6 @@ export function EditProfileForm({
             values={draft}
             onChange={update}
             errors={errors}
-            local={local}
           >
             <div className="grid gap-2">
               <div className="flex items-center justify-between">

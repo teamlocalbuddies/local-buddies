@@ -47,7 +47,6 @@ export default async function EditProfilePage() {
       photoUrl={profile.photoUrl}
       locationId={showLocation ? profile.locationId : null}
       specialty={showLocation ? (profile.specialty ?? '') : null}
-      local={mode === 'local'}
       initialValues={{
         name: session.user.name,
         nationalityCode: profile.nationalityCode,

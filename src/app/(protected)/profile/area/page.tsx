@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
 import { HomeAreaForm } from '@/components/profile/home-area-form'
+import { getCountryName } from '@/lib/constants/countries'
 import { getHomePath } from '@/lib/mode'
 import { prisma } from '@/lib/prisma'
 import { requireSession } from '@/lib/session'
@@ -18,15 +19,22 @@ export default async function HomeAreaPage() {
       where: { userId: session.user.id },
       select: { locationId: true }
     }),
-    prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } })
+    prisma.location.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, countryCode: true }
+    })
   ])
   // The city is saved on the profile, so users set up their profile first.
   if (!profile) redirect(await getHomePath(session.user.id))
 
+  const countries = [...new Set(locations.map(({ countryCode }) => countryCode))]
+    .map((code) => ({ code, name: getCountryName(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
   const isLocalGuide = session.user.localGuideStatus === 'APPROVED'
   return (
     <HomeAreaForm
       locations={locations}
+      countries={countries}
       initialLocationId={profile.locationId ?? ''}
       backHref={isLocalGuide ? '/local/profile' : '/verify-id'}
     />
