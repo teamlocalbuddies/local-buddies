@@ -1329,7 +1329,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Yuna Abe',
-    email: 'guide-kobe-1@example.com',
+    email: 'guide-hyogo-1@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1346,7 +1346,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Sho Ishikawa',
-    email: 'guide-kobe-2@example.com',
+    email: 'guide-hyogo-2@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1363,7 +1363,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Rin Ogawa',
-    email: 'guide-kobe-3@example.com',
+    email: 'guide-hyogo-3@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1380,7 +1380,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Hayato Fujita',
-    email: 'guide-kobe-4@example.com',
+    email: 'guide-hyogo-4@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1397,7 +1397,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Ema Okada',
-    email: 'guide-kobe-5@example.com',
+    email: 'guide-hyogo-5@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1744,7 +1744,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Hiroshi Kaneko',
-    email: 'guide-kanazawa-1@example.com',
+    email: 'guide-ishikawa-1@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1761,7 +1761,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Ayumi Wada',
-    email: 'guide-kanazawa-2@example.com',
+    email: 'guide-ishikawa-2@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1778,7 +1778,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Yusuke Nakajima',
-    email: 'guide-kanazawa-3@example.com',
+    email: 'guide-ishikawa-3@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1795,7 +1795,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Chihiro Ishida',
-    email: 'guide-kanazawa-4@example.com',
+    email: 'guide-ishikawa-4@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
@@ -1811,7 +1811,7 @@ export const DEMO_GUIDES: DemoUser[] = [
   },
   {
     name: 'Daisuke Ueda',
-    email: 'guide-kanazawa-5@example.com',
+    email: 'guide-ishikawa-5@example.com',
     localGuideStatus: 'APPROVED',
     profile: {
       nationalityCode: 'JP',
