@@ -24,6 +24,7 @@ type EditProfileFormProps = {
   photoUrl: string | null
   // Local guides must keep a city: it's sent unchanged (edited on L-17c).
   locationId: string | null
+  locationName: string | null
   specialty: string | null
   initialValues: {
     name: string
@@ -42,6 +43,7 @@ export function EditProfileForm({
   character,
   photoUrl,
   locationId,
+  locationName,
   specialty: initialSpecialty,
   initialValues,
   initialInterests
@@ -138,6 +140,7 @@ export function EditProfileForm({
               <SpecialtyField
                 value={specialty}
                 onChange={setSpecialty}
+                locationName={locationName}
                 error={errors?.specialty?.[0]}
               />
             ) : null}

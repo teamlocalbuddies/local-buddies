@@ -12,7 +12,7 @@ export default async function SpecialtyPage() {
   const session = await requireSession()
   const profile = await prisma.userProfile.findUnique({
     where: { userId: session.user.id },
-    select: { specialty: true }
+    select: { specialty: true, location: { select: { name: true } } }
   })
   if (!profile) redirect(await getHomePath(session.user.id))
 
@@ -20,6 +20,7 @@ export default async function SpecialtyPage() {
   return (
     <SpecialtyForm
       initialSpecialty={profile.specialty ?? ''}
+      locationName={profile.location?.name ?? null}
       backHref={isLocalGuide ? '/local/profile' : '/verify-id'}
     />
   )

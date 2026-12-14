@@ -9,10 +9,11 @@ import { saveSpecialtyAction, type SpecialtyFormState } from '@/server/actions/p
 
 type SpecialtyFormProps = {
   initialSpecialty: string
+  locationName: string | null
   backHref: string
 }
 
-export function SpecialtyForm({ initialSpecialty, backHref }: SpecialtyFormProps) {
+export function SpecialtyForm({ initialSpecialty, locationName, backHref }: SpecialtyFormProps) {
   const [state, formAction, pending] = useActionState<SpecialtyFormState, FormData>(
     saveSpecialtyAction,
     {}
@@ -30,6 +31,7 @@ export function SpecialtyForm({ initialSpecialty, backHref }: SpecialtyFormProps
           <SpecialtyField
             value={specialty}
             onChange={setSpecialty}
+            locationName={locationName}
             error={state.fieldErrors?.specialty?.[0]}
           />
         </div>

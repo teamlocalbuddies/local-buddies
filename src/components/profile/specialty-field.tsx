@@ -1,17 +1,25 @@
 'use client'
 
 import { Label } from '@/components/ui/label'
+import { getSpecialtyPlaceholder } from '@/lib/constants/specialty-placeholders'
 import { cn } from '@/lib/utils'
 import { SPECIALTY_MAX_LENGTH } from '@/lib/validations/profile'
 
 type SpecialtyFieldProps = {
   value: string
   onChange: (value: string) => void
+  locationName?: string | null
   error?: string
   className?: string
 }
 
-export function SpecialtyField({ value, onChange, error, className }: SpecialtyFieldProps) {
+export function SpecialtyField({
+  value,
+  onChange,
+  locationName,
+  error,
+  className
+}: SpecialtyFieldProps) {
   return (
     <div className={cn('grid gap-1.5', className)}>
       <div className="flex items-center justify-between gap-2">
@@ -28,7 +36,7 @@ export function SpecialtyField({ value, onChange, error, className }: SpecialtyF
         value={value}
         maxLength={SPECIALTY_MAX_LENGTH}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="e.g. Old Tokyo: Senso-ji in Asakusa, Yanaka's temples and traditional craft shops."
+        placeholder={getSpecialtyPlaceholder(locationName)}
         aria-invalid={Boolean(error)}
         aria-describedby={
           error

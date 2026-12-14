@@ -273,6 +273,7 @@ export function ProfileSetupForm({
                   <SpecialtyField
                     value={draft.specialty}
                     onChange={(value) => update('specialty', value)}
+                    locationName={locations.find(({ id }) => id === draft.locationId)?.name}
                     error={state.specialtyError}
                     className="mt-2"
                   />
