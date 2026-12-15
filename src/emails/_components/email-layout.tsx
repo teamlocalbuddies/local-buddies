@@ -42,7 +42,7 @@ export function EmailLayout({
             <Section className="rounded-2xl border border-solid border-slate-200 bg-slate-50 p-6">
               <Section className="text-center">
                 <Img
-                  src={`${baseUrl}/illustrations/mascot-email.png`}
+                  src={`${baseUrl}/illustrations/koshy_icon_72.png`}
                   alt=""
                   width="36"
                   height="36"

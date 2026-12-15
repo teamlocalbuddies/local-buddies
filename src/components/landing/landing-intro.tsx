@@ -79,7 +79,7 @@ export function LandingIntro() {
       delay={withIntro ? KOSHY_ENTERS_AT_MS / 1000 : KOSHY_DELAY_WITHOUT_INTRO_S}
       bubbleDelay={withIntro ? DOOR_OPENS_AT_MS / 1000 + DOOR_DURATION_S : undefined}
       withBubble
-      className="absolute right-4 bottom-0 z-60"
+      className="absolute right-2 bottom-0 z-60"
     />
   )
 

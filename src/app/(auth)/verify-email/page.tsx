@@ -21,7 +21,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<'/veri
     <FlowScreen>
       <ResendVerificationForm email={sentTo}>
         <div className="flex size-44 items-center justify-center rounded-full bg-cta-subtle">
-          <Image src="/illustrations/mascot-placeholder.svg" alt="" width={130} height={130} />
+          <Image src="/illustrations/koshy_icon_240.png" alt="" width={130} height={130} />
         </div>
         <h1 className="text-3xl font-extrabold">
           {sentTo ? 'Check your email' : error ? 'Link expired or invalid' : 'Verify your email'}
