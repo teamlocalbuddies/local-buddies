@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 
+import { DiscoverHero } from '@/components/discover/discover-hero'
 import { LanguagePicker } from '@/components/discover/language-picker'
 import { LocalGuideCard } from '@/components/discover/local-guide-card'
 import { LocationPicker } from '@/components/discover/location-picker'
@@ -44,10 +45,17 @@ export default async function DiscoverPage({
   // The place is saved in a cookie (LocationPicker); the language and page are in the URL.
   const filters = discoverSearchParamsSchema.parse(await searchParams)
 
-  const locations = await prisma.location.findMany({
-    orderBy: { name: 'asc' },
-    select: { id: true, name: true, countryCode: true }
-  })
+  const [locations, myProfile] = await Promise.all([
+    prisma.location.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, countryCode: true }
+    }),
+    // The traveler's own languages, for the hero's "Find locals learning …" shortcuts.
+    prisma.userProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { nativeLanguageCodes: true }
+    })
+  ])
 
   const countries = [...new Set(locations.map((location) => location.countryCode))]
     .map((code) => ({ code, name: getCountryName(code) }))
@@ -100,6 +108,12 @@ export default async function DiscoverPage({
     .sort((a, b) => a.label.localeCompare(b.label))
   const languageName = filters.language ? getLanguageName(filters.language) : null
 
+  // The traveler's native languages that a guide here is learning (at most 2, to keep it small).
+  const heroSuggestions = (myProfile?.nativeLanguageCodes ?? [])
+    .filter((code) => code !== filters.language && languageCodes.has(code))
+    .slice(0, 2)
+    .map((code) => ({ label: getLanguageName(code), href: discoverHref(code) }))
+
   // An old link may point past the last page (e.g. fewer guides now): show the last page instead.
   const totalPages = Math.max(1, Math.ceil(guideCount / GUIDES_PER_PAGE))
   const page = Math.min(filters.page, totalPages)
@@ -141,6 +155,7 @@ export default async function DiscoverPage({
 
       {locations.length > 0 ? (
         <>
+          <DiscoverHero suggestions={heroSuggestions} />
           <LocationPicker
             afterApplyHref={discoverHref(filters.language)}
             label="Country"
